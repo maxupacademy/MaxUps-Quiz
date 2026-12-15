@@ -1,0 +1,50 @@
+﻿/* Use the original artwork as a sprite, with its intrinsic proportions. */
+.maxup-logo,.learning-logo,.meow {display:block;position:relative;overflow:hidden;flex:none}
+.maxup-logo img,.learning-logo img,.meow img {position:absolute;height:auto;max-width:none;pointer-events:none}
+.maxup-logo {width:116px;aspect-ratio:500/240}
+.maxup-logo img {width:178.6%;left:-39%;top:-35%}
+.brand-group .brand-title {font-size:22px;font-weight:700;line-height:1.15}
+.brand-group>div {padding-left:14px;border-left:1px solid var(--border)}
+.header-inner {padding-block:11px}
+.brand-sub {margin-top:3px}
+.hero-banner {
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(108deg,#102652 10%,#124280 86%);
+}
+.meow-scene {position:absolute;inset:0 0 0 auto;width:38%;pointer-events:none;isolation:isolate}
+.meow-scene::before {content:"";position:absolute;inset:-23% -32% -80% 14%;border-radius:50%;background:#fff7e8;box-shadow:0 0 0 7px #ff9c33,0 0 0 18px #ffffff12}
+.meow {position:absolute;bottom:5%;height:90%;aspect-ratio:192/198;right:18%;mix-blend-mode:multiply}
+.meow img {width:730.20833%;left:-343.75%;top:-296.46465%}
+.meow-stars {position:absolute;left:-12%;top:12%;width:30%;height:72%;color:#ffb457}
+.learning-footer {display:flex;align-items:center;justify-content:center;padding:26px 0 8px}
+.learning-logo {width:136px;aspect-ratio:676/360;mix-blend-mode:multiply}
+.learning-logo img {width:151.48%;left:-25.44%;top:-25.55%}
+@media(max-width:860px){
+ .meow {height:auto;width:50%;bottom:50%;transform:translateY(50%);right:12%}
+ .meow-scene::before {inset:-20% -48% -55% 10%}
+}
+@media(max-width:760px){
+ .maxup-logo {width:86px}
+ .brand-group>div {padding-left:8px}
+ .brand-group .brand-title {font-size:17px}
+ .brand-sub .demo-pill {font-size:10px;white-space:nowrap}
+ .meow {width:53%;max-width:120px}
+ .meow-scene {width:39%}
+}
+@media(max-width:520px){
+ .meow-scene {width:34%}
+ .meow-scene::before {inset:-35% -74% -35% 9%;box-shadow:0 0 0 4px #ff9c33,0 0 0 10px #ffffff12}
+ .meow {width:74%;right:4%;bottom:47%}
+ .meow-stars {display:none}
+ .hero-metric-box {padding-inline:9px}
+ .hero-metric-box:last-child {padding-right:0}
+}
+@media(max-width:370px){
+ .maxup-logo {width:72px}
+ .brand-group>div {padding-left:5px}
+ .hero-metric-box {padding-inline:6px}
+ .hero-metric-box .lbl {font-size:11px}
+ .header-sync-btn {padding-inline:5px}
+}
+@media(max-width:760px){.meow {clip-path:polygon(16% 0,100% 0,100% 100%,0 100%,0 52%,16% 52%);max-width:106px}}
+

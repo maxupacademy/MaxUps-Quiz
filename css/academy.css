@@ -1,0 +1,147 @@
+﻿/* MaxUps Quiz · design review with Unslop by Damir Sokolovsky (CC BY 4.0)
+   https://github.com/heydamir/unslop */
+:root {
+  --bg-page:#f5f7fb; --text-sub:#455873; --text-muted:#526580;
+  --border:#dae2ec; --radius-lg:14px; --radius-md:10px;
+  --shadow-xs:none; --shadow-sm:none; --shadow-md:none;
+  --font-mono:'IBM Plex Sans Thai',Tahoma,sans-serif;
+}
+body {font-variant-numeric:tabular-nums}
+button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid #3379db;outline-offset:3px}
+.app-header {background:white;position:static}
+.header-inner {padding-block:16px}
+.brand-group,.header-sync-btn,.header-sync-btn strong,.font-switcher button {color:var(--navy-deep)}
+.brand-mark {background:var(--navy-deep);color:#ff992e;border:0;border-radius:10px;font-size:18px}
+.brand-title {font-size:21px;line-height:1.35;letter-spacing:0}
+.brand-sub {color:var(--text-muted)}
+.brand-sub .demo-pill {color:#835324;background:none;border:0;padding:0;font-weight:500}
+.brand-sub .is-live {color:#197052}
+.demo-pill:before {content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.header-sync-btn,.font-switcher {border:1px solid var(--border);min-height:38px}
+.header-sync-btn {font-size:14px}
+.font-switcher button.active {background:var(--navy-deep);color:white}
+.main-nav-wrap,.quiz-topbar {top:0}
+.main-nav {padding-block:0;gap:0}
+.nav-tab,.nav-tab.active {border:0;border-bottom:3px solid transparent;border-radius:0;padding:14px 4px;font-weight:500;background:white}
+.nav-tab.active {border-color:var(--orange-action);color:var(--navy-deep);font-weight:600}
+.nav-tab:hover {background:#f5f8fc}
+.nav-badge {color:var(--navy-primary);background:#eaf1fe}
+.nav-badge.muted {display:none}
+.hero-banner {
+  background:var(--navy-deep) url(orbit.svg) right center / auto 100% no-repeat;
+  display:grid;justify-content:start;gap:18px;padding:28px 36px;margin-bottom:28px;
+}
+.hero-text h1 {font-size:clamp(28px,3vw,36px);font-weight:600;margin:0;line-height:1.4}
+.hero-metrics {gap:0}
+.hero-metric-box {min-width:0;padding:0 28px;border:0;background:none;border-radius:0}
+.hero-metric-box:first-child {padding-left:0}
+.hero-metric-box + .hero-metric-box {border-left:1px solid #405579}
+.hero-metric-box .val {font-size:26px;color:white;font-weight:500}
+.hero-metric-box .lbl {font-size:14px;color:#d3e2fa}
+.panel-card {padding:24px}
+.panel-header {align-items:center;margin-bottom:18px}
+.panel-title {font-size:22px;font-weight:600}
+.panel-desc {font-size:15px;font-family:var(--font-academic);margin-top:4px}
+.btn,.subject-pill,.option-chip,.check-pill,.field-control {border-radius:9px;font-weight:500}
+.btn-primary,.btn-primary:hover {background:var(--navy-primary);color:white}
+.btn-primary:hover {background:var(--navy-mid)}
+.btn:hover,.choice-btn:hover:not(:disabled),.subject-pill:hover {transform:none;box-shadow:none}
+#panel-practice .panel-card {background:none;padding:0;border:none}
+#btnStartFilteredPractice {background:#ff922e;color:var(--navy-deep);font-weight:600;min-height:46px;gap:0;white-space:pre}
+#btnStartFilteredPractice:hover {background:#ffab57}
+.lesson-tools {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.subject-pills {margin:0;gap:8px}
+.subject-pill,#toggleFilters {min-height:42px;font-size:14px;padding:8px 14px}
+.subject-pill.active {background:var(--navy-deep);border-color:var(--navy-deep)}
+.subject-pill .count-tag,.subject-pill.active .count-tag {background:none;padding:0;font-weight:500;font-size:14px}
+#toggleFilters[aria-expanded=true] {background:#e6eefb;border-color:#94b7ef}
+.field-group,.lesson-info,.field-control,.filter-grid>* {min-width:0}
+.field-control {font-size:15px;min-height:44px}
+.deck-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lesson {display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;background:white;border:1px solid var(--border);border-radius:14px;padding:20px 24px;position:relative;transition:border-color .16s ease-out}
+.lesson-info {grid-column:1/-1;align-self:start}
+.lesson-meta,.completion {font:500 14px var(--font-academic);color:var(--text-muted)}
+.lesson h3 {margin:4px 0;color:var(--navy-deep);font-size:19px;font-weight:600}
+.lesson p {margin:0;font:400 15px/1.6 var(--font-academic);color:var(--text-sub)}
+.completion progress {display:block;width:min(100%,175px);height:5px;border:none;appearance:none;margin-top:6px;background:#e6ecf5;border-radius:4px;overflow:hidden}
+progress::-webkit-progress-bar {background:#e6ecf5}
+progress::-webkit-progress-value {background:var(--navy-primary)}
+.btn-open-deck {color:var(--navy-primary);background:#edf3fc;min-height:42px;padding:8px 16px}
+.btn-open-deck:after {content:'';position:absolute;inset:0;border-radius:14px}
+.lesson:is(:hover,:focus-within) {border-color:#7298ca}
+.lesson:hover .btn-open-deck {background:var(--navy-primary);color:white}
+.summary-hero {background:var(--navy-deep)}
+.progress-fill {background:var(--navy-primary)}
+.quiz-workspace {max-width:920px}
+.question-card {padding:28px}
+.question-stem {line-height:1.8;overflow-wrap:anywhere}
+.choice-btn {min-height:54px;line-height:1.65;overflow-wrap:anywhere}
+.choice-btn>*:not(.choice-key) {min-width:0}
+.q-tags,.q-card-actions,.subtabs {flex-wrap:wrap}
+.question-stem,.exp-body,.choice-btn,.panel-card,.lesson {min-width:0;overflow-wrap:anywhere}
+.katex-display {overflow:auto;padding-block:4px}
+@media(max-width:860px){
+  .hero-banner {background-position:right -55px center}
+  .deck-grid {gap:12px}
+  .lesson {padding:18px}
+  .quiz-topbar-left,.quiz-topbar-right {width:100%;justify-content:space-between}
+  .quiz-title-wrap {flex:1}
+  .filter-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .header-inner {padding:12px 14px;gap:6px}
+  .brand-group {gap:8px}
+  .brand-mark {width:34px;height:34px;font-size:15px}
+  .brand-title {font-size:17px}
+  .brand-sub>span:first-child {display:none}
+  .header-sync-btn {display:flex;padding:6px 8px;font-size:12px;gap:4px}
+  body:has(#quizView.hidden) .font-switcher,body:has(#lobbyView.hidden) .header-sync-btn {display:none}
+  .font-switcher button {padding:6px}
+  .main-nav {padding:0 4px}
+  .nav-tab,.nav-tab.active {padding:10px 0 7px;font-size:clamp(10px,3vw,13px);white-space:nowrap}
+  .nav-badge {right:0;top:4px}
+  .main-container {padding:14px 14px 42px}
+  .hero-banner {padding:18px 20px;gap:14px;background-size:310px auto;background-position:right -62px top -18px;margin-bottom:20px}
+  .hero-text h1 {font-size:clamp(19px,5vw,26px)}
+  .hero-metric-box {padding:0 16px}
+  .hero-metric-box .val {font-size:21px}
+  .hero-metric-box .lbl {font-size:12px}
+  .panel-card,.question-card {padding:16px}
+  .panel-title {font-size:20px}
+  .panel-desc {font-size:14px}
+  #panel-practice .panel-header {display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:14px}
+  #panel-practice .panel-header>div {display:contents}
+  #panel-practice .panel-desc {grid-area:2/1/3/3;margin:0}
+  #btnStartFilteredPractice {font-size:13px;padding:8px 10px;min-height:42px}
+  .subject-pill,#toggleFilters {font-size:13px;padding:8px 10px}
+  #toggleFilters {width:100%}
+  .deck-grid {grid-template-columns:minmax(0,1fr)}
+  .lesson {gap:12px}
+  .lesson h3 {font-size:17px}
+  .quiz-workspace {padding:6px 10px 54px}
+  .quiz-topbar {padding:10px;gap:8px}
+  .quiz-topbar-right {gap:5px}
+  .quiz-topbar-right .btn,.view-mode-switch button,.quiz-topbar .timer-chip {font-size:12px;padding:7px}
+  .quiz-topbar-right .btn,.view-mode-switch button {min-height:38px}
+  .shortcut-hint {display:none}
+  .q-card-header,.quiz-footer-bar,.scroll-stats-bar {flex-wrap:wrap;gap:8px}
+  .quiz-footer-bar .btn {font-size:14px;padding:10px}
+  .field-control {font-size:16px}
+  #panel-random .filter-grid {grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .hero-banner {background-size:245px auto;background-position:right -55px top -7px;padding:16px;gap:20px}
+  .hero-metrics {gap:0}
+  .hero-metric-box {padding:0 12px}
+  .hero-metric-box .val {font-size:19px}
+  .filter-grid {grid-template-columns:1fr}
+}
+@media(max-width:360px){
+  .hero-banner {background-size:206px auto;background-position:right -54px top -6px}
+  .hero-text h1 {font-size:17px}
+  .brand-mark {display:none}
+  #btnStartFilteredPractice {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}

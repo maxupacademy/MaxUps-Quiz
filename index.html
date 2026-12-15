@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaxUps Quiz — คลังข้อสอบวิทยาศาสตร์และคณิตศาสตร์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Local offline KaTeX for crisp Math & Chemistry equations (PLE CC Quiz compatible) -->
+  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/academy.css" />
+  <link rel="stylesheet" href="css/maxup-brand.css" />
+  <link rel="stylesheet" href="css/ink-note.css" />
+</head>
+<body data-font-size="md">
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand-group" id="btnBrandHome" title="กลับหน้าแรก MaxUps Quiz">
+        <span class="maxup-logo"><img src="assets/brand/maxup.png" alt="MaxUp"></span>
+        <div>
+          <div class="brand-title">Quiz</div>
+          <div class="brand-sub">
+            <span>คลังข้อสอบวิทย์-คณิต</span>
+            <span class="demo-pill" id="dataSourcePill">กำลังโหลด</span>
+          </div>
+        </div>
+      </button>
+
+      <div class="header-actions">
+        <button type="button" class="header-stat-chip header-sync-btn" id="btnSyncSheets" title="คลิกเพื่อดึงข้อสอบล่าสุดจาก Google Sheet">
+          คลังโจทย์ <strong id="headerBankCount">...</strong> ข้อ ↻
+        </button>
+        <div class="font-switcher" role="group" aria-label="ปรับขนาดตัวอักษร">
+          <button type="button" data-font="sm" title="ตัวอักษรเล็ก">A-</button>
+          <button type="button" data-font="md" class="active" title="ตัวอักษรปกติ">A</button>
+          <button type="button" data-font="lg" title="ตัวอักษรใหญ่">A+</button>
+          <button type="button" data-font="xl" title="ตัวอักษรใหญ่มาก">A++</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 5 MAIN MENUS ==================== -->
+  <nav class="main-nav-wrap" id="mainNavWrap" aria-label="เมนูหลัก MaxUps Quiz">
+    <div class="main-nav">
+      <button type="button" class="nav-tab active" data-menu="practice" id="tabPractice">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>ฝึกตามบท</span>
+      </button>
+      <button type="button" class="nav-tab" data-menu="random" id="tabRandom">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        <span>สุ่มโจทย์</span>
+      </button>
+      <button type="button" class="nav-tab" data-menu="exam" id="tabExam">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+        <span>สอบจับเวลา</span>
+      </button>
+      <button type="button" class="nav-tab" data-menu="review" id="tabReview">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>ทบทวน</span>
+        <span class="nav-badge muted" id="badgeWrongCount">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-menu="history" id="tabHistory">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>ประวัติ</span>
+        <span class="nav-badge muted" id="badgeHistoryCount">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== LOBBY / 5-MENU CONTENT ==================== -->
+  <main class="main-container" id="lobbyView">
+    <!-- Hero Overview -->
+    <section class="hero-banner">
+      <div class="meow-scene">
+        <svg class="meow-stars" viewBox="0 0 130 135" fill="currentColor" aria-hidden="true">
+          <path d="M57 14q1 17 14 18-13 1-14 18-1-17-14-18 13-1 14-18M19 78q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11" />
+          <circle cx="87" cy="69" r="3" fill="white"/><circle cx="9" cy="40" r="2" fill="white"/>
+          <path d="M105 9q0 7 6 8-6 1-6 8 0-7-6-8 6-1 6-8" fill="white"/>
+        </svg>
+        <span class="meow"><img src="assets/brand/professor-meow.png" alt="Professor Meow กำลังอ่านหนังสือ"></span>
+      </div>
+      <div class="hero-text">
+        <h1>สมุดฝึกวิทย์–คณิต</h1>
+      </div>
+      <div class="hero-metrics">
+        <div class="hero-metric-box">
+          <div class="val" id="heroDoneCount">0</div>
+          <div class="lbl">ทำแล้ว</div>
+        </div>
+        <div class="hero-metric-box">
+          <div class="val" id="heroWrongCount">0</div>
+          <div class="lbl">รอทบทวน</div>
+        </div>
+        <div class="hero-metric-box">
+          <div class="val" id="heroStarCount">0</div>
+          <div class="lbl">ปักดาว</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU 1: ฝึกตามบท (2-Step: เลือกชั้น/วิชา -> ดูบทเรียน) -->
+    <section id="panel-practice" class="menu-panel">
+      <div class="panel-card">
+        <!-- Stage 1: Clear Grade & Subject Selector -->
+        <div id="practiceSelectorStage">
+          <div class="panel-header" style="margin-bottom:14px;">
+            <div>
+              <h2 class="panel-title">ฝึกตามบทเรียน</h2>
+              <p class="panel-desc">เลือกชั้นเรียนหรือวิชาที่ต้องการก่อน แล้วกด “ดูบทเรียน” เพื่อเลือกเรื่องที่จะฝึก</p>
+            </div>
+          </div>
+
+          <div class="selector-card">
+            <div class="selector-section">
+              <div class="selector-section-head">
+                <h3 class="selector-section-title"><span class="selector-step-num">1</span>เลือกชั้นเรียน</h3>
+                <button type="button" class="selector-all-btn" id="btnPracticeAllGrades">ทุกชั้น</button>
+              </div>
+              <div class="selector-tile-grid grades-grid" id="practiceGradeTiles"></div>
+            </div>
+
+            <div class="selector-section">
+              <div class="selector-section-head">
+                <h3 class="selector-section-title"><span class="selector-step-num">2</span>เลือกวิชา</h3>
+                <button type="button" class="selector-all-btn" id="btnPracticeAllTags">ทุกวิชา</button>
+              </div>
+              <div class="selector-tile-grid" id="practiceTagTiles"></div>
+            </div>
+
+            <div class="selector-summary-bar" id="practiceSelectorSummaryBar">
+              <div class="selector-summary-text">
+                <span class="selector-summary-label">ขอบเขตที่เลือก</span>
+                <span class="selector-summary-value" id="practiceSelectorSummaryText">ยังไม่ได้เลือกชั้นเรียนหรือวิชา</span>
+              </div>
+              <div class="selector-summary-actions">
+                <button type="button" class="btn btn-outline btn-sm hidden" id="btnPracticeResetSelect">ล้างที่เลือก</button>
+                <button type="button" class="btn btn-primary" id="btnPracticeProceed" disabled>ดูบทเรียน →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 2: Filtered Lesson Cards -->
+        <div id="practiceLessonsStage" class="hidden">
+          <div class="scope-sticky-bar">
+            <div class="scope-breadcrumb">
+              <span>เลือกแล้ว:</span>
+              <strong id="practiceActiveScopeText">-</strong>
+              <span class="scope-pill" id="practiceActiveScopeCount">0 ข้อ</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" id="btnPracticeChangeScope">เปลี่ยนชั้น / วิชา</button>
+              <button class="btn btn-outline btn-sm" type="button" id="toggleFilters" aria-controls="lessonFilters" aria-expanded="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+                <span>ตัวกรองและมุมมอง</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnStartFilteredPractice">ทำครบทั้งชุด (<span id="filteredPracticeCount">0</span> ข้อ)</button>
+            </div>
+          </div>
+
+          <div class="filter-grid hidden" id="lessonFilters">
+            <div class="field-group">
+              <label for="filterTopic">บทเรียน</label>
+              <select id="filterTopic" class="field-control"></select>
+            </div>
+            <div class="field-group">
+              <label for="filterDifficulty">ระดับความยาก</label>
+              <select id="filterDifficulty" class="field-control">
+                <option value="all">ทุกระดับความยาก</option>
+                <option value="พื้นฐาน">พื้นฐาน</option>
+                <option value="กลาง">กลาง</option>
+                <option value="ท้าทาย">ท้าทาย</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filterExamType">แนวข้อสอบ</label>
+              <select id="filterExamType" class="field-control">
+                <option value="all">ทุกแนวข้อสอบ</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filterPracticeViewMode">รูปแบบหน้าทำโจทย์</label>
+              <select id="filterPracticeViewMode" class="field-control">
+                <option value="card">ทีละข้อ</option>
+                <option value="scroll">เลื่อนอ่านหลายข้อ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="deck-grid" id="practiceDeckGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU 2: สุ่มโจทย์ (Multi-select Grade + Subject Tags) -->
+    <section id="panel-random" class="menu-panel hidden">
+      <div class="panel-card">
+        <div class="panel-header" style="margin-bottom:14px;">
+          <div>
+            <h2 class="panel-title">สุ่มโจทย์</h2>
+            <p class="panel-desc">เลือกได้หลายชั้นเรียนและหลายวิชา เช่น ม.2 + ม.3 เฉพาะฟิสิกส์กับเคมี พร้อมระบบลดการเจอข้อซ้ำ</p>
+          </div>
+        </div>
+
+        <div class="selector-card" style="margin-bottom:18px;">
+          <div class="selector-section">
+            <div class="selector-section-head">
+              <h3 class="selector-section-title"><span class="selector-step-num">1</span>เลือกชั้นเรียน (เลือกได้หลายชั้น)</h3>
+              <button type="button" class="selector-all-btn" id="btnRandomAllGrades">ทุกชั้น</button>
+            </div>
+            <div class="selector-tile-grid grades-grid" id="randomGradeTiles"></div>
+          </div>
+
+          <div class="selector-section">
+            <div class="selector-section-head">
+              <h3 class="selector-section-title"><span class="selector-step-num">2</span>เลือกวิชา (เลือกได้หลายวิชา)</h3>
+              <button type="button" class="selector-all-btn" id="btnRandomAllTags">ทุกวิชา</button>
+            </div>
+            <div class="selector-tile-grid" id="randomTagTiles"></div>
+          </div>
+
+          <div class="selector-summary-bar" id="randomScopeSummaryBar">
+            <div class="selector-summary-text">
+              <span class="selector-summary-label">ขอบเขตที่จะสุ่ม</span>
+              <span class="selector-summary-value" id="randomScopeSummaryText">ยังไม่ได้เลือกชั้นเรียนหรือวิชา</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm hidden" id="btnRandomResetSelect">ล้างที่เลือก</button>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="field-group">
+            <label>จำนวนข้อที่ต้องการ</label>
+            <div class="option-chips" id="randomCountChips">
+              <button type="button" class="option-chip" data-count="5">5 ข้อ</button>
+              <button type="button" class="option-chip active" data-count="10">10 ข้อ</button>
+              <button type="button" class="option-chip" data-count="15">15 ข้อ</button>
+              <button type="button" class="option-chip" data-count="20">20 ข้อ</button>
+              <button type="button" class="option-chip" data-count="30">30 ข้อ</button>
+              <button type="button" class="option-chip" data-count="999">ทั้งหมด</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="randomDifficulty">กรองระดับความยาก</label>
+            <select id="randomDifficulty" class="field-control">
+              <option value="all">ทุกระดับ</option>
+              <option value="พื้นฐาน">พื้นฐาน</option>
+              <option value="กลาง">กลาง</option>
+              <option value="ท้าทาย">ท้าทาย</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label class="check-pill checked" id="lblAvoidRepeats">
+            <input type="checkbox" id="chkAvoidRepeats" checked />
+            <span>ลดการสุ่มข้อซ้ำ (จัดลำดับข้อที่ยังไม่เคยทำหรือเคยพลาดขึ้นก่อน)</span>
+          </label>
+        </div>
+
+        <div class="random-shortage-banner hidden" id="randomShortageBanner">
+          <span id="randomShortageText"></span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnRandomUseAvailable">ลดจำนวนตามที่มี</button>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div style="font-size:0.88rem; color:var(--text-sub);">
+            พบโจทย์ที่ตรงเงื่อนไข <strong id="randomAvailableCount" style="font-family:var(--font-mono); color:var(--navy-primary);">0</strong> ข้อ
+          </div>
+          <button type="button" class="btn btn-primary" id="btnStartRandom" disabled>เริ่มสุ่ม 10 ข้อ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU 4: สอบจับเวลา -->
+    <section id="panel-exam" class="menu-panel hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">สอบจับเวลา</h2>
+            <p class="panel-desc">จำลองบรรยากาศห้องสอบจริง มีนาฬิกานับถอยหลัง ข้ามข้อและปักดาวได้ เปิดเฉลยเมื่อกดส่งข้อสอบหรือหมดเวลา</p>
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 12px; font-size:0.96rem; color:var(--navy-deep);">ชุดสอบแนะนำ</h3>
+        <div class="preset-grid" id="examPresetGrid"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">จัดชุดสอบจับเวลาเอง</h3>
+            <p class="panel-desc">กำหนดวิชา จำนวนข้อ และเวลาสอบได้ตามต้องการ</p>
+          </div>
+        </div>
+        <div class="field-group" style="margin-bottom:14px;">
+          <label>เลือกวิชาในชุดสอบ</label>
+          <div class="check-grid" id="examSubjectChecks"></div>
+        </div>
+        <div class="filter-grid">
+          <div class="field-group">
+            <label for="customExamCount">จำนวนข้อสอบ</label>
+            <select id="customExamCount" class="field-control">
+              <option value="5">5 ข้อ (วอร์มอัพ)</option>
+              <option value="10" selected>10 ข้อ</option>
+              <option value="15">15 ข้อ</option>
+              <option value="20">20 ข้อ</option>
+              <option value="30">30 ข้อ</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="customExamMinutes">เวลาสอบ (นาที)</label>
+            <select id="customExamMinutes" class="field-control">
+              <option value="5">5 นาที</option>
+              <option value="10">10 นาที</option>
+              <option value="15" selected>15 นาที</option>
+              <option value="20">20 นาที</option>
+              <option value="30">30 นาที</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-navy" id="btnStartCustomExam">เริ่มสอบจับเวลาชุดที่เลือก</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENU 5: ทบทวนข้อผิด -->
+    <section id="panel-review" class="menu-panel hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">ทบทวนข้อผิดและข้อที่ปักดาว</h2>
+            <p class="panel-desc">ดึงโจทย์ที่เคยตอบพลาดกลับมาทำซ้ำจนเข้าใจ เมื่อตอบถูกระบบจะย้ายออกจากรายการข้อผิดอัตโนมัติ</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnStartReviewAll">ฝึกทบทวนทั้งหมด</button>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+          <div class="subtabs" role="tablist">
+            <button type="button" class="subtab-btn active" data-review-tab="wrong" id="subtabWrong">ข้อที่เคยตอบผิด (<span id="reviewWrongTabCount">0</span>)</button>
+            <button type="button" class="subtab-btn" data-review-tab="starred" id="subtabStarred">ข้อที่ปักดาว (<span id="reviewStarredTabCount">0</span>)</button>
+          </div>
+          <select id="reviewSubjectFilter" class="field-control" style="max-width:220px;">
+            <option value="all">ทุกวิชา</option>
+          </select>
+        </div>
+
+        <div id="reviewListContainer"></div>
+      </div>
+    </section>
+
+    <!-- MENU 6: ประวัติการทำ -->
+    <section id="panel-history" class="menu-panel hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">ประวัติการทำและวิเคราะห์ผลการเรียน</h2>
+            <p class="panel-desc">ติดตามคะแนนย้อนหลัง เวลาที่ใช้ และจุดแข็ง-จุดอ่อนรายวิชา (บันทึกไว้ในเบราว์เซอร์เครื่องนี้)</p>
+          </div>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btnResetDemoData">ล้างข้อมูลเดโม</button>
+        </div>
+
+        <div class="subtabs" role="tablist">
+          <button type="button" class="subtab-btn active" data-history-tab="sessions" id="subtabSessions">ประวัติการสอบ</button>
+          <button type="button" class="subtab-btn" data-history-tab="analytics" id="subtabAnalytics">วิเคราะห์รายวิชา/บท</button>
+          <button type="button" class="subtab-btn" data-history-tab="reports" id="subtabReports">แจ้งโจทย์ผิด (<span id="reportCountBadge">0</span>)</button>
+        </div>
+
+        <div id="historyTabContent"></div>
+      </div>
+    </section>
+    <footer class="learning-footer">
+      <span class="learning-logo"><img src="assets/brand/learning-center.jpg" alt="MaxUp Learning Center" loading="lazy"></span>
+    </footer>
+  </main>
+
+  <!-- ==================== QUIZ WORKSPACE (PLE CC Quiz Style + GoodNotes Ink) ==================== -->
+  <section class="quiz-workspace hidden" id="quizView">
+    <!-- Sticky Quiz Topbar -->
+    <div class="quiz-topbar">
+      <div class="quiz-topbar-left">
+        <button type="button" class="btn btn-outline btn-sm" id="btnExitQuiz" title="กลับหน้าเมนูหลัก">← กลับเมนู</button>
+        <div class="quiz-title-wrap">
+          <div class="quiz-mode-title" id="quizModeTitle">ฝึกตามบท</div>
+          <div class="quiz-mode-sub" id="quizModeSub">วิทยาศาสตร์ ม.ต้น</div>
+        </div>
+      </div>
+
+      <div class="quiz-topbar-right">
+        <div class="timer-chip hidden" id="quizTimerChip" title="เวลาที่เหลือ">
+          <span>เหลือ</span>
+          <span id="quizTimerText">15:00</span>
+        </div>
+
+        <button type="button" class="btn-note-topbar" id="btnToggleQuizNote" onclick="toggleQuizNoteMode()" title="สลับโหมดเขียนโน้ต / เลือกคำตอบ">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>โน้ต</span>
+          <span class="note-has-dot hidden"></span>
+        </button>
+
+        <div class="view-mode-switch" role="group" aria-label="สลับมุมมองทำข้อสอบ">
+          <button type="button" id="btnModeCard" class="active">ทีละข้อ</button>
+          <button type="button" id="btnModeScroll">เลื่อนอ่าน</button>
+        </div>
+
+        <button type="button" class="btn btn-soft btn-sm" id="btnToggleMap">แผนผังข้อ</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnFinishQuiz">ส่งคำตอบ</button>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="quiz-progress-strip">
+      <div class="progress-label" id="quizProgressCount">ข้อ 1 / 10</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="quizProgressFill" style="width: 10%;"></div>
+      </div>
+      <div class="progress-label" id="quizProgressScore">ถูก 0 ข้อ</div>
+    </div>
+
+    <!-- GoodNotes-Style Scratchpad & Vector Ink Toolbar (Ported from PLE CC Quiz) -->
+    <div class="quiz-ink-toolbar-wrap" id="quizInkToolbar" role="toolbar" aria-label="เครื่องมือกระดาษทดและจดโน้ต">
+      <div class="quiz-ink-toolbar-row">
+        <div class="quiz-ink-group">
+          <div class="quiz-ink-segmented" role="group" aria-label="โหมดปากกา">
+            <button type="button" class="ink-tool-btn active" id="inkToolHand" aria-label="เลื่อนและเลือกคำตอบ" onclick="setQuizInkTool('hand')" title="เลื่อนหน้าจอและเลือกคำตอบ (Apple Pencil เขียนได้ทันที)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+              <span class="ink-lbl-hide-sm">มือ</span>
+            </button>
+            <button type="button" class="ink-tool-btn" id="inkToolPen" aria-label="ปากกา" onclick="setQuizInkTool('pen')" title="ปากกาเขียนทด">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span class="ink-lbl-hide-sm">ปากกา</span>
+            </button>
+            <button type="button" class="ink-tool-btn" id="inkToolHighlighter" aria-label="ไฮไลต์" onclick="setQuizInkTool('highlighter')" title="ปากกาไฮไลต์">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+              <span class="ink-lbl-hide-sm">ไฮไลต์</span>
+            </button>
+            <button type="button" class="ink-tool-btn" id="inkToolEraser" aria-label="ยางลบทั้งเส้น" onclick="setQuizInkTool('eraser')" title="ยางลบทั้งเส้น">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+              <span class="ink-lbl-hide-sm">ยางลบ</span>
+            </button>
+          </div>
+
+          <div class="quiz-ink-color-group">
+            <button type="button" id="inkPaletteButton" class="ink-color-dot-btn" aria-label="เลือกสีหมึก" aria-haspopup="true" aria-expanded="false" aria-controls="inkPalette" title="เลือกสีหมึก"><span></span></button>
+            <div id="inkPalette" role="dialog" aria-label="สีหมึก"></div>
+          </div>
+
+          <div class="ink-size-control" title="ปรับขนาดปากกาและยางลบ">
+            <div class="ink-size-preview-wrap">
+              <span class="ink-size-preview-dot" id="inkSizePreviewDot" style="width:4px;height:4px;background:#1C2320;"></span>
+            </div>
+            <button type="button" class="ink-size-preset" id="inkSizePresetS" onclick="setQuizInkPresetSize('S')">S</button>
+            <button type="button" class="ink-size-preset active" id="inkSizePresetM" onclick="setQuizInkPresetSize('M')">M</button>
+            <button type="button" class="ink-size-preset" id="inkSizePresetL" onclick="setQuizInkPresetSize('L')">L</button>
+            <input type="range" class="ink-size-slider" id="inkSizeSlider" min="1.5" max="10" step="0.5" value="3" oninput="onQuizInkSizeSlider(this.value)" />
+            <span class="ink-size-val" id="inkSizeValueLabel">3px</span>
+          </div>
+        </div>
+
+        <div class="quiz-ink-group">
+          <button type="button" class="ink-tool-btn outlined" id="btnInkUndo" onclick="undoQuizInk()" title="ย้อนกลับ (Ctrl+Z)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button type="button" class="ink-tool-btn outlined" id="btnInkRedo" onclick="redoQuizInk()" title="ทำซ้ำ (Ctrl+Y)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+          </button>
+          <button type="button" class="ink-tool-btn outlined" id="btnInkVisibility" onclick="toggleQuizInkVisibility()" title="ซ่อน/แสดงรอยจด">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button type="button" class="ink-tool-btn outlined" id="btnInkAddSpaceTop" onclick="addQuizInkSpace()" title="เพิ่มพื้นที่กระดาษทดด้านล่างข้อนี้">
+            + พื้นที่ทด
+          </button>
+          <details class="ink-more-menu" id="inkMoreMenu">
+            <summary class="ink-tool-btn outlined" title="ล้างรอยทด">ล้าง ▾</summary>
+            <div class="ink-more-dropdown">
+              <button type="button" class="danger" onclick="document.getElementById('inkMoreMenu').open=false; if (confirm('ต้องการล้างรอยทดเฉพาะข้อนี้ใช่ไหม?')) clearCurrentQuestionInk()">ล้างโน้ตเฉพาะข้อนี้</button>
+              <button type="button" class="danger" onclick="document.getElementById('inkMoreMenu').open=false; clearAllQuizInkForMode()">ล้างโน้ตทุกข้อในโหมดนี้</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Exam Navigator Palette -->
+    <div class="navigator-panel hidden" id="examNavigatorPanel">
+      <div class="navigator-header">
+        <strong style="font-size:0.88rem; color:var(--navy-deep);">แผนผังข้อสอบ (คลิกเพื่อกระโดดไปข้อที่ต้องการ)</strong>
+        <div class="navigator-legend">
+          <span><i class="legend-dot" style="background:#FFFFFF; border:1px solid #CBD5E1;"></i>ยังไม่ตอบ</span>
+          <span><i class="legend-dot" style="background:#DBEAFE; border:1px solid #93C5FD;"></i>ตอบแล้ว</span>
+          <span><i class="legend-dot" style="background:#F0FDF4; border:1px solid #86EFAC;"></i>ถูก</span>
+          <span><i class="legend-dot" style="background:#FEF2F2; border:1px solid #FCA5A5;"></i>ผิด</span>
+          <span>★ ปักดาว</span>
+        </div>
+      </div>
+      <div class="navigator-grid" id="examNavigatorGrid"></div>
+    </div>
+
+    <!-- Viewport A: Single-Question Card Mode -->
+    <div id="cardPracticeViewport">
+      <div id="cardQuestionMount"></div>
+      <div class="quiz-footer-bar">
+        <button type="button" class="btn btn-outline" id="btnPrevQ">← ข้อก่อนหน้า</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-primary" id="btnNextQ">ข้อถัดไป →</button>
+        </div>
+      </div>
+      <div class="shortcut-hint">
+        คีย์ลัด: <kbd>1</kbd>-<kbd>5</kbd> เลือกคำตอบ · <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนข้อ · <kbd>Space</kbd> ข้อถัดไป · <kbd>S</kbd> ปักดาว · <kbd>M</kbd> แผนผังข้อ · <kbd>Ctrl+Z</kbd> ย้อนรอยทด
+      </div>
+    </div>
+
+    <!-- Viewport B: Scroll-All-Questions Mode -->
+    <div id="scrollPracticeViewport" class="hidden">
+      <div class="scroll-stats-bar">
+        <span id="scrollStatsText">ตอบแล้ว 0 / 10 ข้อ</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btnScrollSubmit">ส่งคำตอบและดูสรุปผล</button>
+      </div>
+      <div id="scrollQuestionsMount"></div>
+    </div>
+
+    <!-- Viewport C: Session Summary & Analytics -->
+    <div id="summaryViewport" class="hidden"></div>
+    <div class="quiz-ink-eraser-cursor" id="quizInkEraserCursor"></div>
+  </section>
+
+  <!-- ==================== REPORT ISSUE MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="reportModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+      <h3 id="reportModalTitle">แจ้งข้อสอบผิดหรือพิมพ์ตกหล่น</h3>
+      <p style="margin:0 0 12px; font-size:0.84rem; color:var(--text-sub);" id="reportQuestionRef">รหัสข้อสอบ: -</p>
+      <div class="field-group" style="margin-bottom:12px;">
+        <label for="reportReason">ประเภทปัญหา</label>
+        <select id="reportReason" class="field-control">
+          <option value="เฉลยหรือคำตอบไม่ถูกต้อง">เฉลยหรือคำตอบไม่ถูกต้อง</option>
+          <option value="โจทย์หรือสูตรพิมพ์ตกหล่น">โจทย์หรือสูตรพิมพ์ตกหล่น</option>
+          <option value="คำอธิบายวิธีทำไม่ชัดเจน">คำอธิบายวิธีทำไม่ชัดเจน</option>
+          <option value="จัดหมวดวิชา/บทเรียนไม่ตรง">จัดหมวดวิชา/บทเรียนไม่ตรง</option>
+        </select>
+      </div>
+      <div class="field-group" style="margin-bottom:16px;">
+        <label for="reportNote">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
+        <textarea id="reportNote" rows="3" class="field-control" placeholder="เช่น ตัวเลือก ข ควรมีเครื่องหมายลบหน้า x"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btnCancelReport">ยกเลิก</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSubmitReport">ส่งรายงานโจทย์ผิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toastBox"></div>
+
+  <!-- Scripts -->
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/auto-render.min.js"></script>
+  <script src="js/katex-render.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/questions-data.js"></script>
+  <script src="data/m1_science_aksorn/m1_science_thinking_mcq.js"></script>
+  <script src="data/m2_science_aksorn/m2_science_thinking_mcq.js"></script>
+  <script src="data/m3_science_aksorn/m3_science_thinking_mcq.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/sheets-api.js"></script>
+  <script src="js/figure-ids.js"></script>
+  <script src="js/ink-note.js"></script>
+  <script src="js/app.js?v=ux3"></script>
+</body>
+</html>

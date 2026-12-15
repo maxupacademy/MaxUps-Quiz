@@ -1,0 +1,65 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MaxUps Quiz • ฝึกวิทย์และคณิต</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#001b48;font:17px/1.55 Kanit,"Leelawadee UI",Tahoma,sans-serif}header{background:white;border-bottom:1px solid #dbe3ee}main,nav{width:min(100% - 32px,1000px);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{padding:15px 0}main{padding:30px 0}button,select{font:inherit;color:inherit;border:1px solid #d6dfed;border-radius:13px;background:white;padding:11px 17px;cursor:pointer}button:hover,button:focus-visible,select:focus{outline:2px solid #478af4;outline-offset:2px}button:disabled{cursor:default;outline:none}.brand{border:0;font:bold 24px Arial;padding:5px 0;letter-spacing:-1px}.brand b{color:#d95500}.hero{position:relative;background:linear-gradient(115deg,#001b48,#0b48a1);color:white;padding:34px;border-radius:24px;overflow:hidden}.hero svg{position:absolute;right:3%;top:0;height:100%;width:35%}.hero small{color:#ffb76e;letter-spacing:2px;font-weight:bold}.hero p{color:#e4efff;margin:0}h1,h2,h3,p{margin:8px 0 16px}h1{font-size:clamp(26px,4vw,40px)}h2{font-size:23px}small,footer{color:#516581;font-size:14px}.layout,.topics,.filters{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:20px}.topics,.filters{grid-template-columns:1fr 1fr;gap:12px}.card{background:white;border:1px solid #dfe6f1;border-radius:20px;padding:23px;box-shadow:0 6px 20px #09295b06}.topics button,.wide{text-align:left;width:100%}.topics button{padding:16px;background:#f7faff}.topics b,.wide b{display:block;font-size:18px}.wide{margin:6px 0}.primary,.selected{background:#0b48a1!important;color:white;border-color:#0b48a1}.primary,.orange{font-weight:bold}.orange{background:#ff922d;color:#001b48;border-color:#ff922d}.filters select{display:block;width:100%;margin-top:5px}.muted{background:#edf3ff;border:0;color:#0b48a1}.good,.bad,.info{padding:14px;border-radius:12px;margin:10px 0}.good{background:#e3f8ee;color:#086143;border-color:#079965}.bad{background:#fff0ee;color:#9c2f22;border-color:#d84f39}.info{background:#edf4ff}.grid{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.grid button{padding:7px;min-width:42px}.current{outline:3px solid #ff922d}.clock{font:bold 22px monospace}progress{width:100%;accent-color:#0b48a1;margin:12px 0}footer{text-align:center;margin:24px 0}.score{color:#ffb76e;font:bold 44px Arial}.tag{font-size:14px;background:#e8f8f1;color:#076248;border-radius:30px;padding:5px 11px}hr{border:none;border-top:1px solid #dfe6f1;margin:19px 0}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.card,.hero{padding:18px}.hero svg{display:none}main{padding:15px 0}.topics button{padding:10px}.topics b{font-size:16px}nav button{padding:8px}.filters{grid-template-columns:1fr 1fr}body{font-size:16px}}
+</style>
+<header><nav><button class="brand" onclick="leave()">Max<b>Ups</b> Quiz</button><span class="tag">● เดโมออฟไลน์</span></nav></header><main><div id="app"></div><footer id="note"></footer></main>
+<script>
+const topics=['สมการ','เรขาคณิต','แรงและการเคลื่อนที่','เซลล์และพืช']
+const bank=[
+[0,'ถ้า 3x + 7 = 22 แล้ว x มีค่าเท่าไร',['3','5','7','9'],1,'ลบ 7 ทั้งสองข้าง จะได้ 3x = 15 แล้วหารด้วย 3 จึงได้ x = 5'],
+[0,'จำนวนหนึ่งเมื่อนำไปคูณ 4 แล้วลบ 6 จะได้ 30 จำนวนนั้นคือข้อใด',['6','7','8','9'],3,'ตั้งสมการ 4x − 6 = 30 บวก 6 ทั้งสองข้าง ได้ 4x = 36 จึงได้ x = 9'],
+[0,'ถ้า 2(x − 3) = x + 4 แล้ว x เท่ากับเท่าไร',['10','7','4','1'],0,'กระจายวงเล็บได้ 2x − 6 = x + 4 ลบ x และบวก 6 ทั้งสองข้าง จะได้ x = 10'],
+[1,'สามเหลี่ยมมุมฉากมีด้านประกอบมุมฉากยาว 6 และ 8 ซม. ด้านตรงข้ามมุมฉากยาวเท่าไร',['7 ซม.','9 ซม.','10 ซม.','14 ซม.'],2,'ใช้ทฤษฎีบทพีทาโกรัส ความยาวเท่ากับ √(6² + 8²) = √100 = 10 ซม.'],
+[1,'วงกลมมีเส้นผ่านศูนย์กลาง 14 ซม. พื้นที่เท่าไร เมื่อใช้ π ≈ 22/7',['44 ตร.ซม.','154 ตร.ซม.','308 ตร.ซม.','616 ตร.ซม.'],1,'รัศมีเท่ากับ 7 ซม. พื้นที่ πr² ≈ (22/7) × 49 = 154 ตร.ซม.'],
+[1,'มุมภายในสองมุมของสามเหลี่ยมมีขนาด 48° และ 67° อีกมุมมีขนาดเท่าไร',['55°','60°','75°','65°'],3,'ผลรวมมุมภายในเท่ากับ 180° จึงเหลือ 180° − 48° − 67° = 65°'],
+[2,'จักรยานเคลื่อนที่ได้ระยะทาง 180 เมตร ในเวลา 30 วินาที อัตราเร็วเฉลี่ยเป็นเท่าไร',['6 m/s','9 m/s','15 m/s','60 m/s'],0,'อัตราเร็วเฉลี่ยคือระยะทางรวมหารด้วยเวลารวม ได้ 180 ÷ 30 = 6 m/s'],
+[2,'วัตถุมวล 4 kg มีความเร่ง 3 m/s² แรงลัพธ์มีขนาดเท่าไร',['1 N','7 N','12 N','24 N'],2,'ใช้กฎข้อที่สองของนิวตัน F = ma = 4 × 3 = 12 N'],
+[2,'รถเคลื่อนที่เป็นเส้นตรงด้วยความเร็วคงตัว แรงลัพธ์ที่กระทำต่อรถเป็นอย่างไร',['ชี้ไปข้างหน้า','เป็นศูนย์','ชี้ไปด้านหลัง','เพิ่มขึ้นเรื่อย ๆ'],1,'เมื่อความเร็วคงตัว ความเร่งเป็นศูนย์ จาก F = ma แรงลัพธ์จึงเป็นศูนย์ แม้รถกำลังเคลื่อนที่'],
+[3,'ส่วนใดของเซลล์พืชเป็นแหล่งสังเคราะห์ด้วยแสง',['นิวเคลียส','ไรโบโซม','แวคิวโอล','คลอโรพลาสต์'],3,'คลอโรพลาสต์มีคลอโรฟิลล์ที่ดูดกลืนพลังงานแสงเพื่อใช้ในการสังเคราะห์ด้วยแสง'],
+[3,'เนื้อเยื่อใดลำเลียงน้ำและแร่ธาตุจากรากขึ้นสู่ใบ',['ไซเล็ม','โฟลเอ็ม','เอพิเดอร์มิส','คอร์ก'],0,'ไซเล็มลำเลียงน้ำและแร่ธาตุ ส่วนโฟลเอ็มลำเลียงน้ำตาลจากแหล่งสร้างไปยังส่วนที่ใช้หรือสะสม'],
+[3,'เซลล์ชนิดใดควบคุมการเปิดและปิดของปากใบ',['เซลล์ขนราก','เซลล์ประสาท','เซลล์คุม','เซลล์กล้ามเนื้อ'],2,'เมื่อแรงดันเต่งในเซลล์คุมเปลี่ยนไป รูปร่างของเซลล์คุมจะเปลี่ยน ทำให้ปากใบเปิดหรือปิด']
+]
+const $=id=>document.getElementById(id), key='maxups.preview.v1'
+let data={stars:[],wrong:[],log:[]},run=null,timer,subject=-1,qty=5,mins=5
+$('note').textContent='โจทย์ตัวอย่าง ม.ต้น • เก็บประวัติในเบราว์เซอร์นี้เท่านั้น'
+try{data=JSON.parse(localStorage.getItem(key))||data;localStorage.setItem(key,JSON.stringify(data))}catch{warn()}
+function warn(){$('note').textContent='เบราว์เซอร์ปิดการบันทึก ประวัติจะอยู่จนกว่าจะปิดหน้านี้'}
+function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{warn()}}
+function show(html){$('app').innerHTML=html;window.scrollTo(0,0)}
+function btn(label,action,cls=''){return '<button class="'+cls+'" onclick="'+action+'">'+label+'</button>'}
+const back=btn('← หน้าหลัก','home()','muted')
+function pool(){return bank.map((_,i)=>i).filter(i=>subject<0||Math.floor(bank[i][0]/2)===subject)}
+function options(arr,v){return arr.map((s,i)=>'<option value="'+(i-1)+'" '+(i-1===v?'selected':'')+'>'+s+'</option>').join('')}
+function home(){
+run=null;clearInterval(timer)
+const last=data.log[0]
+show('<div class="hero"><small>MAXUPS / ม.ต้น</small><h1>วันนี้อยากฝึกบทไหน?</h1><p>คณิตศาสตร์และวิทยาศาสตร์ • 12 ข้อ พร้อมวิธีคิด</p><svg viewBox="0 0 310 200" aria-hidden="true"><g fill="none" stroke="#8fc2ff" stroke-width="2"><ellipse cx="150" cy="100" rx="130" ry="42" transform="rotate(-25 150 100)"/><ellipse cx="150" cy="100" rx="130" ry="42" transform="rotate(25 150 100)"/></g><circle cx="150" cy="100" r="47" fill="#ff932d"/><path d="M124 124V77l26 25 26-25v47" stroke="#001b48" stroke-width="10" fill="none"/><circle cx="42" cy="61" r="10" fill="white"/><circle cx="241" cy="144" r="7" fill="#ffb76e"/></svg></div>'+
+'<div class="layout"><section class="card"><div class="row"><h2>ฝึกตามบท</h2><small>เลือกบทเพื่อเริ่มฝึก</small></div><select aria-label="วิชา" onchange="subject=+this.value;home()">'+options(['ทุกวิชา','คณิตศาสตร์','วิทยาศาสตร์'],subject)+'</select><div class="topics">'+topics.map((s,i)=>subject<0||subject===Math.floor(i/2)?btn('<small>'+(i<2?'คณิตศาสตร์':'วิทยาศาสตร์')+' · 3 ข้อ</small><b>'+s+' ↗</b>','start('+i+')'):'').join('')+'</div><hr><h2>จัดชุดจากวิชาที่เลือก</h2><div class="filters"><label>จำนวนข้อ<select onchange="qty=+this.value">'+[3,5,6,12].filter(n=>n<=pool().length).map(n=>'<option '+(Math.min(qty,pool().length)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>เวลาสอบ (นาที)<select onchange="mins=+this.value">'+[1,3,5,10,15].map(n=>'<option '+(mins===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+btn('สุ่มโจทย์','start(-1)','primary')+btn('สอบจับเวลา','start(-2)','orange')+'</div><p><small>ฝึกแล้วดูเฉลยได้ทันที ส่วนการสอบจะแสดงเฉลยหลังส่ง</small></p></section><aside class="card"><h2>การฝึกของฉัน</h2><div class="info">คะแนนล่าสุด<br><strong style="font-size:32px">'+(last?last.score+' / '+last.total:'ยังไม่มีผล')+'</strong></div>'+btn('ทบทวนข้อผิด · '+data.wrong.length,'start(-3)','wide')+btn('★ ข้อที่ปักดาว · '+data.stars.length,'start(-4)','wide')+btn('ประวัติการทำ · '+data.log.length,'historyPage()','wide')+'<hr><small>คีย์ลัดขณะทำโจทย์<br>1–4 เลือกคำตอบ<br>← → เปลี่ยนข้อ</small></aside></div>')}
+function historyPage(){show(back+'<h1>ประวัติการทำ</h1>'+(data.log.map((r,i)=>btn('<b>'+r.name+' · '+r.score+'/'+r.total+'</b><small>'+new Date(r.time).toLocaleString('th-TH')+' · ดูเฉลย →</small>','result('+i+')','wide')).join('')||'<p>ยังไม่ได้ทำโจทย์ ลองเลือกบทที่สนใจก่อนนะ</p>'))}
+function start(mode,copy){
+let ids=copy?copy.slice():mode===-3?[...data.wrong]:mode===-4?[...data.stars]:pool().filter(id=>mode<0||bank[id][0]===mode)
+if(!ids.length){alert(mode===-3?'ยังไม่มีข้อผิดให้ทบทวน':'กด ☆ ขณะทำโจทย์เพื่อเก็บข้อที่อยากทบทวน');return}
+if(!copy&&(mode===-1||mode===-2)){for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}ids=ids.slice(0,qty)}
+run={ids,mode,name:topics[mode]||['','สุ่มโจทย์','สอบจับเวลา','ทบทวนข้อผิด','ข้อที่ปักดาว'][-mode],pos:0,answers:{},end:mode===-2?Date.now()+mins*60000:0}
+draw();if(run.end){tick();timer=setInterval(tick,250)}}
+function tick(){if(!run?.end)return;let t=Math.ceil((run.end-Date.now())/1000);if(t<=0)return finish(true);$('clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function leave(){if(!run||confirm('ออกจากชุดนี้โดยไม่บันทึกคะแนน?'))home()}
+function star(id){data.stars=data.stars.includes(id)?data.stars.filter(v=>v!==id):[...data.stars,id];save();draw()}
+function go(i){if(run&&i>=0&&i<run.ids.length){run.pos=i;draw();tick()}}
+function pick(k){if(!run)return;if(run.end&&Date.now()>=run.end)return finish(true)
+let id=run.ids[run.pos];if(!run.end&&id in run.answers)return;run.answers[id]=k;draw();tick()}
+function explanation(id,a){let q=bank[id];return '<div class="'+(a===q[3]?'good':'bad')+'"><b>'+(a===q[3]?'ถูกต้อง':a===undefined?'ไม่ได้ตอบ':'ตอบผิด')+' · เฉลย '+q[2][q[3]]+'</b><br>'+q[4]+'</div>'}
+function draw(){
+let {ids,answers,pos,name,end}=run,id=ids[pos],q=bank[id],a=answers[id],done=Object.keys(answers).length,locked=!end&&a!==undefined
+show('<div class="row">'+btn('← ออกจากชุด','leave()','muted')+'<b>'+name+'</b><span id="clock" class="clock"></span></div><div class="layout"><section class="card"><div class="row"><small>ข้อ '+(pos+1)+' / '+ids.length+' · '+topics[q[0]]+'</small>'+btn(data.stars.includes(id)?'★ ปักดาวแล้ว':'☆ ปักดาว','star('+id+')','muted')+'</div><h2>'+q[1]+'</h2>'+q[2].map((v,k)=>'<button '+(locked?'disabled':'')+' class="wide '+(locked?(k===q[3]?'good':k===a?'bad':''):a===k?'selected':'')+'" onclick="pick('+k+')">'+(k+1)+'　'+v+'</button>').join('')+(locked?explanation(id,a):'')+'<hr><div class="row">'+(pos?btn('← ก่อนหน้า','go('+(pos-1)+')'):'<span></span>')+(pos<ids.length-1?btn('ถัดไป →','go('+(pos+1)+')','primary'):btn('ส่งคำตอบ','finish()','orange'))+'</div></section><aside class="card"><b>ตอบแล้ว '+done+' / '+ids.length+'</b><progress value="'+done+'" max="'+ids.length+'"></progress><div class="grid">'+ids.map((v,i)=>btn((i+1)+(data.stars.includes(v)?'★':''),'go('+i+')',(v in answers?'selected ':'')+(i===pos?'current':''))).join('')+'</div>'+btn('ส่งคำตอบ','finish()','primary')+'</aside></div>')}
+function finish(auto=false){
+if(!run)return;let r=run,n=r.ids.length-Object.keys(r.answers).length
+if(!auto&&(n||r.end)&&!confirm(n?'ยังไม่ได้ตอบ '+n+' ข้อ จะส่งเลยไหม?':'ยืนยันส่งข้อสอบ?'))return
+clearInterval(timer);run=null;r.auto=auto;r.total=r.ids.length;r.score=0;r.time=Date.now()
+let wrong=new Set(data.wrong);for(let id of r.ids){if(r.answers[id]===bank[id][3]){r.score++;wrong.delete(id)}else wrong.add(id)}
+data.wrong=[...wrong];data.log.unshift(r);data.log.length=Math.min(data.log.length,100);save();result(0)}
+function result(i){let r=data.log[i];show('<section class="hero"><small>'+(r.auto?'หมดเวลา · ':'')+r.name+'</small><h1>คะแนนของคุณ</h1><div class="score">'+r.score+' / '+r.total+'</div></section><div class="row" style="margin:18px 0">'+back+btn('ทำชุดนี้ใหม่','start(data.log['+i+'].mode,data.log['+i+'].ids)','primary')+'</div>'+r.ids.map((id,j)=>'<article class="card" style="margin-bottom:12px"><b>'+(j+1)+'. '+bank[id][1]+'</b><p>คำตอบของคุณ · '+(bank[id][2][r.answers[id]]??'เว้นว่าง')+'</p>'+explanation(id,r.answers[id])+'</article>').join(''))}
+document.addEventListener('keydown',e=>{if(!run||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(/^[1-4]$/.test(e.key))pick(+e.key-1);if(e.key==='ArrowRight')go(run.pos+1);if(e.key==='ArrowLeft')go(run.pos-1)})
+home()
+</script></html>

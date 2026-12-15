@@ -1,0 +1,25 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 200">
+<defs>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#accfff" opacity=".18"/></pattern>
+ <pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#602730" opacity=".28"/></pattern>
+ <clipPath id="disc"><circle r="67"/></clipPath>
+ <path id="star" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9" fill="#fff5cf"/>
+</defs>
+<path fill="url(#grid)" d="M96 0h474v200H96z"/>
+<g stroke="#8fbfff" fill="none"><ellipse cx="306" cy="98" rx="289" ry="84" transform="rotate(-15 306 98)" opacity=".55"/><circle cx="319" cy="97" r="114" stroke-dasharray="3 5"/><path d="M135 32L188 64L207 23L242 32" opacity=".65"/></g>
+<g fill="#c3defc"><circle cx="135" cy="32" r="3"/><circle cx="188" cy="64" r="3"/><circle cx="207" cy="23" r="2"/><circle cx="242" cy="32" r="3"/><circle cx="468" cy="128" r="2"/><circle cx="386" cy="174" r="2"/><circle cx="143" cy="134" r="2"/></g>
+<use href="#star" x="75" y="93"/><use href="#star" x="219" y="168"/><use href="#star" x="417" y="38"/><use href="#star" x="519" y="99"/>
+<g transform="translate(319 97) rotate(-19)">
+<g stroke="#bddffe" fill="none"><ellipse rx="140" ry="24"/><ellipse rx="127" ry="19" stroke-width="6"/><ellipse rx="114" ry="15" stroke-width="2"/></g>
+<g clip-path="url(#disc)">
+<circle r="67" fill="#ff913b"/>
+<path d="M-70-55Q0-18 70-55V-74H-70M-70-33Q0-4 70-33V-25Q0 5-70-25M-70 24Q0 51 70 24V40Q0 65-70 40" fill="#ffcf80"/>
+<path d="M-70-17Q0 10 70-17V3Q0 26-70 3M-70 48Q0 72 70 48V70H-70" fill="#f26929"/>
+<path d="M-66-43Q0-12 66-43M-68 18Q0 43 68 18" stroke="#fff0bf" stroke-width="3" fill="none"/>
+<path d="M28-68A67 67 0 0 1-55 39L-70 76H75V-70" fill="#a52d22" opacity=".42"/>
+<circle r="67" fill="url(#grain)"/>
+</g>
+<g fill="none" stroke="#fff1c9"><path d="M-140 0a140 24 0 0 0 280 0"/><path d="M-127 0a127 19 0 0 0 254 0" stroke-width="6"/><path d="M-114 0a114 15 0 0 0 228 0" stroke-width="2"/></g>
+</g>
+<g transform="translate(474 158)"><circle r="21" fill="#99cafc"/><path d="M7-20A21 21 0 0 1-16 14A21 21 0 1 0 7-20" fill="#407cd2"/><g fill="#639fe0"><circle cx="-6" cy="-8" r="5"/><circle cx="5" cy="4" r="3"/><circle cx="-10" cy="6" r="2"/></g></g>
+<circle cx="109" cy="172" r="8" fill="#ffb24d"/></svg>

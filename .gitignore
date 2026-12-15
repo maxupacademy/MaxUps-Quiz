@@ -1,0 +1,24 @@
+# OS & Google Drive sync metadata / shortcuts
+desktop.ini
+Desktop.ini
+.DS_Store
+Thumbs.db
+*.gsheet
+*.gdoc
+*.gslides
+
+# Secrets, credentials & environment files
+.env
+.env.*
+!.env.example
+.clasprc.json
+*.pem
+*.key
+
+# Local extraction scratch artifacts (unused by the web app)
+data/*/crops/
+data/*/manifest.json
+
+# Node & logs
+node_modules/
+*.log
