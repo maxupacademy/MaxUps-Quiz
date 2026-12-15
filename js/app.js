@@ -4,20 +4,83 @@
 
   const CONFIG = window.MAXUPS_CONFIG;
 
-  // The sheet and offline bank use the same relative path as the key.
+  // The sheet and offline bank use relative paths or Google Drive links.
   function figureRevision(path) {
-    return path.startsWith('data/m3_science_aksorn/figures/') ? '?v=diagram2' : '';
+    return String(path || '').startsWith('data/m3_science_aksorn/figures/') ? '?v=diagram2' : '';
+  }
+
+  function extractDriveFileId(rawPath) {
+    const s = String(rawPath || '').trim();
+    if (!s) return '';
+    if (window.MAXUPS_FIGURE_IDS && window.MAXUPS_FIGURE_IDS[s]) {
+      return window.MAXUPS_FIGURE_IDS[s];
+    }
+    let m = s.match(/https?:\/\/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/i);
+    if (m) return m[1];
+    m = s.match(/https?:\/\/(?:drive|docs)\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([A-Za-z0-9_-]{10,})/i);
+    if (m) return m[1];
+    m = s.match(/https?:\/\/lh\d\.googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/i);
+    if (m) return m[1];
+    return '';
+  }
+
+  function figureCandidates(path) {
+    const s = String(path || '').trim();
+    if (!s) return [];
+    const rev = figureRevision(s);
+    const fileId = extractDriveFileId(s);
+    const urls = [];
+    const add = function (u) {
+      if (u && urls.indexOf(u) === -1) urls.push(u);
+    };
+    if (fileId && navigator.onLine !== false) {
+      const encId = encodeURIComponent(fileId);
+      add('https://lh3.googleusercontent.com/d/' + encId + '=w2048' + rev);
+      add('https://drive.google.com/thumbnail?id=' + encId + '&sz=w2000');
+      add('https://drive.google.com/uc?export=view&id=' + encId);
+    }
+    if (!/^https?:\/\/drive\.google\.com\/(?:file\/|open\?)/i.test(s)) {
+      add(s + rev);
+    }
+    if (urls.length === 0 && fileId) {
+      const encId = encodeURIComponent(fileId);
+      add('https://lh3.googleusercontent.com/d/' + encId + '=w2048');
+      add('https://drive.google.com/thumbnail?id=' + encId + '&sz=w2000');
+    }
+    return urls;
   }
 
   function figureUrl(path) {
-    const fileId = window.MAXUPS_FIGURE_IDS?.[path];
-    return fileId && navigator.onLine !== false
-      ? 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fileId) + '=w2048' + figureRevision(path)
-      : path + figureRevision(path);
+    const list = figureCandidates(path);
+    return list[0] || String(path || '').trim();
   }
+
+  function figureFallbacksAttr(path) {
+    const list = figureCandidates(path);
+    return list.length > 1 ? JSON.stringify(list.slice(1)) : '';
+  }
+
   document.addEventListener('error', function (event) {
     const img = event.target;
-    if (!(img instanceof HTMLImageElement) || !img.dataset.original) return;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.dataset.fallbacks) {
+      let nextList = [];
+      try {
+        const parsed = JSON.parse(img.dataset.fallbacks);
+        if (Array.isArray(parsed)) nextList = parsed.filter(Boolean);
+      } catch (_) {}
+      const nextUrl = nextList.shift();
+      if (nextList.length > 0) {
+        img.dataset.fallbacks = JSON.stringify(nextList);
+      } else {
+        delete img.dataset.fallbacks;
+      }
+      if (nextUrl && img.getAttribute('src') !== nextUrl) {
+        img.src = nextUrl;
+        return;
+      }
+    }
+    if (!img.dataset.original) return;
     const original = img.dataset.original;
     delete img.dataset.original;
     if (img.getAttribute('src') !== original) img.src = original;
@@ -1530,15 +1593,21 @@
       formatRichText(q.question) +
       '</div>' +
       (q.image
-        ? '<figure class="q-figure-wrap"><img src="' +
-          escapeHtml(figureUrl(q.image)) +
-          '" referrerpolicy="no-referrer" data-original="' +
-          escapeHtml(q.image + figureRevision(q.image)) +
-          '" alt="' +
-          escapeHtml(q.figureNote || ('ภาพประกอบข้อ ' + q.id)) +
-          '" loading="lazy" onclick="window.open(this.src, \'_blank\')" />' +
-          (q.figureNote ? '<figcaption>' + escapeHtml(q.figureNote) + ' (คลิกเพื่อขยายภาพ)</figcaption>' : '') +
-          '</figure>'
+        ? (function () {
+            const primarySrc = figureUrl(q.image);
+            const fallbacks = figureFallbacksAttr(q.image);
+            return (
+              '<figure class="q-figure-wrap"><img src="' +
+              escapeHtml(primarySrc) +
+              '" referrerpolicy="no-referrer"' +
+              (fallbacks ? ' data-fallbacks="' + escapeHtml(fallbacks) + '"' : '') +
+              ' alt="' +
+              escapeHtml(q.figureNote || ('ภาพประกอบข้อ ' + q.id)) +
+              '" loading="lazy" onclick="window.open(this.src, \'_blank\')" />' +
+              (q.figureNote ? '<figcaption>' + escapeHtml(q.figureNote) + ' (คลิกเพื่อขยายภาพ)</figcaption>' : '') +
+              '</figure>'
+            );
+          })()
         : '') +
       '<div class="choices-list">' +
       choicesHtml +
