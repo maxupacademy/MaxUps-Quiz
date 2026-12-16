@@ -22,3 +22,12 @@ data/*/manifest.json
 # Node & logs
 node_modules/
 *.log
+
+# Unused legacy folders & build cache
+Bodindecha_Pages/
+Bodindecha_Split_Under10MB/
+OfflinePreview/
+__pycache__/
+*.pyc
+service-account*.json
+*gcp-sa*.json

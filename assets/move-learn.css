@@ -1,0 +1,94 @@
+#battleMoveLearnOverlay {
+  position:fixed;inset:0;margin:auto;padding:0;border:0;max-width:none;max-height:none;
+  width:100%;height:100dvh;overflow:auto;overscroll-behavior:contain;
+  color:#fff;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--element) 62%,#174875),transparent 68%),
+    repeating-linear-gradient(-42deg,#ffffff03 0 3px,transparent 3px 11px),#071631f5;
+}
+#battleMoveLearnOverlay::backdrop {background:#08132acc;backdrop-filter:blur(6px)}
+#battleMoveLearnOverlay[open] {display:flex;align-items:safe center;justify-content:center}
+.learn-shell {margin:auto;width:min(94%,720px);padding:clamp(16px,4vh,44px) 0;text-align:center;position:relative;isolation:isolate}
+.learn-label {display:flex;align-items:center;justify-content:center;gap:14px;color:#ffe68b;font-weight:900;letter-spacing:.21em;font-size:.86rem}
+.learn-label::before,.learn-label::after {content:"";background:linear-gradient(90deg,transparent,#ffda69);width:64px;height:3px}
+.learn-label::after {transform:rotate(180deg)}
+#battleMoveLearnTitle {font-size:clamp(18px,3.6vmin,30px);color:#fff;margin:5px 0 14px;text-shadow:0 2px 4px #081c48}
+#battleMoveLearnDesc,.learn-compare button {
+  display:flex;flex-direction:column;align-items:stretch;gap:5px;border:2px solid #a3bde1;
+  border-radius:15px;padding:12px 16px;text-align:left;color:#13294d;background:linear-gradient(#fff,#edf5ff);
+  font:inherit;line-height:1.42;box-shadow:0 4px #03132c88;min-width:0;overflow-wrap:anywhere;
+}
+#battleMoveLearnDesc {
+  position:relative;border:3px solid #ffdb65;background:linear-gradient(112deg,#fff9df,white 56%,var(--element) 280%);
+  box-shadow:0 5px #92641a,0 0 32px #ffd05633;padding:15px 20px;animation:learnReveal .45s cubic-bezier(.15,.85,.25,1.22) both;
+}
+.learn-row {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.learn-row b {font-size:1.06rem;line-height:1.14;letter-spacing:-.025em}
+#battleMoveLearnDesc .learn-row b {font-size:clamp(24px,4.5vmin,40px)}
+.learn-type {border:1px solid;border-radius:20px;padding:3px 11px;font-weight:800;font-size:.82rem}
+.learn-stats {color:#28497b;font-size:.83rem;font-weight:650}
+.learn-effect {color:#405372;font-size:.84rem}
+.learn-compare p {text-align:left;font-size:1rem;font-weight:700;color:#e0edff;margin:21px 0 8px}
+#battleMoveLearnSlots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#battleMoveLearnOverlay button {cursor:pointer;font-family:inherit}
+.learn-compare button {transition:transform .14s,border-color .14s}
+.learn-compare button:hover {transform:translateY(-2px)}
+.learn-compare button[aria-pressed=true] {background:#ffefbc;border-color:#ffcf30;box-shadow:0 0 0 3px #ffcf304a}
+.learn-actions {display:flex;align-items:center;justify-content:center;gap:10px;margin-top:21px}
+.learn-actions button {border-radius:12px;font-size:.96rem;font-weight:750;padding:10px 18px;min-height:46px;color:white;background:#172e50;border:1px solid #bcd4ee}
+#learnConfirm,.learned #learnSkip {background:#ffda55;color:#16284b;box-shadow:0 4px #956014;border-color:#ffefad;min-width:35%}
+#learnConfirm:disabled {opacity:.56;cursor:default}
+.learned .learn-compare,.learned #learnConfirm {display:none}
+.learned .learn-shell {max-width:560px}
+.learned #battleMoveLearnDesc {text-align:center;padding:26px 15px;gap:10px}
+.learned .learn-row {flex-direction:column-reverse;gap:12px}
+.learned #battleMoveLearnDesc .learn-row b {font-size:clamp(32px,6vmin,56px)}
+.learned .learn-shell::before {
+  content:"";position:absolute;inset:50% auto auto 50%;width:95vmin;aspect-ratio:1;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(#ffec9990 0deg 4deg,transparent 5deg 19deg);mask-image:radial-gradient(closest-side,black,transparent);
+  animation:learnRays 2.6s ease-out both;
+}
+#battleMoveLearnOverlay.learned {overflow-x:clip}
+@keyframes learnReveal {from{transform:translateY(16px) scale(.88);opacity:0}}
+@keyframes learnRays {from{transform:translate(-50%,-50%) rotate(-22deg) scale(.45)}to{transform:translate(-50%,-50%) rotate(12deg) scale(1.2)}}
+@media(max-width:560px){
+  #battleMoveLearnSlots {gap:8px}
+  .learn-compare button {padding:9px;gap:4px}
+  .learn-stats,.learn-effect {font-size:.76rem}
+  .learn-row b {font-size:.96rem}
+  .learn-type {font-size:.7rem;padding:2px 8px}
+  .learn-actions {position:sticky;bottom:0;background:linear-gradient(transparent,#071631 18%);padding:15px 0 max(14px,env(safe-area-inset-bottom));margin-top:4px}
+  .learn-actions button {padding:8px 12px;font-size:.86rem}
+}
+@media(prefers-reduced-motion:reduce){
+  #battleMoveLearnDesc,.learned .learn-shell::before {animation:none}
+  .learned .learn-shell::before {transform:translate(-50%,-50%)}
+}
+
+.learn-class {font-size:.8rem;color:#395173}
+.learn-stats {display:flex;gap:6px;margin:2px 0}
+.learn-stats > span {display:flex;flex:1;align-items:baseline;justify-content:center;gap:6px;border-radius:6px;padding:4px;background:#132f5a0c;font-size:.71rem;font-weight:500}
+.learn-stats b {font-size:.9rem;color:#13294d}
+.learn-sparks {position:absolute;inset:0;z-index:-1;pointer-events:none}
+.learn-sparks i {position:absolute;top:50%;left:50%;width:15px;aspect-ratio:1;opacity:0;background:#ffed93;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation:moveStar 1.65s ease-out both}
+.learn-sparks i:nth-child(even) {background:#fff;width:10px}
+@keyframes moveStar {
+  0%{transform:rotate(var(--angle)) translateY(0);opacity:0}
+  35%,65%{opacity:1}
+  100%{transform:rotate(var(--angle)) translateY(var(--range)) rotate(120deg) scale(.35);opacity:0}
+}
+@media(max-width:560px) {
+  #battleMoveLearnSlots .learn-row {align-items:flex-start;flex-direction:column;gap:4px}
+  #battleMoveLearnSlots .learn-stats {gap:3px}
+  #battleMoveLearnSlots .learn-stats > span {flex-direction:column;align-items:center;gap:0;padding:3px 1px;font-size:.66rem}
+  #battleMoveLearnSlots .learn-stats b {font-size:.76rem}
+  .learn-compare button {padding:8px}
+  .learned .learn-actions {background:transparent}
+}
+@media(max-height:720px) and (min-width:561px) {
+  .learn-shell {padding:12px 0}
+  #battleMoveLearnDesc,.learn-compare button {padding:9px 14px;gap:3px}
+  .learn-compare p {margin:12px 0 6px}
+  .learn-actions {margin-top:14px}
+}
+
+#battleMoveLearnDesc .learn-stats > span {flex-direction:column;align-items:center;gap:0;white-space:nowrap}
+#battleMoveLearnDesc .learn-stats b {font-size:clamp(16px,2.8vmin,23px)}

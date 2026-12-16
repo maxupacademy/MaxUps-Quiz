@@ -1,0 +1,792 @@
+/* RxCU MCQ Study Hub (v340): Native CC1 Theme + CC1 Deck & Sim Exam Reuse
+   Matches index.html :root tokens (--bg, --card, --border, --ink, --clinic/#0D9488) */
+
+/* ===== Post-Login Top Tag Gateway Overlay (Matches #authOverlay & .deck-card) ===== */
+.sh-gateway-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  background: var(--bg, #F8FAFC);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  overflow-y: auto;
+  font-family: 'Bai Jamjuree', sans-serif;
+}
+.sh-gateway-overlay[hidden] {
+  display: none !important;
+}
+
+.sh-gateway-card {
+  width: 100%;
+  max-width: 980px;
+  background: var(--card, #FFFFFF);
+  color: var(--ink, #1C2320);
+  border-radius: 20px;
+  border: 1px solid var(--border, #E2E8F0);
+  box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.07));
+  overflow: hidden;
+  margin: auto;
+}
+
+.sh-gateway-head {
+  background: var(--card, #FFFFFF);
+  color: var(--ink, #1C2320);
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border, #E2E8F0);
+}
+
+.sh-gw-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sh-gw-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--clinic, #0D9488);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sh-gateway-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink, #1C2320);
+  line-height: 1.3;
+}
+.sh-gateway-head p {
+  margin: 2px 0 0;
+  font-size: 0.78125rem;
+  color: var(--ink-soft, #555C54);
+}
+
+.sh-user-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sh-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bg, #F8FAFC);
+  border: 1px solid var(--border, #E2E8F0);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-soft, #555C54);
+}
+.sh-user-chip strong {
+  color: var(--ink, #1C2320);
+  font-weight: 700;
+}
+.sh-user-chip.accent {
+  background: var(--clinic-soft, #ECFEFF);
+  border-color: var(--clinic-border, #A5F3FC);
+  color: var(--clinic-pill, #0E7490);
+}
+
+.sh-gateway-body {
+  padding: 20px 22px 22px;
+  background: var(--bg, #F8FAFC);
+}
+
+.sh-gateway-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.sh-gateway-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft, #555C54);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Segmented Filter (Matches .auth-tabs & .track-tabs-bar) */
+.sh-seg {
+  display: inline-flex;
+  background: var(--card, #FFFFFF);
+  border: 1px solid var(--border, #E2E8F0);
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+.sh-seg button {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-soft, #555C54);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sh-seg button:hover {
+  color: var(--clinic, #0D9488);
+  background: var(--clinic-soft, #ECFEFF);
+}
+.sh-seg button.active {
+  background: var(--clinic-soft, #ECFEFF);
+  color: var(--clinic, #0D9488);
+  border-color: var(--clinic-border, #A5F3FC);
+  font-weight: 700;
+}
+
+.sh-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.sh-tag-grid.ple-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+.sh-tag-grid.classroom-grid {
+  grid-template-columns: 1fr;
+  margin-bottom: 14px;
+}
+
+/* Top Tag Cards (Exact .deck-card aesthetic from PLE MCQ Lobby) */
+.sh-tag-card {
+  text-align: left;
+  background: var(--card, #FFFFFF);
+  border: 1.5px solid var(--border, #E2E8F0);
+  border-radius: 15px;
+  padding: 14px 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.04));
+  transition: all 0.15s cubic-bezier(0.2, 0.9, 0.3, 1);
+  color: var(--ink, #1C2320);
+  font-family: inherit;
+}
+.sh-tag-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--clinic, #0D9488);
+  box-shadow: 0 6px 16px rgba(13, 148, 136, 0.12);
+}
+.sh-tag-card.ple-ip:hover {
+  border-color: var(--product, #7C3AED);
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.12);
+}
+.sh-tag-card.ple-pc:hover {
+  border-color: var(--sap, #D97706);
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.12);
+}
+.sh-tag-card.active {
+  border-color: var(--clinic, #0D9488);
+  box-shadow: 0 0 0 2px var(--clinic-soft, #ECFEFF), 0 4px 12px rgba(13, 148, 136, 0.12);
+}
+
+.sh-tag-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sh-tag-kicker {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--clinic, #0D9488);
+}
+.sh-tag-card.ple-ip .sh-tag-kicker { color: var(--product, #7C3AED); }
+.sh-tag-card.ple-pc .sh-tag-kicker { color: var(--sap, #D97706); }
+
+.sh-tag-badge {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg, #F8FAFC);
+  color: var(--ink-soft, #555C54);
+  border: 1px solid var(--border, #E2E8F0);
+}
+.sh-tag-badge.live {
+  background: var(--confident-soft, #DCFCE7);
+  color: var(--confident, #16A34A);
+  border-color: transparent;
+}
+
+.sh-tag-card-mid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sh-tag-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--bg, #F8FAFC);
+  border: 1px solid var(--border, #E2E8F0);
+  color: var(--clinic, #0D9488);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sh-tag-card.ple-ip .sh-tag-icon { color: var(--product, #7C3AED); }
+.sh-tag-card.ple-pc .sh-tag-icon { color: var(--sap, #D97706); }
+
+.sh-tag-card-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink, #1C2320);
+  line-height: 1.25;
+}
+.sh-tag-card-desc {
+  font-size: 0.725rem;
+  color: var(--ink-soft, #555C54);
+  line-height: 1.4;
+}
+.sh-tag-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+.sh-tag-cats span {
+  font-size: 0.65rem;
+  font-weight: 600;
+  background: var(--bg, #F8FAFC);
+  border: 1px solid var(--border, #E2E8F0);
+  color: var(--ink-soft, #555C54);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.sh-gateway-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 22px;
+  background: var(--card, #FFFFFF);
+  border-top: 1px solid var(--border, #E2E8F0);
+  font-size: 0.75rem;
+  color: var(--ink-soft, #555C54);
+}
+
+/* ===== Persistent Top Tag Bar inside #lobbyView (Matches .track-tabs-bar) ===== */
+.sh-top-tag-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  margin-bottom: 10px;
+  background: var(--card, #FFFFFF);
+  border: 1px solid var(--border, #E2E8F0);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.04));
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.sh-top-tag-bar::-webkit-scrollbar { height: 5px; }
+.sh-top-tag-bar::-webkit-scrollbar-thumb { background: var(--border, #E2E8F0); border-radius: 4px; }
+
+.sh-bar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border, #E2E8F0);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.sh-bar-group-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--ink-faint, #94A3B8);
+  white-space: nowrap;
+  padding: 0 4px 0 6px;
+  user-select: none;
+}
+
+.sh-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft, #555C54);
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+.sh-pill:hover {
+  background: var(--clinic-soft, #ECFEFF);
+  color: var(--clinic, #0D9488);
+}
+.sh-pill.active {
+  background: var(--clinic, #0D9488);
+  color: #FFFFFF;
+  border-color: var(--clinic, #0D9488);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.22);
+}
+.sh-pill.ple.active[data-sh-tag="IP"] {
+  background: var(--product, #7C3AED);
+  border-color: var(--product, #7C3AED);
+  box-shadow: 0 2px 6px rgba(124, 58, 237, 0.22);
+}
+.sh-pill.ple.active[data-sh-tag="PC"] {
+  background: var(--sap, #D97706);
+  border-color: var(--sap, #D97706);
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.22);
+}
+.sh-pill .sh-dot-live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--confident, #16A34A);
+}
+.sh-pill.active .sh-dot-live {
+  background: #A7F3D0;
+}
+
+.sh-gateway-open-btn {
+  margin-left: auto;
+  border: 1px solid var(--border, #E2E8F0);
+  background: var(--bg, #F8FAFC);
+  color: var(--ink-soft, #555C54);
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+.sh-gateway-open-btn:hover {
+  background: var(--clinic-soft, #ECFEFF);
+  border-color: var(--clinic-border, #A5F3FC);
+  color: var(--clinic, #0D9488);
+}
+
+
+.sh-btn-primary {
+  flex: 1;
+  background: var(--clinic, #0D9488);
+  color: #FFFFFF;
+  border: 1px solid var(--clinic, #0D9488);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.sh-btn-primary:hover {
+  background: var(--accent-hover, #0891B2);
+  border-color: var(--accent-hover, #0891B2);
+}
+
+/* ===== Upgraded PvP Cascading Top Tag -> Sub-Topic Selector (ONLY inside Pokémon PvP Modal) ===== */
+.tw-pvp-scope-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: rgba(18, 42, 78, 0.22);
+  border: 1.5px solid rgba(255, 233, 139, 0.35);
+  border-radius: 10px;
+}
+.tw-pvp-scope-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #FFE98B;
+}
+.tw-pvp-scope-bar select {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1.5px solid #3567b1;
+  background: #F3F8FF;
+  color: #152F57;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.tw-pvp-scope-hint {
+  grid-column: 1 / -1;
+  font-size: 0.74rem;
+  color: #d7e7ff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tw-pvp-scope-hint.warn {
+  color: #FFE98B;
+}
+
+
+/* ===== Shared Track Tabs, Program Filter & CC1 Deck Card Helpers (v338) ===== */
+.lobby-section-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#studyHubProgramFilterMount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#studyHubProgramFilterMount[hidden] {
+  display: none !important;
+}
+
+#studyHubTrackTabsBar .track-tab-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 780px) {
+  #studyHubTrackTabsBar {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #studyHubTrackTabsBar .track-tab-btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 540px) {
+  .sh-bar-group-label {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  /* Override lobby.css rule hiding .deck-domain when #btnTrackAll is inactive */
+  #lobbyView[data-top-tag]:not([data-top-tag="CC"]) #lobbyDeckGrid .deck-domain {
+    display: inline;
+  }
+}
+
+/* ===== Study Hub Sim Exam View — 3-Card Layout (No Proportion Sliders) ===== */
+#studyHubSimExamView {
+  display: none;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--bg);
+  animation: fadeSlideUp 0.22s ease;
+}
+#studyHubSimExamView.show {
+  display: flex;
+}
+#studyHubSimExamView[hidden] {
+  display: none !important;
+}
+#studyHubSimExamView .sim-subtopic-cat-header {
+  gap: 8px;
+}
+#studyHubSimExamView .sh-sim-course-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .sh-gateway-card,
+[data-theme="dark"] .sh-top-tag-bar,
+[data-theme="dark"] .sh-tag-card {
+  box-shadow: none;
+}
+
+@media (max-width: 680px) {
+  .sh-tag-grid.ple-grid {
+    grid-template-columns: 1fr;
+  }
+  .sh-gateway-head,
+  .sh-gateway-body,
+  .sh-gateway-foot {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+/* Bank picker */
+body:has(#topTagGatewayOverlay:not([hidden])) { overflow:hidden; }
+@media(max-width:430px) {
+ #lobbyView .lobby-section-head:has(#studyHubProgramFilterMount:not([hidden])) { flex-wrap:wrap; gap:8px; }
+ #studyHubProgramFilterMount, #studyHubProgramFilterMount .sh-seg { width:100%; }
+ #studyHubProgramFilterMount button { flex:1; white-space:nowrap; }
+ #lobbyView:not([data-top-tag="CLASSROOM"]) #studyHubTrackTabsBar { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+ #lobbyView #studyHubTrackTabsBar button { overflow-wrap:anywhere; }
+}
+.sh-gateway-overlay { background:radial-gradient(ellipse at top,#0d94881c,transparent 72%),var(--bg); }
+.bank-picker { width:min(780px,100%); margin:auto; color:var(--ink); }
+.bank-picker header { display:flex; align-items:center; justify-content:space-between; gap:16px; color:var(--ink-soft); font-size:.9rem; }
+.bank-picker strong { color:var(--clinic); letter-spacing:.06em; }
+.bank-picker h2 { margin:14px 0 24px; font-size:clamp(1.65rem,4vw,2.15rem); }
+.bank-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+:is([data-gw-tag],[data-sh-tag]) { --accent:#08776e; }
+[data-gw-tag="IP"],[data-sh-tag="IP"] { --accent:#7041bc; }
+[data-gw-tag="PC"],[data-sh-tag="PC"] { --accent:#b14b15; }
+[data-gw-tag="CLASSROOM"],[data-sh-tag="CLASSROOM"] { --accent:#235db5; }
+.bank-options button { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:18px; min-height:142px; padding:24px; text-align:left; background:var(--card); border:1px solid var(--border); border-radius:20px; color:var(--ink); font:inherit; cursor:pointer; box-shadow:0 5px 16px #13385608; transition:border-color .16s,box-shadow .16s; }
+.bank-options b,.bank-options small { display:block; }
+.bank-options b { font-size:1.55rem; }
+.bank-options small { color:var(--ink-soft); margin-top:4px; font-size:.96rem; }
+.bank-icon { display:grid; place-items:center; width:56px; height:56px; border-radius:17px; background:color-mix(in srgb,var(--accent) 10%,white); color:var(--accent); }
+.bank-icon svg { width:28px; height:28px; }
+.bank-options button>svg { color:var(--ink-soft); }
+.bank-options button:is(:hover,:focus-visible) { border-color:var(--accent); box-shadow:0 6px 25px color-mix(in srgb,var(--accent) 14%,transparent); }
+#studyHubTopTagBar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+#studyHubTopTagBar .sh-pill { justify-content:center; min-height:46px; font-size:1rem; gap:8px; padding:4px; }
+#studyHubTopTagBar .active { background:var(--accent); border-color:var(--accent); color:white; }
+#studyHubTrackTabsBar .track-tab-btn { min-height:44px; white-space:normal; padding:4px; font-size:.9rem; }
+#lobbyView[data-top-tag="CLASSROOM"] #studyHubTrackTabsBar button.active { background:#235db5; color:white; border-color:#235db5; }
+#studyHubProgramFilterMount button { min-height:40px; }
+#lobbyDeckGrid [data-sh-course] { cursor:pointer; }
+#lobbyDeckGrid [data-sh-course] [hidden] { display:none; }
+@media(max-width:700px){
+ .bank-options { grid-template-columns:1fr; gap:10px; }
+ .bank-options button { min-height:94px; padding:15px; gap:14px; }
+ .bank-icon { width:46px; height:46px; border-radius:14px; }
+ .bank-options b { font-size:1.25rem; }
+ .bank-options small { font-size:.87rem; }
+ #studyHubTopTagBar { grid-template-columns:repeat(3,1fr) 1.6fr; gap:3px; }
+ #studyHubTopTagBar .sh-pill { font-size:.86rem; padding:2px; }
+ #studyHubTopTagBar svg { display:none; }
+ #studyHubTrackTabsBar { display:grid; gap:2px; }
+ #studyHubTrackTabsBar .track-tab-btn { font-size:.8rem; padding:2px; min-width:0; }
+ #studyHubProgramFilterMount button { padding:4px 8px; }
+}
+
+/* Exam rooms */
+[data-kai], #lobbyView {
+  --scene: url(lobby-art/kaitun-scenes.webp);
+  --scene-height: 301%;
+  --scene-y: 0%;
+}
+[data-kai=CC], #lobbyView[data-top-tag=CC] {
+  --scene: url(lobby-art/kaitun-lab.webp);
+  --scene-height: 100%;
+}
+[data-kai=PC], #lobbyView[data-top-tag=PC] { --scene-y: 50%; }
+[data-kai=CLASSROOM], #lobbyView[data-top-tag=CLASSROOM] { --scene-y: 100%; }
+.kai {
+  display:block;
+  width:88px;
+  aspect-ratio:1;
+  border-radius:18%;
+  background: #082945 var(--scene) 82% var(--scene-y) / auto var(--scene-height) no-repeat;
+}
+.kai[data-kai=CC] { background-position: 79% center; }
+[data-kai=IP],#lobbyView[data-top-tag=IP]{--wash:#e3f4ff;--tone:#166197}
+[data-kai=PC],#lobbyView[data-top-tag=PC]{--wash:#fff0e3;--tone:#a24517}
+[data-kai=CLASSROOM],#lobbyView[data-top-tag=CLASSROOM]{--wash:#f3edff;--tone:#6541a6}
+.bank-picker{width:min(850px,100%)}
+#lobbyView .exam-actions .sim-quick-card {
+  background: linear-gradient(90deg,#061d38 0%,#061d38ed 34%,transparent 62%) center / 100% 100% no-repeat,
+    #061d38 var(--scene) right var(--scene-y) / auto var(--scene-height) no-repeat;
+  color:white;
+  justify-content:center;
+  overflow:hidden;
+  padding-right:48%;
+}
+@container (max-width:440px) {
+  #lobbyView .exam-actions .sim-quick-card {
+    background-position:center,calc(100% + 7cqw) var(--scene-y);
+  }
+}
+#lobbyView .exam-banner-title{border:none;padding:0;font-weight:500}
+#lobbyView .exam-banner-action{
+  background:#ffffff;
+  color:#0b2239;
+  border:1px solid rgba(255,255,255,.92);
+  border-radius:9px;
+  font-weight:600;
+  min-height:42px;
+  box-shadow:0 2px 10px rgba(3,15,32,.24);
+  transition:background-color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 160ms ease;
+}
+#lobbyView .exam-banner-action svg{transition:transform 160ms ease}
+#lobbyView .sim-quick-card:hover .exam-banner-action{
+  background:#f1f5f9;
+  border-color:#ffffff;
+  box-shadow:0 4px 14px rgba(3,15,32,.34);
+}
+#lobbyView .sim-quick-card:hover .exam-banner-action svg{transform:translateX(3px)}
+#lobbyView .sim-quick-card:active .exam-banner-action{
+  background:#e2e8f0;
+  transform:translateY(1px);
+}
+#lobbyView .sim-quick-card:hover{border-color:transparent}
+#lobbyView .sim-quick-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#lobbyView #lobbyDeckGrid .deck-card :is(.deck-name,.deck-name span,.deck-domain){font-weight:400!important;letter-spacing:normal;line-height:1.45}
+#lobbyView #lobbyDeckGrid .deck-name span{font-size:.98rem}
+#lobbyView #lobbyDeckGrid .deck-domain{font-size:.8rem}
+#lobbyView .room-caption,#commPanelChat .room-caption{color:var(--tone,#08776e);font-size:.9rem;font-weight:500}
+.exam-intro,.exam-bottom,.custom-count{display:flex;align-items:center;gap:12px}
+.exam-intro{font-size:1.22rem;font-weight:500;color:var(--ink)}
+.exam-intro small,.pick-source small,.topic-list small{font-size:.83rem;color:var(--ink-soft);font-weight:400}
+.exam-intro .kai{width:76px}
+.pick-source,#shSimSubtopicPanel,.exam-bottom{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--border)}
+.pick-source p{margin:10px 0 6px}
+.program-options{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#studyHubSimExamView :is(button,input:not([type=checkbox])),#simExamView :is(button,select,.sim-sub-chip){min-height:44px;font-size:.92rem!important;font-weight:500!important;cursor:pointer}
+#studyHubSimExamView :is(.pick-source button,.topic-more,.sim-sub-chip),.custom-count{border:1px solid var(--border);background:var(--bg);color:var(--ink);padding:7px 10px;border-radius:10px;font:inherit}
+#studyHubSimExamView .pick-source button{flex:1;white-space:nowrap}
+#studyHubSimExamView :is(button[aria-pressed=true],.setup-chip-btn.active){background:#08776e!important;color:white!important;border-color:#08776e}
+#studyHubSimExamView .topic-list{display:grid;gap:8px;max-height:53vh;overflow:auto;scroll-padding:8px}
+#studyHubSimExamView .sim-subtopic-cat-box{flex-shrink:0;border-radius:10px}
+#studyHubSimExamView .sim-subtopic-cat-header{padding:5px 10px;flex-wrap:wrap;font-size:.94rem;font-weight:400}
+#studyHubSimExamView [data-sh-stop]{min-height:46px;font-size:.94rem;font-weight:400;flex-basis:190px!important}
+#studyHubSimExamView .sh-sim-course-badge{font-size:.78rem;font-weight:500}
+#studyHubSimExamView [data-sh-course-check]{width:21px;height:21px;flex:none;accent-color:#08776e}
+#studyHubSimExamView .sim-subtopic-cat-header:has(input:checked){background:#eefaf7}
+#studyHubSimExamView .topic-more{margin-left:auto;color:#08776e}
+#studyHubSimExamView .topic-list button{white-space:normal;overflow-wrap:anywhere}
+#studyHubSimExamView .sim-section-label,#simExamView .sim-section-label{font-size:1rem;font-weight:500}
+.exam-bottom,#simExamView .sim-panel-body>.submit-btn{position:sticky;bottom:8px;z-index:5;box-shadow:0 3px 20px #1232;justify-content:space-between}
+#shSimLaunchBtn{width:auto;flex:0 0 auto;padding:10px 16px;border-radius:10px}
+#shSimLaunchBtn:disabled{opacity:.5;cursor:default}
+#studyHubSimExamView .custom-count input{width:65px!important}
+@media(max-width:700px){
+ .bank-options .kai{width:65px}
+ #shSimSubSearchInput{flex-basis:100%!important}
+ .pick-source,#shSimSubtopicPanel,.exam-bottom{padding:10px}
+ #studyHubSimExamView .program-options button{padding:4px;font-size:.81rem!important}
+ #studyHubSimExamView .pick-source .sim-source-chip{padding:6px!important}
+ .exam-bottom{font-size:.83rem;gap:4px}
+ #shSimLaunchBtn{padding:9px}
+}
+
+#simExamView.cc-settings :is(.cc-next,.cc-source,.cc-topics),
+#simExamView:not(.cc-settings) :is(.cc-count,#simProportionsSection,.submit-btn:not(.cc-next)){display:none!important}
+#simExamView .cc-next{width:100%;padding:14px}
+#simExamView #simSubtopicsContainer .sim-subtopic-cat-box{flex-shrink:0}
+#simExamView .sim-subtopic-cat-header{min-height:48px}
+#simExamView .sim-subtopic-cat-header input{width:20px;height:20px}
+#studyHubSimExamView .sim-source-chip{justify-content:center}
+
+#lobbyDeckGrid > .deck-divider {
+  grid-column: 1 / -1;
+  height: 1px;
+  margin: 4px 0;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+/* Bank and year navigation */
+#studyHubTopTagBar .sh-pill { min-height:48px; border-radius:12px; font-weight:600; }
+#studyHubTopTagBar .sh-pill.active { background:var(--tone,#08776e); border-color:transparent; color:white; }
+#studyHubProgramFilterMount button { min-height:44px; }
+#lobbyView[data-top-tag="CLASSROOM"] #studyHubTrackTabsBar { gap:5px; }
+#lobbyView[data-top-tag="CLASSROOM"] #studyHubTrackTabsBar button {
+  border-radius:10px; font-weight:500; font-size:.95rem; white-space:nowrap;
+}
+#lobbyView[data-top-tag="CLASSROOM"] #studyHubTrackTabsBar button.active {
+  background:color-mix(in srgb,var(--ink) 7%,var(--card)); border-color:var(--border); color:var(--ink);
+}
+
+:is(#studyHubTopTagBar,#studyHubTrackTabsBar,#studyHubProgramFilterMount,.bank-options) button:focus-visible {
+  outline:2px solid var(--ink); outline-offset:1px;
+}
+@media(max-width:480px){
+  #lobbyView[data-top-tag="CLASSROOM"] #studyHubTrackTabsBar { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+  #studyHubTopTagBar .sh-pill { font-size:.91rem; }
+}
+
+
+/* Keep category colours on the small labels in the combined list only. */
+#lobbyDeckGrid .deck-card { border:1px solid var(--border); }
+#lobbyDeckGrid .deck-card:is(:hover,:focus-within) {
+  border-color:color-mix(in srgb,var(--ink) 32%,var(--card));
+  box-shadow:none; transform:none;
+}
+#lobbyDeckGrid .deck-name, #lobbyDeckGrid .deck-name span { color:var(--ink); }
+#lobbyView #lobbyDeckGrid .deck-name svg { color:var(--ink-soft); background:var(--bg); }
+#lobbyDeckGrid .deck-domain { color:var(--ink-soft); }
+#lobbyView[data-top-tag="CC"]:not(:has(#btnTrackAll.active)) .deck-domain { display:none; }
+#lobbyView[data-top-tag="CC"]:not(:has(#btnTrackAll.active)) .deck-card-top { justify-content:flex-end; }
+#lobbyDeckGrid .clinic-card { --label-tone:#33688a; }
+#lobbyDeckGrid .product-card { --label-tone:#70578f; }
+#lobbyDeckGrid .sap-card { --label-tone:#866518; }
+#lobbyView[data-top-tag="CC"] .deck-domain {
+  color:color-mix(in srgb,var(--label-tone,var(--ink-soft)) 85%,var(--ink));
+  width:fit-content;
+}
+[data-theme="dark"] #lobbyView[data-top-tag="CC"] .deck-domain {
+  color:color-mix(in srgb,var(--label-tone,var(--ink-soft)) 45%,white);
+}
+#lobbyView .track-tabs-bar .track-tab-btn,
+#lobbyView #studyHubTopTagBar .sh-pill {
+  color:var(--ink-soft); background:transparent; border:1px solid transparent; box-shadow:none;
+}
+#lobbyView .track-tabs-bar .track-tab-btn:hover,
+#lobbyView #studyHubTopTagBar .sh-pill:hover {
+  color:var(--ink); background:color-mix(in srgb,var(--ink) 4%,var(--card));
+}
+#lobbyView .track-tabs-bar .track-tab-btn.active,
+#lobbyView #studyHubTopTagBar .sh-pill.active {
+  color:var(--ink); background:color-mix(in srgb,var(--ink) 7%,var(--card));
+  border-color:var(--border); box-shadow:none; font-weight:600;
+}
+#lobbyView :is(.track-tab-btn,.sh-pill):focus-visible {
+  outline:2px solid var(--ink-soft); outline-offset:1px;
+}
+
+@media (min-width:961px) {
+  #lobbyView[data-top-tag="CC"] #lobbyDeckGrid .deck-card { position:relative; }
+  #lobbyView[data-top-tag="CC"] #lobbyDeckGrid .deck-name {
+    flex-direction:column; align-items:flex-start; flex:1; gap:9px;
+  }
+  #lobbyView[data-top-tag="CC"] #lobbyDeckGrid .deck-name svg { width:32px; height:32px; }
+  #lobbyView[data-top-tag="CC"] #lobbyDeckGrid .deck-name span { width:100%; text-wrap:pretty; }
+  #lobbyView[data-top-tag="CC"]:not(:has(#btnTrackAll.active)) .deck-card-top {
+    position:absolute; top:15px; right:12px; pointer-events:none;
+  }
+}

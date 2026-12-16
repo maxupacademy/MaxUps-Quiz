@@ -1,0 +1,23 @@
+{
+  "spreadsheetId": "1gTkKAz62B4-RpExxngYxj1m0vmOY0Vz6AfYejxphPtA",
+  "gasScriptId": "1EyBbGI2A_DgajQhwQlEfreRmAkoCIWcnozKxULoC78gwSiklrPXX5wIY",
+  "gasWebAppUrl": "https://script.google.com/macros/s/AKfycbw6tVxZ6IAtm8MaFTPs96UXt7d9IXzEsH1PWrH4GfVDeSglCk6_tO6NmWvBKhVmbEzddQ/exec",
+  "syllabusTab": "Taxonomy_Syllabus",
+  "questionTabs": [
+    "Questions",
+    "Mock_Questions"
+  ],
+  "chunkDir": "data/maxup",
+  "maxChunkBytes": 10485760,
+  "subjects": {
+    "คณิตศาสตร์": "math",
+    "ฟิสิกส์": "physics",
+    "เคมี": "chemistry",
+    "ชีววิทยา": "biology",
+    "วิทย์โลกฯ": "earth"
+  },
+  "levels": {
+    "ม.ต้น": "junior",
+    "ม.ปลาย": "senior"
+  }
+}

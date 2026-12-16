@@ -8,8 +8,8 @@ window.MaxUpsSheetsApi = (function () {
 
   const CONFIG = window.MAXUPS_CONFIG || {};
   const REMOTE = CONFIG.remote || {};
-  const CACHE_KEY = (CONFIG.storagePrefix || 'maxups_quiz_v1_') + 'live_questions_cache';
-  const CACHE_META_KEY = (CONFIG.storagePrefix || 'maxups_quiz_v1_') + 'live_questions_meta';
+  const CACHE_KEY = (CONFIG.storagePrefix || 'maxups_quiz_v1_') + 'live_questions_cache_v2';
+  const CACHE_META_KEY = (CONFIG.storagePrefix || 'maxups_quiz_v1_') + 'live_questions_meta_v2';
 
   function parseBool(v) {
     if (typeof v === 'boolean') return v;
@@ -32,25 +32,41 @@ window.MaxUpsSheetsApi = (function () {
       return null;
     }
 
-    const qType = String(raw.questionType || 'mcq').trim().toLowerCase();
-    if (qType !== 'mcq') {
+    let qType = String(raw.questionType || 'mcq').trim().toLowerCase();
+    if (qType === 'short-answer' || qType === 'shortanswer' || qType === 'อัตนัย') {
+      qType = 'short_answer';
+    }
+    if (qType !== 'mcq' && qType !== 'short_answer') {
       return null;
     }
 
-    const choices = Array.isArray(raw.choices)
-      ? raw.choices.map(function (c) { return String(c || '').trim(); }).filter(Boolean)
-      : [raw.choice1, raw.choice2, raw.choice3, raw.choice4]
-          .map(function (c) { return c === null || c === undefined ? '' : String(c).trim(); })
-          .filter(Boolean);
-
+    let choices = [];
     let ansIdx = null;
-    if (raw.answerIndex !== '' && raw.answerIndex !== null && raw.answerIndex !== undefined) {
-      ansIdx = Number(raw.answerIndex);
-    } else if (raw.answerChoiceNo !== '' && raw.answerChoiceNo !== null && raw.answerChoiceNo !== undefined) {
-      ansIdx = Number(raw.answerChoiceNo) - 1;
-    }
+    if (qType === 'mcq') {
+      choices = Array.isArray(raw.choices)
+        ? raw.choices.map(function (c) { return String(c || '').trim(); }).filter(Boolean)
+        : [raw.choice1, raw.choice2, raw.choice3, raw.choice4]
+            .map(function (c) { return c === null || c === undefined ? '' : String(c).trim(); })
+            .filter(Boolean);
 
-    if (choices.length < 2 || ansIdx === null || isNaN(ansIdx) || ansIdx < 0 || ansIdx >= choices.length) {
+      if (raw.answerIndex !== '' && raw.answerIndex !== null && raw.answerIndex !== undefined) {
+        ansIdx = Number(raw.answerIndex);
+      } else if (raw.answerChoiceNo !== '' && raw.answerChoiceNo !== null && raw.answerChoiceNo !== undefined) {
+        ansIdx = Number(raw.answerChoiceNo) - 1;
+      }
+
+      if ((ansIdx === null || isNaN(ansIdx)) && raw.answerText) {
+        const targetAns = String(raw.answerText).trim();
+        const matchedIdx = choices.findIndex(function (c) { return c === targetAns; });
+        if (matchedIdx !== -1) {
+          ansIdx = matchedIdx;
+        }
+      }
+
+      if (choices.length < 2 || ansIdx === null || isNaN(ansIdx) || ansIdx < 0 || ansIdx >= choices.length) {
+        return null;
+      }
+    } else if (!String(raw.question || '').trim()) {
       return null;
     }
 
@@ -59,13 +75,42 @@ window.MaxUpsSheetsApi = (function () {
     const imagePath = String(raw.image || raw.imagePath || '').trim();
     const hasFigure = parseBool(raw.hasFigure) || Boolean(imagePath);
 
+    const sourceGroup = CONFIG.inferSourceGroup ? CONFIG.inferSourceGroup(raw) : 'other';
     const subjectId = String(raw.subjectId || 'sci_m3').trim();
-    const inferredLevel = subjectId === 'sci_m1' ? 'ม.1' : subjectId === 'sci_m2' ? 'ม.2' : 'ม.3';
+    const sidLower = subjectId.toLowerCase();
+    const inferredLevel = sidLower.indexOf('_m1') !== -1 ? 'ม.1' : sidLower.indexOf('_m2') !== -1 ? 'ม.2' : sidLower.indexOf('_m3') !== -1 ? 'ม.3' : 'ม.ต้น';
     const level = String(raw.level || inferredLevel).trim();
-    const defaultSubjectName = 'วิทยาศาสตร์ ' + level;
-    const expectedYear = vol ? ('อักษร ' + level + ' ล.' + vol) : ('อักษร ' + level);
+    const defaultSubjectName = (sidLower.indexOf('math') === 0 ? 'คณิตศาสตร์ ' : 'วิทยาศาสตร์ ') + level;
+
+    const rawTopicId = String(raw.topicId || (subjectId + '_general')).trim();
+    let topicId = rawTopicId;
+    let topicName = String(raw.topicName || 'ทั่วไป').trim();
+    let subtopicName = String(raw.subtopicName || '').trim();
+    if (sourceGroup === 'ipst') {
+      if (rawTopicId === 'sci_m1_v2_u5_c1') {
+        topicId = 'ipst_sci_m1_u5';
+        topicName = 'หน่วยที่ 5 พลังงานความร้อน';
+        subtopicName = subtopicName ? ('บทที่ 1 ความร้อนกับการเปลี่ยนแปลงของสสาร · ' + subtopicName) : 'บทที่ 1 ความร้อนกับการเปลี่ยนแปลงของสสาร';
+      } else if (rawTopicId.indexOf('ipst_') !== 0) {
+        topicId = 'ipst_' + rawTopicId;
+      }
+    } else if (sourceGroup !== 'aksorn' && rawTopicId.indexOf(sourceGroup + '_') !== 0) {
+      topicId = sourceGroup + '_' + rawTopicId;
+    }
+    if (!subtopicName) {
+      subtopicName = topicName;
+    }
+
+    const pubShort = sourceGroup === 'ipst' ? 'สสวท.' : sourceGroup === 'aksorn' ? 'อักษร' : '';
+    const expectedYear = pubShort
+      ? (vol ? pubShort + ' ' + level + ' ล.' + vol : pubShort + ' ' + level)
+      : (vol ? level + ' ล.' + vol : level);
     const rawYear = String(raw.year || '').trim();
-    const year = (!rawYear || (rawYear.indexOf('ม.3') !== -1 && level !== 'ม.3')) ? expectedYear : rawYear;
+    const hasWrongAksorn = sourceGroup !== 'aksorn' && rawYear.indexOf('อักษร') !== -1;
+    const hasWrongGrade = (rawYear.indexOf('ม.1') !== -1 && level !== 'ม.1') ||
+      (rawYear.indexOf('ม.2') !== -1 && level !== 'ม.2') ||
+      (rawYear.indexOf('ม.3') !== -1 && level !== 'ม.3');
+    const year = (!rawYear || hasWrongAksorn || hasWrongGrade) ? expectedYear : rawYear;
 
     return {
       id: id,
@@ -74,18 +119,20 @@ window.MaxUpsSheetsApi = (function () {
       level: level,
       volume: vol,
       unitNum: unitNum,
-      topicId: String(raw.topicId || (subjectId + '_general')).trim(),
-      topicName: String(raw.topicName || 'ทั่วไป').trim(),
-      subtopicName: String(raw.subtopicName || raw.topicName || '').trim(),
+      rawTopicId: rawTopicId,
+      topicId: topicId,
+      topicName: topicName,
+      subtopicName: subtopicName,
       questionType: qType,
       difficulty: String(raw.difficulty || 'กลาง').trim(),
       examType: String(raw.examType || 'ข้อสอบเน้นการคิด').trim(),
       year: year,
       source: String(raw.source || '').trim(),
+      sourceGroup: sourceGroup,
       question: String(raw.question || '').trim(),
       choices: choices,
       answerIndex: ansIdx,
-      answerText: String(raw.answerText || choices[ansIdx] || '').trim(),
+      answerText: String(raw.answerText || (ansIdx !== null && choices[ansIdx] ? choices[ansIdx] : '') || '').trim(),
       explanation: String(raw.explanation || '').trim(),
       tip: String(raw.tip || '').trim(),
       hasFigure: hasFigure,
@@ -94,10 +141,11 @@ window.MaxUpsSheetsApi = (function () {
       grade: CONFIG.inferQuestionGrade ? CONFIG.inferQuestionGrade({ level: level, subjectId: subjectId }) : level,
       subjectTags: CONFIG.inferQuestionTags ? CONFIG.inferQuestionTags({
         subjectTags: raw.subjectTags || raw.tags || raw.domain || raw.branch || '',
-        topicId: String(raw.topicId || (subjectId + '_general')).trim(),
+        sourceGroup: sourceGroup,
+        topicId: topicId,
         subjectId: subjectId,
-        topicName: String(raw.topicName || 'ทั่วไป').trim(),
-        subtopicName: String(raw.subtopicName || raw.topicName || '').trim()
+        topicName: topicName,
+        subtopicName: subtopicName
       }) : []
     };
   }
@@ -212,7 +260,7 @@ window.MaxUpsSheetsApi = (function () {
 
   function fetchFromAppsScript(webAppUrl) {
     const sep = webAppUrl.indexOf('?') === -1 ? '?' : '&';
-    const url = webAppUrl + sep + 'action=questions&_t=' + Date.now();
+    const url = webAppUrl + sep + 'action=questions&includeAll=1&_t=' + Date.now();
     return fetch(url, { cache: 'no-store' })
       .then(function (resp) {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);

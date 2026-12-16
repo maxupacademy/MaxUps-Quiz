@@ -11,9 +11,9 @@
   font-size: 1.06em;
 }
 
-/* ==================== 6-TAB NAV ADAPTATION ==================== */
+/* ==================== 5-TAB NAV ADAPTATION ==================== */
 .main-nav {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 /* ==================== GRADE + SUBJECT TAG SELECTOR (PRACTICE & RANDOM) ==================== */
@@ -261,6 +261,86 @@
   font-weight: 600;
 }
 
+.practice-source-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.practice-source-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--navy-deep);
+  white-space: nowrap;
+}
+
+.practice-source-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.source-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #F8FAFC;
+  color: var(--navy-deep);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.source-filter-pill:hover {
+  border-color: var(--navy-primary);
+  background: #EFF6FF;
+}
+
+.source-filter-pill.active {
+  background: var(--navy-deep);
+  border-color: var(--navy-deep);
+  color: #FFFFFF;
+}
+
+.source-filter-pill.active .selector-tile-dot {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+
+.source-filter-pill.is-single {
+  cursor: default;
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+
+.source-filter-pill.is-single:hover {
+  border-color: #CBD5E1;
+  background: #F8FAFC;
+}
+
+.source-filter-pill .count-tag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-sub);
+}
+
+.source-filter-pill.active .count-tag {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
 .grade-group-heading {
   grid-column: 1 / -1;
   margin: 10px 0 2px;
@@ -292,7 +372,9 @@
   margin-bottom: 4px;
 }
 
-.subject-tag-badge {
+.subject-tag-badge,
+.source-tag-badge,
+.type-tag-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -301,6 +383,12 @@
   font-size: 0.72rem;
   font-weight: 600;
   border: 1px solid transparent;
+}
+
+.type-tag-badge {
+  background: #FEF3C7;
+  color: #92400E;
+  border-color: #FDE68A;
 }
 
 .lesson-actions-row {
@@ -627,13 +715,14 @@
 
 .question-card.ink-draw-active .q-card-header,
 .question-card.ink-draw-active .quiz-ink-pad-header,
-.question-card.ink-draw-active .quiz-ink-sheet-trigger {
+.question-card.ink-draw-active .quiz-ink-sheet-trigger,
+.question-card.ink-draw-active .short-answer-actions {
   position: relative;
   z-index: 4;
   pointer-events: none;
 }
 
-.question-card.ink-draw-active :is(.q-card-header, .quiz-ink-pad-header, .quiz-ink-sheet-trigger) button {
+.question-card.ink-draw-active :is(.q-card-header, .quiz-ink-pad-header, .quiz-ink-sheet-trigger, .short-answer-actions) button {
   pointer-events: auto;
 }
 
@@ -765,7 +854,7 @@ body.quiz-note-open .quiz-ink-sheet-trigger {
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 760px) {
   .main-nav {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .selector-card {
     padding: 16px;
@@ -782,6 +871,14 @@ body.quiz-note-open .quiz-ink-sheet-trigger {
   }
   .selector-tile-label {
     font-size: 0.86rem;
+  }
+  .practice-source-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .source-filter-pill {
+    padding: 6px 10px;
+    font-size: 0.78rem;
   }
   .quiz-ink-toolbar-wrap {
     padding: 7px 8px;
@@ -801,9 +898,7 @@ body.quiz-note-open .quiz-ink-sheet-trigger {
 }
 
 @media (max-width: 480px) {
-  .selector-tile-grid.grades-grid {
-    grid-template-columns: 1fr;
-  }
+  .selector-tile-grid.grades-grid,
   .selector-tile-grid {
     grid-template-columns: 1fr;
   }

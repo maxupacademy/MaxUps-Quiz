@@ -1,0 +1,2472 @@
+/* ==========================================================================
+   MaxUp Academy Adapter for PLE CC StudyHub Engine (v4)
+   - Featured Presets Tab ("ชุดข้อสอบแนะนำ") + Admin Config Studio
+   - Compact Hero Strip + Professor Meow avatar + quick CTAs
+   - Unified Filter Dock (5-Subject dot tabs + Level Segmented + Live Subtopic Search)
+   - Spacious Grouped 3-Column Topic Cards -> Topic Exam-Type Picker Modal
+   - Context-synced Browse / Weakness / Print (PDF) + Global KaTeX Render
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const BASE_SUBJECT_ORDER = ['ALL', 'FEATURED', 'คณิตศาสตร์', 'ฟิสิกส์', 'เคมี', 'ชีววิทยา', 'วิทย์โลกฯ'];
+  const SUBJECTS_ONLY = ['คณิตศาสตร์', 'ฟิสิกส์', 'เคมี', 'ชีววิทยา', 'วิทย์โลกฯ'];
+  const LEVEL_ORDER = ['ALL', 'ม.ต้น', 'ม.ปลาย'];
+  const SUBJECT_KEY_MAP = {
+    'FEATURED': 'featured',
+    'คณิตศาสตร์': 'math',
+    'ฟิสิกส์': 'physics',
+    'เคมี': 'chemistry',
+    'ชีววิทยา': 'biology',
+    'วิทย์โลกฯ': 'earth'
+  };
+
+  const ADMIN_STORAGE_KEY = 'maxup_admin_presets_v1';
+  const DEFAULT_ADMIN_CONFIG = {
+    defaultTabFeatured: false,
+    presets: [
+      {
+        id: 'preset_junior_mix',
+        title: 'ติวเข้มวิทย์-คณิต ม.ต้น',
+        desc: 'รวมโจทย์คัดสรร ม.ต้น ครบ 5 วิชาหลัก พร้อมเฉลยละเอียดทีละข้อ',
+        badge: 'แนะนำ ม.ต้น',
+        subject: 'ALL',
+        level: 'ม.ต้น',
+        source: 'ALL',
+        count: 20,
+        mode: 'practice',
+        timerMins: 30,
+        visible: true
+      },
+      {
+        id: 'preset_senior_alevel',
+        title: 'ตะลุยโจทย์ ม.ปลาย (A-Level)',
+        desc: 'ชุดจำลองสอบระดับ ม.ปลาย จับเวลาฝึกความแม่นยำก่อนลงสนามจริง',
+        badge: 'ติวสอบ ม.ปลาย',
+        subject: 'ALL',
+        level: 'ม.ปลาย',
+        source: 'ALL',
+        count: 20,
+        mode: 'exam',
+        timerMins: 30,
+        visible: true
+      },
+      {
+        id: 'preset_warmup_10',
+        title: 'Warm-up 10 ข้อก่อนเริ่มเรียน',
+        desc: 'ทบทวนคอนเซปต์เร็วๆ 10 ข้อ เหมาะสำหรับอุ่นเครื่องก่อนเรียนพิเศษ',
+        badge: 'ฝึกเร็ว 10 ข้อ',
+        subject: 'ALL',
+        level: 'ALL',
+        source: 'ALL',
+        count: 10,
+        mode: 'practice',
+        timerMins: 15,
+        visible: true
+      }
+    ]
+  };
+
+  function loadAdminConfig() {
+    try {
+      const raw = localStorage.getItem(ADMIN_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.presets)) {
+          return {
+            defaultTabFeatured: !!parsed.defaultTabFeatured,
+            presets: parsed.presets
+          };
+        }
+      }
+    } catch (_) {}
+    return JSON.parse(JSON.stringify(DEFAULT_ADMIN_CONFIG));
+  }
+
+  function saveAdminConfig(cfg) {
+    try {
+      localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(cfg));
+    } catch (_) {}
+  }
+
+  let adminConfig = loadAdminConfig();
+  let selectedSubject = adminConfig.defaultTabFeatured ? 'FEATURED' : 'ALL';
+  let selectedLevel = 'ALL';
+  let searchQuery = '';
+
+  function getSubjectOrder() {
+    if (adminConfig.defaultTabFeatured) {
+      return ['FEATURED', 'ALL', ...SUBJECTS_ONLY];
+    }
+    return BASE_SUBJECT_ORDER;
+  }
+
+  function getSubjectKey(track) {
+    return SUBJECT_KEY_MAP[track] || 'math';
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderMathIn(el) {
+    if (!el || typeof window.renderMathInElement !== 'function') return;
+    const text = el.textContent || '';
+    if (!text.includes('$') && !text.includes('\\(')) return;
+    try {
+      window.renderMathInElement(el, {
+        delimiters: [
+          { left: '$$', right: '$$', display: false },
+          { left: '$', right: '$', display: false },
+          { left: '\\(', right: '\\)', display: false }
+        ],
+        throwOnError: false
+      });
+    } catch (_) {}
+  }
+
+  function getCategories() {
+    return Array.isArray(window.QUIZ_OFFLINE_CATEGORIES) ? window.QUIZ_OFFLINE_CATEGORIES : [];
+  }
+
+  function getSyllabusIndex() {
+    const syllabus = Array.isArray(window.MAXUPS_SYLLABUS) ? window.MAXUPS_SYLLABUS : [];
+    const byKey = new Map();
+    const byName = new Map();
+    syllabus.forEach(item => {
+      if (!item || !item.topicName) return;
+      if (item.track) byKey.set(`${item.track}::${item.topicName}`, item);
+      if (!byName.has(item.topicName)) byName.set(item.topicName, item);
+    });
+    return { byKey, byName };
+  }
+
+  function getSubtopicsForCategory(catName, track, idxCache) {
+    const idx = idxCache || getSyllabusIndex();
+    const match = (track && idx.byKey.get(`${track}::${catName}`)) || idx.byName.get(catName);
+    if (match && Array.isArray(match.subtopics) && match.subtopics.length) {
+      return match.subtopics;
+    }
+    const cats = getCategories();
+    const qs = (window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || [];
+    if (qs.length > 0) {
+      return Array.from(new Set(qs.map(q => q.subtopic).filter(Boolean)));
+    }
+    return [];
+  }
+
+  const SUBJECT_ICON_COLORS = {
+    math: '%231D4ED8',
+    physics: '%23DC2626',
+    chemistry: '%23B45309',
+    biology: '%2315803D',
+    earth: '%237C3AED'
+  };
+
+  function getTopicIconUrl(catName, track) {
+    const exact = window.MAXUP_TOPIC_ICONS && window.MAXUP_TOPIC_ICONS[catName];
+    if (exact) {
+      return `https://api.iconify.design/icon-park/${exact}.svg`;
+    }
+    const n = String(catName || '');
+    const t = String(track || '');
+    const sk = getSubjectKey(t);
+    let icon = 'calculator';
+
+    if (t === 'คณิตศาสตร์') {
+      if (/วงกลม|ภาคตัดกรวย/.test(n)) icon = 'round';
+      else if (/ทรง|ปริมาตร|พื้นที่ผิว|สามมิติ/.test(n)) icon = 'cube';
+      else if (/สามเหลี่ยม|ตรีโกณ|พีทาโกรัส|ความเท่ากัน|คล้าย|มุม|เรขาคณิต/.test(n)) icon = 'triangle-ruler';
+      else if (/พาราโบลา|กำลังสอง/.test(n)) icon = 'parabola';
+      else if (/กราฟ|ฟังก์ชัน|แคลคูลัส|อินทิกรัล|อนุพันธ์|ลิมิต|เอ็กซ์โพเนนเชียล|ลอการิทึม/.test(n)) icon = 'chart-line';
+      else if (/สถิติ|ข้อมูล|แผนภาพ/.test(n)) icon = 'chart-histogram';
+      else if (/ความน่าจะเป็น|คอมบินาทอริก|นับ/.test(n)) icon = 'chart-pie';
+      else if (/เมทริกซ์|ระบบสมการ|ดีเทอร์มิแนนต์/.test(n)) icon = 'grid-four';
+      else if (/เวกเตอร์|พิกัด/.test(n)) icon = 'coordinate-system';
+      else if (/เซต|ตรรกศาสตร์|เหตุผล/.test(n)) icon = 'intersection';
+      else if (/ลำดับ|อนุกรม|พหุนาม|สมการ|อสมการ|จำนวน|เลขยกกำลัง|อัตราส่วน|ร้อยละ|เศษส่วน/.test(n)) icon = 'formula';
+      else icon = 'calculator';
+    } else if (t === 'ฟิสิกส์') {
+      if (/ไฟฟ้า|วงจร|ประจุ|กระแส|อิเล็กทรอนิกส์|อิเล็กตรอน/.test(n)) icon = 'lightning';
+      else if (/แม่เหล็ก|เหนี่ยวนำ|มอเตอร์/.test(n)) icon = 'magnet';
+      else if (/แสง|ทัศนศาสตร์|กระจก|เลนส์/.test(n)) icon = 'light';
+      else if (/เสียง|การได้ยิน/.test(n)) icon = 'sound';
+      else if (/คลื่น|ฮาร์มอนิก/.test(n)) icon = 'sinusoid';
+      else if (/ความร้อน|อุณหภูมิ|แก๊ส|อุณหพลศาสตร์/.test(n)) icon = 'thermometer';
+      else if (/ของไหล|ความดัน|ของแข็ง|พยุง/.test(n)) icon = 'water';
+      else if (/เคลื่อนที่|นิวตัน|แรง|โพรเจกไทล์|วงกลม|สมดุล|โมเมนตัม|หมุน/.test(n)) icon = 'acceleration';
+      else if (/งาน|พลังงาน|กำลัง|เครื่องกล|ทรัพยากรพลังงาน/.test(n)) icon = 'battery-charge';
+      else if (/อะตอม|นิวเคลียร์|ฟิสิกส์ยุคใหม่/.test(n)) icon = 'experiment';
+      else icon = 'speed';
+    } else if (t === 'เคมี') {
+      if (/อะตอม|ตารางธาตุ|โครงสร้าง/.test(n)) icon = 'mindmap-map';
+      else if (/พันธะ|โมเลกุล/.test(n)) icon = 'hexagon-one';
+      else if (/ไฟฟ้าเคมี|เคมีไฟฟ้า|กัลวานิก|อิเล็กโทรไลต์/.test(n)) icon = 'energy-socket';
+      else if (/ปริมาณสาร|โมล|แก๊ส|อัตราการเกิด|สมดุล|ปฏิกิริยา/.test(n)) icon = 'test-tube';
+      else if (/อินทรีย์|พอลิเมอร์|ชีวโมเลกุล|รอบตัว|วัสดุ/.test(n)) icon = 'experiment';
+      else if (/ของแข็ง|ของเหลว|เปลี่ยนแปลง/.test(n)) icon = 'balance-two';
+      else icon = 'flask';
+    } else if (t === 'ชีววิทยา') {
+      if (/เซลล์|กล้องจุลทรรศน์|จุลินทรีย์|สิ่งมีชีวิต/.test(n)) icon = 'microscope';
+      else if (/พันธุกรรม|ดีเอ็นเอ|ยีน|โครโมโซม|การแบ่ง/.test(n)) icon = 'cell';
+      else if (/พืช|สังเคราะห์ด้วยแสง|ลำเลียงในพืช/.test(n)) icon = 'leaves-two';
+      else if (/หัวใจ|เลือด|หมุนเวียน|หายใจ/.test(n)) icon = 'heart-rate';
+      else if (/ประสาท|สมอง|รับรู้|ฮอร์โมน|ต่อมไร้ท่อ/.test(n)) icon = 'brain';
+      else if (/กระดูก|กล้ามเนื้อ|เคลื่อนไหว/.test(n)) icon = 'bone';
+      else if (/นิเวศ|สิ่งแวดล้อม|ความหลากหลาย|วิวัฒนาการ|ประชากร/.test(n)) icon = 'tree';
+      else if (/แมลง|สัตว์/.test(n)) icon = 'bug';
+      else if (/อาหาร|ย่อย|ขับถ่าย|สืบพันธุ์|ภูมิคุ้มกัน|ร่างกายมนุษย์/.test(n)) icon = 'eyes';
+      else icon = 'seedling';
+    } else if (t === 'วิทย์โลกฯ') {
+      if (/เอกภพ|กาแล็กซี|ดาราศาสตร์|ดาวฤกษ์|สุริยะ/.test(n)) icon = 'planet';
+      else if (/อวกาศ|เทคโนโลยีอวกาศ/.test(n)) icon = 'rocket-one';
+      else if (/กล้องโทรทรรศน์|สำรวจ/.test(n)) icon = 'telescope';
+      else if (/ดวงอาทิตย์|ฤดูกาล/.test(n)) icon = 'sun';
+      else if (/ดวงจันทร์|น้ำขึ้น/.test(n)) icon = 'moon';
+      else if (/บรรยากาศ|อากาศ|ภูมิอากาศ|พายุ/.test(n)) icon = 'wind';
+      else if (/น้ำ|วัฏจักร/.test(n)) icon = 'waterfalls-v';
+      else if (/ธรณี|แผ่นดินไหว|ภูเขาไฟ|หิน|แร่|ซากดึกดำบรรพ์|เปลือกโลก|เวลา/.test(n)) icon = 'mountain';
+      else icon = 'earth';
+    }
+
+    return `https://api.iconify.design/icon-park/${icon}.svg`;
+  }
+
+  function getTopicLevelGroup(cat) {
+    if (!cat) return 'ม.ต้น';
+    if (cat.levelGroup === 'ม.ต้น' || cat.levelGroup === 'ม.ปลาย') return cat.levelGroup;
+    return ['ม.4', 'ม.5', 'ม.6', 'ม.ปลาย'].includes(cat.grade) ? 'ม.ปลาย' : 'ม.ต้น';
+  }
+
+  function getQuestionLevelGroup(q, catMeta) {
+    const lv = (q && q.levelGroup) || (catMeta && catMeta.levelGroup) || '';
+    if (lv === 'ม.ต้น' || lv === 'ม.ปลาย') return lv;
+    const g = (q && q.grade) || (catMeta && catMeta.grade) || '';
+    return ['ม.4', 'ม.5', 'ม.6', 'ม.ปลาย'].includes(g) ? 'ม.ปลาย' : 'ม.ต้น';
+  }
+
+  function getQuestionSourceBucket(q) {
+    const idStr = String((q && q.id) || '');
+    const examType = String((q && q.examType) || '');
+    if (/^MOCK-/i.test(idStr) || examType.includes('จำลอง MaxUp')) return 'mock';
+    if (/^SC[123]-/i.test(idStr) || String((q && q.sourceGroup) || '') === 'aksorn') return 'aksorn';
+    return 'other';
+  }
+
+  function getQuestionExamTypeLabel(q) {
+    const raw = String((q && q.examType) || '').trim();
+    if (raw) return raw;
+    const src = getQuestionSourceBucket(q);
+    if (src === 'mock') return 'ข้อสอบจำลอง MaxUp';
+    if (src === 'aksorn') return 'คลังข้อสอบ อักษรฯ';
+    return 'ข้อสอบฝึกหัดทั่วไป';
+  }
+
+  function getTopicProgressPct(catName) {
+    try {
+      if (typeof window.getQuizProgress === 'function') {
+        const prog = window.getQuizProgress() || {};
+        const qs = (window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || [];
+        if (qs.length > 0) {
+          const done = qs.filter(q => prog[q.id]).length;
+          return Math.round((done / qs.length) * 100);
+        }
+      }
+      const legacyCard = Array.from(document.querySelectorAll('#lobbyDeckGrid .deck-card'))
+        .find(el => (el.dataset.category || '') === catName);
+      if (legacyCard) {
+        const badge = legacyCard.querySelector('.deck-pct-badge');
+        const m = badge && badge.textContent.match(/(\d+)%/);
+        if (m) return parseInt(m[1], 10) || 0;
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  function applyBranding() {
+    document.title = 'MaxUp Quiz — คลังข้อสอบวิทยาศาสตร์และคณิตศาสตร์ MaxUp Academy';
+
+    try { sessionStorage.setItem('ple_studyhub_gateway_shown', '1'); } catch (_) {}
+    try { localStorage.setItem('ple_studyhub_top_tag', 'CC'); } catch (_) {}
+
+    const annModal = document.getElementById('sysAnnModal');
+    if (annModal && !annModal.hidden) annModal.hidden = true;
+
+    document.querySelectorAll('footer, .lobby-footer, .app-footer').forEach(ft => {
+      if (/เภสัช|RxCU|PLE-CC/i.test(ft.textContent)) {
+        ft.innerHTML = '<div style="text-align:center;padding:16px 0;color:#64748B;font-size:0.82rem;">© 2026 <strong>MaxUp Academy</strong> — Learning Center</div>';
+      }
+    });
+
+    const authLogo = document.querySelector('.auth-logo');
+    if (authLogo && !authLogo.dataset.maxupBranded) {
+      authLogo.dataset.maxupBranded = '1';
+      authLogo.innerHTML = `
+        <div class="maxup-login-brand">
+          <div class="maxup-meow-portrait">
+            <img src="assets/brand/pumpkin-mascot.jpg" alt="Pumpkin - Professor Meow">
+          </div>
+          <img class="maxup-logo-main" src="assets/brand/maxup.png" alt="MaxUp Academy">
+          <h1 style="margin:4px 0 0;font-size:1.25rem;color:#001B48;">MaxUp Quiz — คลังข้อสอบวิทย์-คณิต</h1>
+          <p style="margin:2px 0 0;font-size:0.85rem;color:#475569;">เข้าสู่ระบบหรือใช้งานแบบบุคคลทั่วไปเพื่อเริ่มฝึกทำข้อสอบ</p>
+        </div>
+      `;
+    }
+
+    const lobbyBrandP = document.querySelector('#lobbyView header p, #lobbyView .lobby-brand p, #lobbyView p');
+    if (lobbyBrandP && /เภสัชศาสตร์|RxCU|PLE-CC/.test(lobbyBrandP.textContent)) {
+      lobbyBrandP.innerHTML = '<span>คลังข้อสอบวิทยาศาสตร์-คณิตศาสตร์ <strong>MaxUp Academy</strong> (Offline)</span>';
+    }
+    document.querySelectorAll('#lobbyView h1, #lobbyView .brand-name').forEach(el => {
+      if (/RxCU|PLE-CC|MaxUp Quiz/i.test(el.textContent) && !el.querySelector('img')) {
+        el.innerHTML = '<img class="maxup-header-logo" src="assets/brand/maxup.png" alt="MaxUp Quiz">';
+      }
+    });
+  }
+
+  function clearStaleSwCaches() {
+    try {
+        if ('caches' in window && !sessionStorage.getItem('maxup_sw_cleaned_v15')) {
+        sessionStorage.setItem('maxup_sw_cleaned_v15', '1');
+        caches.keys().then(keys => {
+          keys.forEach(k => {
+            if (k.includes('ple-cc') || k.startsWith('maxups-quiz-v2') || k === 'maxups-quiz-v3.0' || k === 'maxups-quiz-v3.1' || k === 'maxups-quiz-v3.2' || k === 'maxups-quiz-v3.3' || k === 'maxups-quiz-v3.4' || k === 'maxups-quiz-v3.5') caches.delete(k);
+          });
+        });
+      }
+    } catch (_) {}
+  }
+
+  function ensureAllDecksLoaded() {
+    try {
+      if (typeof window.selectTrack === 'function') {
+        window.selectTrack('ALL');
+      } else if (typeof window.switchTrack === 'function') {
+        window.switchTrack('ALL');
+      }
+    } catch (_) {}
+  }
+
+  function launchTopicSubsetQuiz(catName, track, qsList, titleLabel, mode) {
+    if (!Array.isArray(qsList) || !qsList.length) {
+      if (typeof window.showToast === 'function') window.showToast('ยังไม่มีข้อสอบในชุดที่เลือก');
+      return;
+    }
+    const chosenMode = mode || 'practice';
+    try { window.currentCategory = catName; } catch (_) {}
+    try { window.currentTrack = track || window.currentTrack; } catch (_) {}
+    if (typeof window.setAppQuizMode === 'function') window.setAppQuizMode(chosenMode);
+
+    const subRow = document.getElementById('quizSubtopicRow');
+    if (subRow) subRow.style.display = chosenMode === 'practice' ? 'flex' : 'none';
+
+    if (chosenMode === 'practice') {
+      try {
+        if (typeof window.populatePracticeSubtopicDropdowns === 'function') window.populatePracticeSubtopicDropdowns(qsList);
+        if (typeof window.populatePracticeExamTypeDropdowns === 'function') window.populatePracticeExamTypeDropdowns(qsList);
+        if (typeof window.populatePracticeExamYearDropdowns === 'function') window.populatePracticeExamYearDropdowns(qsList);
+      } catch (_) {}
+    }
+
+    if (typeof window.stopQuizCountdownTimer === 'function') window.stopQuizCountdownTimer();
+    if (typeof window.startQuizWithQuestions === 'function') {
+      window.startQuizWithQuestions(qsList, titleLabel || catName, { skipRestore: true });
+    }
+    if (chosenMode === 'exam' && typeof window.startConfiguredQuizTimer === 'function') {
+      const mins = Math.max(10, Math.round(qsList.length * 1.5));
+      window.startConfiguredQuizTimer(String(mins), 'exam', qsList.length);
+    }
+  }
+
+  function buildAllQuestionsLookup() {
+    const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
+    const byId = new Map();
+    const allList = [];
+    getCategories().forEach(c => {
+      const qs = qMap[c.name] || [];
+      qs.forEach((q, idx) => {
+        if (!q) return;
+        const id = String(q.id || `${c.name}::${idx}`);
+        const item = { q, id, cat: c, topic: c.name, track: q.track || c.track || 'วิทยาศาสตร์', levelGroup: getQuestionLevelGroup(q, c), source: getQuestionSourceBucket(q) };
+        if (!byId.has(id)) byId.set(id, item);
+        allList.push(item);
+      });
+    });
+    return { byId, allList };
+  }
+
+  function launchPresetQuiz(preset) {
+    if (!preset) return;
+    let finalQs = [];
+    const { byId } = buildAllQuestionsLookup();
+
+    if (preset.selectionMode === 'custom' && Array.isArray(preset.questionIds) && preset.questionIds.length) {
+      finalQs = preset.questionIds.map(id => byId.get(String(id))?.q).filter(Boolean);
+      if (preset.order === 'shuffle') {
+        for (let i = finalQs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [finalQs[i], finalQs[j]] = [finalQs[j], finalQs[i]];
+        }
+      }
+    } else {
+      const cats = getCategories();
+      const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
+      const topicFilter = Array.isArray(preset.topics) && preset.topics.length ? new Set(preset.topics) : null;
+      let pool = [];
+      cats.forEach(c => {
+        if (topicFilter && !topicFilter.has(c.name)) return;
+        if (!topicFilter && preset.subject && preset.subject !== 'ALL' && c.track !== preset.subject) return;
+        const qs = (qMap[c.name] || []).filter(q => {
+          const okLv = !preset.level || preset.level === 'ALL' || getQuestionLevelGroup(q, c) === preset.level;
+          const okSrc = !preset.source || preset.source === 'ALL' || getQuestionSourceBucket(q) === preset.source;
+          return okLv && okSrc;
+        });
+        pool.push(...qs);
+      });
+
+      if (preset.order !== 'original') {
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+      }
+      const targetCount = Math.min(pool.length, Math.max(1, parseInt(preset.count, 10) || 20));
+      finalQs = pool.slice(0, targetCount);
+    }
+
+    if (!finalQs.length) {
+      if (typeof window.showToast === 'function') window.showToast('ไม่พบข้อสอบที่ตรงกับเงื่อนไขของชุดแนะนำนี้');
+      return;
+    }
+
+    const mode = preset.mode === 'exam' ? 'exam' : 'practice';
+    if (typeof window.setAppQuizMode === 'function') window.setAppQuizMode(mode);
+    const subRow = document.getElementById('quizSubtopicRow');
+    if (subRow) subRow.style.display = mode === 'practice' ? 'flex' : 'none';
+    if (mode === 'practice') {
+      try {
+        if (typeof window.populatePracticeSubtopicDropdowns === 'function') window.populatePracticeSubtopicDropdowns(finalQs);
+        if (typeof window.populatePracticeExamTypeDropdowns === 'function') window.populatePracticeExamTypeDropdowns(finalQs);
+        if (typeof window.populatePracticeExamYearDropdowns === 'function') window.populatePracticeExamYearDropdowns(finalQs);
+      } catch (_) {}
+    }
+    if (typeof window.startQuizWithQuestions === 'function') {
+      window.startQuizWithQuestions(finalQs, `${preset.title} (${finalQs.length} ข้อ)`, { skipRestore: true });
+    }
+    if (mode === 'exam' && typeof window.startConfiguredQuizTimer === 'function') {
+      const mins = Math.max(5, parseInt(preset.timerMins, 10) || Math.round(finalQs.length * 1.5));
+      window.startConfiguredQuizTimer(String(mins), 'exam', finalQs.length);
+    }
+  }
+
+  // ========================================================================
+  // Unified Lobby v4: Hero Strip + Filter Dock + Featured Presets + 3-Col Cards
+  // ========================================================================
+  function ensureLobbyRoot() {
+    const mainCol = document.querySelector('.lobby-main-col');
+    if (!mainCol) return null;
+    let root = document.getElementById('maxupLobbyRoot');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'maxupLobbyRoot';
+      mainCol.insertBefore(root, mainCol.firstChild);
+    }
+    return root;
+  }
+
+  function renderHeroStripHtml() {
+    const cats = getCategories();
+    const totalQ = window.QUIZ_TOTAL_QUESTIONS || cats.reduce((s, c) => s + (c.count || 0), 0);
+    const totalTopics = cats.length;
+    const greetingEl = document.getElementById('lobbyGreetingName');
+    const userName = (greetingEl && greetingEl.textContent.trim()) || 'ผู้ใช้งาน';
+    const streakEl = document.getElementById('lobbyStreakBadge');
+    const streakText = (streakEl && streakEl.textContent.trim()) || 'พร้อมเริ่มฝึกทำข้อสอบ';
+    const resumeBtn = document.getElementById('resumeExamButton');
+    const hasResume = resumeBtn && !resumeBtn.hidden;
+    const simLabel = 'จำลองสอบ';
+
+    return `
+      <section class="mx-hero-strip" aria-label="ภาพรวมการฝึกทำข้อสอบ">
+        <div class="mx-hero-left">
+          <div class="mx-hero-avatar">
+            <img src="assets/brand/pumpkin-mascot.jpg" alt="Professor Meow">
+          </div>
+          <div class="mx-hero-copy">
+            <h2 class="mx-hero-title">สวัสดี, ${escapeHtml(userName)}</h2>
+            <p class="mx-hero-sub">
+              <span>คลังข้อสอบวิทย์-คณิต ${totalQ.toLocaleString()} ข้อ · ${totalTopics} บทเรียน</span>
+              <span class="mx-hero-streak">${escapeHtml(streakText)}</span>
+            </p>
+          </div>
+        </div>
+        <div class="mx-hero-actions">
+          ${hasResume ? `
+            <button type="button" class="mx-btn-ghost-dark" id="mxHeroResumeBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+              <span>ทำข้อสอบต่อ</span>
+            </button>
+          ` : ''}
+          <button type="button" class="mx-btn-ghost-dark" id="mxHeroSyllabusBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>โครงสร้างหลักสูตร</span>
+          </button>
+          <button type="button" class="mx-btn-orange" id="mxHeroSimBtn">
+            <span>${escapeHtml(simLabel)}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderFilterDockHtml() {
+    const order = getSubjectOrder();
+    const isFeatured = selectedSubject === 'FEATURED';
+
+    return `
+      <section class="mx-filter-dock" aria-label="ตัวกรองบทเรียน">
+        <div class="mx-subject-tabs" role="tablist" aria-label="เลือกวิชาหรือชุดแนะนำ">
+          ${order.map(s => {
+            const sk = s === 'ALL' ? '' : getSubjectKey(s);
+            const label = s === 'ALL' ? 'ทุกวิชา' : (s === 'FEATURED' ? 'ชุดข้อสอบแนะนำ' : s);
+            return `
+              <button type="button" role="tab" aria-selected="${selectedSubject === s}" class="mx-subj-tab ${selectedSubject === s ? 'active' : ''}" data-mx-subj="${escapeHtml(s)}" ${sk ? `data-subj-key="${sk}"` : ''}>
+                <span class="mx-subj-dot" ${sk ? `data-subj="${sk}"` : ''}></span>
+                <span>${escapeHtml(label)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${!isFeatured ? `
+          <div class="mx-controls-row">
+            <div class="mx-segmented" role="tablist" aria-label="เลือกระดับชั้น">
+              ${LEVEL_ORDER.map(lv => `
+                <button type="button" role="tab" aria-selected="${selectedLevel === lv}" class="mx-seg-btn ${selectedLevel === lv ? 'active' : ''}" data-mx-level="${escapeHtml(lv)}">
+                  ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
+                </button>
+              `).join('')}
+            </div>
+            <div class="mx-search-wrap">
+              <svg class="mx-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" class="mx-search-input" id="mxDockSearchInput" placeholder="ค้นหาชื่อบท หรือเนื้อหาย่อย..." value="${escapeHtml(searchQuery)}" aria-label="ค้นหาชื่อบทหรือเนื้อหาย่อย">
+              <button type="button" class="mx-search-clear" id="mxDockSearchClear" aria-label="ล้างคำค้นหา" ${searchQuery ? '' : 'hidden'}>×</button>
+            </div>
+          </div>
+        ` : ''}
+      </section>
+    `;
+  }
+
+  function renderTopicCardHtml(cat, idxCache) {
+    const track = cat.track || 'วิทยาศาสตร์';
+    const sk = getSubjectKey(track);
+    const lv = getTopicLevelGroup(cat);
+    const subtopics = getSubtopicsForCategory(cat.name, track, idxCache);
+    const previewText = subtopics.length
+      ? subtopics.slice(0, 4).join(' · ')
+      : 'ฝึกทำโจทย์คัดสรรและแนวข้อสอบท้ายบท';
+    const pct = getTopicProgressPct(cat.name);
+    const qCount = cat.count || ((window.QUIZ_OFFLINE_QUESTIONS || {})[cat.name] || []).length;
+    const iconUrl = getTopicIconUrl(cat.name, track);
+
+    return `
+      <article class="mx-topic-card" tabindex="0" role="button" data-subj-key="${sk}" data-mx-cat="${escapeHtml(cat.name)}" data-mx-track="${escapeHtml(track)}">
+        <div class="mx-card-top">
+          <span class="mx-subj-badge ${sk}">${escapeHtml(lv)}</span>
+          <span class="mx-pct-pill ${pct > 0 ? 'done' : ''}">${pct}%</span>
+        </div>
+        <div class="mx-card-header-row">
+          <div class="mx-topic-icon-box ${sk}">
+            <img class="mx-topic-icon-img" src="${iconUrl}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'">
+          </div>
+          <h4 class="mx-card-title" style="flex:1;min-width:0;">${escapeHtml(cat.name)}</h4>
+        </div>
+        <p class="mx-card-preview">${escapeHtml(previewText)}</p>
+        <div class="mx-card-progress" aria-hidden="true">
+          <div class="mx-card-progress-fill ${sk}" style="width:${pct}%"></div>
+        </div>
+        <div class="mx-card-footer">
+          <span class="mx-card-stats">${qCount} ข้อ${subtopics.length ? ` · ${subtopics.length} หัวข้อ` : ''}</span>
+          <span class="mx-card-actions">
+            <button type="button" class="mx-card-syllabus-btn" data-mx-info-cat="${escapeHtml(cat.name)}" data-mx-info-track="${escapeHtml(track)}">ดูเนื้อหา</button>
+          </span>
+        </div>
+      </article>
+    `;
+  }
+
+  function getPresetSummaryText(p) {
+    if (p.selectionMode === 'custom' && Array.isArray(p.questionIds)) {
+      return `คัดเลือกเจาะจง · ${p.questionIds.length} ข้อ`;
+    }
+    const subjLabel = p.subject === 'ALL' ? 'รวมทุกวิชา' : p.subject;
+    const lvLabel = p.level === 'ALL' ? 'ทุกระดับชั้น' : p.level;
+    const topicPart = Array.isArray(p.topics) && p.topics.length ? ` (${p.topics.length} เรื่อง)` : '';
+    return `${subjLabel} · ${lvLabel}${topicPart} · ${p.count || 20} ข้อ`;
+  }
+
+  function renderFeaturedBrowserHtml() {
+    const visiblePresets = (adminConfig.presets || []).filter(p => p && p.visible !== false);
+    const barHtml = `
+      <div class="mx-admin-bar">
+        <div style="font-size:0.86rem;color:#7C2D12;line-height:1.45;">
+          <strong>ชุดข้อสอบแนะนำโดยผู้สอน (Featured Presets)</strong>
+          <div style="font-size:0.78rem;color:#9A3412;">กดที่การ์ดเพื่อเริ่มทำ หรือกดแก้ไข/ลบที่การ์ดได้ทันที</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="mx-admin-btn" id="mxCreatePresetDirectBtn" style="background:#FF7A00;border-color:#FF7A00;color:#FFFFFF;">+ สร้างชุดใหม่</button>
+          <button type="button" class="mx-admin-btn" id="mxOpenAdminPresetsBtn">จัดลำดับ / ตั้งค่าหน้าแรก</button>
+        </div>
+      </div>
+    `;
+
+    if (!visiblePresets.length) {
+      return barHtml + `
+        <div class="mx-empty-state" style="margin-top:14px;">
+          <p>ยังไม่มีชุดข้อสอบแนะนำที่เปิดแสดงอยู่</p>
+          <button type="button" class="mx-admin-btn" id="mxOpenAdminPresetsEmptyBtn">+ สร้างชุดข้อสอบแนะนำใหม่</button>
+        </div>
+      `;
+    }
+
+    const cardsHtml = visiblePresets.map(p => {
+      const modeLabel = p.mode === 'exam' ? `จับเวลา ${p.timerMins || 30} นาที` : 'ฝึกฝนเฉลยทีละข้อ';
+      return `
+        <article class="mx-preset-card" tabindex="0" role="button" data-mx-preset-id="${escapeHtml(p.id)}">
+          <div class="mx-card-top">
+            <span class="mx-preset-badge">${escapeHtml(p.badge || 'ชุดแนะนำ')}</span>
+            <span class="mx-preset-mode-pill">${escapeHtml(modeLabel)}</span>
+          </div>
+          <h4 class="mx-preset-title">${escapeHtml(p.title)}</h4>
+          <p class="mx-preset-desc">${escapeHtml(p.desc || '')}</p>
+          <div class="mx-preset-footer">
+            <span style="font-size:0.76rem;color:#475569;">${escapeHtml(getPresetSummaryText(p))}</span>
+            <span class="mx-preset-card-actions">
+              <button type="button" class="mx-preset-act-btn" data-mx-preset-edit="${escapeHtml(p.id)}">แก้ไข</button>
+              <button type="button" class="mx-preset-act-btn danger" data-mx-preset-del="${escapeHtml(p.id)}">ลบ</button>
+            </span>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    return barHtml + `<div class="mx-featured-grid" style="margin-top:14px;">${cardsHtml}</div>`;
+  }
+
+  function renderTopicBrowserHtml() {
+    if (selectedSubject === 'FEATURED') {
+      return renderFeaturedBrowserHtml();
+    }
+
+    const cats = getCategories();
+    if (!cats.length) {
+      return `
+        <div class="mx-empty-state">
+          <p>กำลังเตรียมคลังข้อสอบ MaxUp Academy...</p>
+        </div>
+      `;
+    }
+
+    const idxCache = getSyllabusIndex();
+    const term = searchQuery.trim().toLowerCase();
+
+    const filtered = cats.filter(c => {
+      const okSubj = selectedSubject === 'ALL' || (c.track || '') === selectedSubject;
+      const okLv = selectedLevel === 'ALL' || getTopicLevelGroup(c) === selectedLevel;
+      if (!okSubj || !okLv) return false;
+      if (!term) return true;
+      if ((c.name || '').toLowerCase().includes(term)) return true;
+      const subs = getSubtopicsForCategory(c.name, c.track, idxCache);
+      return subs.some(s => s.toLowerCase().includes(term));
+    });
+
+    if (!filtered.length) {
+      return `
+        <div class="mx-empty-state">
+          <p>ไม่พบบทเรียนที่ตรงกับตัวกรองที่เลือก</p>
+          <button type="button" class="mx-src-pill active" id="mxResetFiltersBtn">ล้างตัวกรองทั้งหมด</button>
+        </div>
+      `;
+    }
+
+    const sections = [];
+    if (selectedSubject === 'ALL') {
+      SUBJECTS_ONLY.forEach(subj => {
+        const items = filtered.filter(c => (c.track || '') === subj);
+        if (items.length) {
+          sections.push({
+            title: subj,
+            dotKey: getSubjectKey(subj),
+            items
+          });
+        }
+      });
+    } else {
+      const sk = getSubjectKey(selectedSubject);
+      ['ม.ต้น', 'ม.ปลาย'].forEach(lv => {
+        const items = filtered.filter(c => getTopicLevelGroup(c) === lv);
+        if (items.length) {
+          sections.push({
+            title: `${selectedSubject} · ระดับ${lv}`,
+            dotKey: sk,
+            items
+          });
+        }
+      });
+    }
+
+    return sections.map(sec => `
+      <section class="mx-group-section">
+        <div class="mx-group-header">
+          <h3 class="mx-group-title">
+            <span class="mx-subj-dot" data-subj="${sec.dotKey}"></span>
+            <span>${escapeHtml(sec.title)}</span>
+          </h3>
+          <span class="mx-group-count">${sec.items.length} บทเรียน</span>
+        </div>
+        <div class="mx-topic-grid">
+          ${sec.items.map(cat => renderTopicCardHtml(cat, idxCache)).join('')}
+        </div>
+      </section>
+    `).join('');
+  }
+
+  function bindBrowserEvents(browserEl) {
+    if (!browserEl) return;
+
+    document.getElementById('mxCreatePresetDirectBtn')?.addEventListener('click', () => openAdminPresetsModal('__NEW__'));
+    document.getElementById('mxOpenAdminPresetsBtn')?.addEventListener('click', () => openAdminPresetsModal());
+    document.getElementById('mxOpenAdminPresetsEmptyBtn')?.addEventListener('click', () => openAdminPresetsModal('__NEW__'));
+
+    browserEl.querySelectorAll('[data-mx-preset-edit]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        openAdminPresetsModal(btn.dataset.mxPresetEdit);
+      });
+    });
+
+    browserEl.querySelectorAll('[data-mx-preset-del]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        const pid = btn.dataset.mxPresetDel;
+        const target = (adminConfig.presets || []).find(item => item.id === pid);
+        if (!target) return;
+        if (!window.confirm(`ต้องการลบชุดข้อสอบแนะนำ "${target.title}" ใช่หรือไม่?`)) return;
+        adminConfig.presets = (adminConfig.presets || []).filter(item => item.id !== pid);
+        saveAdminConfig(adminConfig);
+        renderMaxUpLobby();
+      });
+    });
+
+    browserEl.querySelectorAll('.mx-preset-card').forEach(card => {
+      const goPreset = () => {
+        const p = (adminConfig.presets || []).find(item => item.id === card.dataset.mxPresetId);
+        if (p) launchPresetQuiz(p);
+      };
+      card.addEventListener('click', goPreset);
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goPreset();
+        }
+      });
+    });
+
+    browserEl.querySelectorAll('.mx-topic-card').forEach(card => {
+      const go = () => openTopicExamTypeModal(card.dataset.mxCat, card.dataset.mxTrack);
+      card.addEventListener('click', go);
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          go();
+        }
+      });
+    });
+
+    const catByName = new Map(getCategories().map(c => [c.name, c]));
+    browserEl.querySelectorAll('.mx-card-syllabus-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        const catName = btn.dataset.mxInfoCat;
+        openTopicDetailModal(catName, catByName.get(catName));
+      });
+    });
+
+    document.getElementById('mxResetFiltersBtn')?.addEventListener('click', () => {
+      selectedSubject = 'ALL';
+      selectedLevel = 'ALL';
+      searchQuery = '';
+      renderMaxUpLobby();
+    });
+  }
+
+  function updateBrowserOnly() {
+    const browserEl = document.getElementById('mxTopicBrowser');
+    if (!browserEl) return;
+    browserEl.innerHTML = renderTopicBrowserHtml();
+    renderMathIn(browserEl);
+    bindBrowserEvents(browserEl);
+  }
+
+  function renderMaxUpLobby() {
+    const root = ensureLobbyRoot();
+    if (!root) return;
+
+    root.innerHTML = `
+      ${renderHeroStripHtml()}
+      ${renderFilterDockHtml()}
+      <div class="mx-topic-browser" id="mxTopicBrowser">
+        ${renderTopicBrowserHtml()}
+      </div>
+    `;
+
+    document.getElementById('mxHeroSimBtn')?.addEventListener('click', () => {
+      if (typeof window.openSimExamPanel === 'function') window.openSimExamPanel();
+    });
+    document.getElementById('mxHeroSyllabusBtn')?.addEventListener('click', () => {
+      openSyllabusModal();
+    });
+    document.getElementById('mxHeroResumeBtn')?.addEventListener('click', () => {
+      if (typeof window.resumeSimulatedExam === 'function') window.resumeSimulatedExam();
+    });
+
+    root.querySelectorAll('[data-mx-subj]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedSubject = btn.dataset.mxSubj;
+        renderMaxUpLobby();
+      });
+    });
+    root.querySelectorAll('[data-mx-level]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedLevel = btn.dataset.mxLevel;
+        renderMaxUpLobby();
+      });
+    });
+
+    const searchInp = document.getElementById('mxDockSearchInput');
+    const clearBtn = document.getElementById('mxDockSearchClear');
+    if (searchInp) {
+      searchInp.addEventListener('input', e => {
+        searchQuery = e.target.value;
+        if (clearBtn) clearBtn.hidden = !searchQuery;
+        updateBrowserOnly();
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        searchQuery = '';
+        if (searchInp) {
+          searchInp.value = '';
+          searchInp.focus();
+        }
+        clearBtn.hidden = true;
+        updateBrowserOnly();
+      });
+    }
+
+    const browserEl = document.getElementById('mxTopicBrowser');
+    bindBrowserEvents(browserEl);
+    renderMathIn(browserEl);
+  }
+
+  // ========================================================================
+  // Modals: Topic Exam-Type Picker, Topic Detail, Syllabus Explorer & Admin
+  // ========================================================================
+  function closeMaxUpModal() {
+    const el = document.getElementById('maxupModalBackdrop');
+    if (el) el.remove();
+  }
+
+  function openTopicExamTypeModal(catName, track) {
+    closeMaxUpModal();
+    const allQs = ((window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || []).slice();
+    if (!allQs.length) {
+      if (typeof window.showToast === 'function') window.showToast('ยังไม่มีข้อสอบในเรื่องนี้');
+      return;
+    }
+
+    const cats = getCategories();
+    const meta = cats.find(c => c.name === catName);
+    const trackLabel = track || (meta && meta.track) || 'วิทยาศาสตร์';
+    const sk = getSubjectKey(trackLabel);
+    const lvLabel = getTopicLevelGroup(meta);
+
+    // Tab 1: By Exam Set
+    const setGroupsMap = new Map();
+    allQs.forEach(q => {
+      const label = getQuestionExamTypeLabel(q);
+      if (!setGroupsMap.has(label)) setGroupsMap.set(label, []);
+      setGroupsMap.get(label).push(q);
+    });
+    const setOptions = [
+      {
+        id: '__all__',
+        title: 'รวมทุกชุดในเรื่องนี้',
+        sub: 'ฝึกทำครบทุกแนวและทุกชุดในบทนี้',
+        questions: allQs
+      }
+    ];
+    Array.from(setGroupsMap.entries()).forEach(([label, list]) => {
+      setOptions.push({
+        id: label,
+        title: label,
+        sub: 'เฉพาะชุดข้อสอบประเภทนี้',
+        questions: list
+      });
+    });
+
+    // Tab 2: By Subtopic
+    const subGroupsMap = new Map();
+    allQs.forEach(q => {
+      const sub = String((q && q.subtopic) || '').trim() || 'หัวข้อทั่วไปในบทนี้';
+      if (!subGroupsMap.has(sub)) subGroupsMap.set(sub, []);
+      subGroupsMap.get(sub).push(q);
+    });
+    const subOptions = [
+      {
+        id: '__all__',
+        title: 'รวมทุกเรื่องย่อยในบทนี้',
+        sub: 'ฝึกทำครบทุกเรื่องย่อยในบทเรียนนี้',
+        questions: allQs
+      }
+    ];
+    Array.from(subGroupsMap.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'th'))
+      .forEach(([sub, list]) => {
+        subOptions.push({
+          id: sub,
+          title: sub,
+          sub: 'เฉพาะข้อสอบในเรื่องย่อยนี้',
+          questions: list
+        });
+      });
+
+    let activeTab = 'bySet'; // 'bySet' | 'bySubtopic'
+    const backdrop = document.createElement('div');
+    backdrop.id = 'maxupModalBackdrop';
+    backdrop.className = 'mx-modal-backdrop';
+
+    function renderPicker() {
+      const currentOptions = activeTab === 'bySubtopic' ? subOptions : setOptions;
+      backdrop.innerHTML = `
+        <div class="mx-modal-box" role="dialog" aria-modal="true" style="max-width:580px;">
+          <div class="mx-modal-head">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <span class="mx-subj-badge ${sk}">${escapeHtml(trackLabel)} · ${escapeHtml(lvLabel)}</span>
+                <span style="font-size:0.75rem;color:#64748B;">เลือกวิธีการแบ่งข้อสอบก่อนเข้าทำ</span>
+              </div>
+              <h3 style="margin:0;font-size:1.05rem;color:#0F172A;">${escapeHtml(catName)}</h3>
+            </div>
+            <button type="button" class="mx-modal-close" aria-label="ปิด">✕</button>
+          </div>
+          <div class="mx-modal-body">
+            <div class="mx-segmented" role="tablist" aria-label="เลือกรูปแบบการแสดงข้อสอบ" style="align-self:flex-start;">
+              <button type="button" role="tab" aria-selected="${activeTab === 'bySet'}" class="mx-seg-btn ${activeTab === 'bySet' ? 'active' : ''}" data-pk-tab="bySet">ตามชุดข้อสอบ</button>
+              <button type="button" role="tab" aria-selected="${activeTab === 'bySubtopic'}" class="mx-seg-btn ${activeTab === 'bySubtopic' ? 'active' : ''}" data-pk-tab="bySubtopic">ตามเรื่องย่อย (${Math.max(0, subOptions.length - 1)})</button>
+            </div>
+            <div class="mx-examtype-list" style="margin-top:4px;max-height:56vh;overflow-y:auto;padding-right:2px;">
+              ${currentOptions.map((opt, i) => `
+                <button type="button" class="mx-examtype-card" data-pk-opt="${i}">
+                  <div style="min-width:0;flex:1;">
+                    <div class="mx-examtype-title">${escapeHtml(opt.title)}</div>
+                    <div class="mx-examtype-sub">${escapeHtml(opt.sub)}</div>
+                  </div>
+                  <span class="mx-examtype-count">${opt.questions.length} ข้อ →</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      backdrop.querySelector('.mx-modal-close')?.addEventListener('click', closeMaxUpModal);
+      backdrop.querySelectorAll('[data-pk-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.pkTab;
+          renderPicker();
+        });
+      });
+      backdrop.querySelectorAll('[data-pk-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const opt = currentOptions[parseInt(btn.dataset.pkOpt, 10)];
+          if (!opt) return;
+          closeMaxUpModal();
+          const title = opt.id === '__all__' ? catName : `${catName} (${opt.title})`;
+          launchTopicSubsetQuiz(catName, trackLabel, opt.questions, title, 'practice');
+        });
+      });
+      renderMathIn(backdrop);
+    }
+
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) closeMaxUpModal(); });
+    document.body.appendChild(backdrop);
+    renderPicker();
+  }
+
+  function openTopicDetailModal(catName, meta) {
+    closeMaxUpModal();
+    const trackLabel = (meta && meta.track) || 'วิทยาศาสตร์';
+    const sk = getSubjectKey(trackLabel);
+    const lvLabel = getTopicLevelGroup(meta);
+    const subs = getSubtopicsForCategory(catName, trackLabel);
+    const qCount = ((window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || []).length;
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'maxupModalBackdrop';
+    backdrop.className = 'mx-modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="mx-modal-box" role="dialog" aria-modal="true">
+        <div class="mx-modal-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <span class="mx-subj-badge ${sk}">${escapeHtml(trackLabel)} · ${escapeHtml(lvLabel)}</span>
+              <span style="font-size:0.75rem;color:#64748B;">${qCount} ข้อในคลัง</span>
+            </div>
+            <h3 style="margin:0;font-size:1.05rem;color:#0F172A;">${escapeHtml(catName)}</h3>
+          </div>
+          <button type="button" class="mx-modal-close" aria-label="ปิด">✕</button>
+        </div>
+        <div class="mx-modal-body">
+          <div style="font-size:0.84rem;font-weight:700;color:#475569;">เนื้อหาและหัวข้อย่อยที่เรียนในบทนี้ (${subs.length} หัวข้อ):</div>
+          ${subs.length
+            ? `<ol class="mx-subtopic-list">${subs.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>`
+            : '<div style="font-size:0.84rem;color:#64748B;">ยังไม่มีรายการหัวข้อย่อยเพิ่มเติม</div>'}
+          ${qCount > 0 ? `<button type="button" class="mx-sim-cta" id="mxModalStartTopicBtn" style="margin-top:8px;">เลือกประเภทข้อสอบบทนี้ (${qCount} ข้อ)</button>` : ''}
+        </div>
+      </div>
+    `;
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) closeMaxUpModal(); });
+    backdrop.querySelector('.mx-modal-close')?.addEventListener('click', closeMaxUpModal);
+    backdrop.querySelector('#mxModalStartTopicBtn')?.addEventListener('click', () => {
+      openTopicExamTypeModal(catName, trackLabel);
+    });
+    document.body.appendChild(backdrop);
+    renderMathIn(backdrop);
+  }
+
+  function openSyllabusModal() {
+    closeMaxUpModal();
+    const syllabus = Array.isArray(window.MAXUPS_SYLLABUS) ? window.MAXUPS_SYLLABUS : [];
+    const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
+    let modalSubj = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
+    let modalLv = selectedLevel;
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'maxupModalBackdrop';
+    backdrop.className = 'mx-modal-backdrop';
+
+    function renderBody() {
+      const filtered = syllabus.filter(item =>
+        (modalSubj === 'ALL' || item.track === modalSubj) &&
+        (modalLv === 'ALL' || item.levelGroup === modalLv)
+      );
+      backdrop.innerHTML = `
+        <div class="mx-modal-box" role="dialog" aria-modal="true" style="max-width:780px;">
+          <div class="mx-modal-head">
+            <div>
+              <h3 style="margin:0;font-size:1.08rem;color:#001B48;">โครงสร้างหลักสูตร MaxUp Academy</h3>
+              <div style="font-size:0.78rem;color:#64748B;margin-top:2px;">คลิกที่แต่ละเรื่องเพื่อดูหัวข้อย่อยที่เรียนทั้งหมด (${filtered.length} เรื่อง)</div>
+            </div>
+            <button type="button" class="mx-modal-close" aria-label="ปิด">✕</button>
+          </div>
+          <div class="mx-modal-body">
+            <div class="mx-sim-pills">
+              ${['ALL', ...SUBJECTS_ONLY].map(s => {
+                const sk = s === 'ALL' ? '' : getSubjectKey(s);
+                return `
+                  <button type="button" class="mx-sim-pill ${modalSubj === s ? 'active' : ''}" data-syl-subj="${escapeHtml(s)}" ${sk ? `data-subj-key="${sk}"` : ''}>
+                    <span class="mx-subj-dot" ${sk ? `data-subj="${sk}"` : ''}></span>
+                    <span>${s === 'ALL' ? 'ทุกวิชา' : escapeHtml(s)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="mx-segmented" style="align-self:flex-start;">
+              ${LEVEL_ORDER.map(lv => `
+                <button type="button" class="mx-seg-btn ${modalLv === lv ? 'active' : ''}" data-syl-lv="${escapeHtml(lv)}">
+                  ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
+                </button>
+              `).join('')}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+              ${filtered.map(item => {
+                const sk = getSubjectKey(item.track);
+                const qCount = (qMap[item.topicName] || []).length;
+                let badgeHtml = '';
+                if (modalSubj === 'ALL' && modalLv === 'ALL') {
+                  badgeHtml = `<span class="mx-subj-badge ${sk}">${escapeHtml(item.track)} · ${escapeHtml(item.levelGroup)}</span>`;
+                } else if (modalSubj !== 'ALL' && modalLv === 'ALL') {
+                  badgeHtml = `<span class="mx-subj-badge ${sk}">${escapeHtml(item.levelGroup)}</span>`;
+                } else if (modalSubj === 'ALL' && modalLv !== 'ALL') {
+                  badgeHtml = `<span class="mx-subj-badge ${sk}">${escapeHtml(item.track)}</span>`;
+                } else {
+                  badgeHtml = `<span class="mx-subj-dot" data-subj="${sk}"></span>`;
+                }
+                return `
+                  <details class="mx-syl-chapter-card">
+                    <summary>
+                      <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        ${badgeHtml}
+                        <span>${escapeHtml(item.topicName)}</span>
+                      </span>
+                      <span style="font-size:0.75rem;color:#64748B;white-space:nowrap;">${item.subtopics.length} หัวข้อ · ${qCount} ข้อ ▼</span>
+                    </summary>
+                    <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #E2E8F0;">
+                      <ol class="mx-subtopic-list">
+                        ${item.subtopics.map(sub => `<li>${escapeHtml(sub)}</li>`).join('')}
+                      </ol>
+                      ${qCount > 0 ? `<button type="button" class="mx-card-syllabus-btn" data-syl-start="${escapeHtml(item.topicName)}" data-syl-track="${escapeHtml(item.track)}" style="margin-top:10px;padding:6px 14px;font-size:0.8rem;">เลือกข้อสอบบทนี้ (${qCount} ข้อ) →</button>` : ''}
+                    </div>
+                  </details>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      backdrop.querySelector('.mx-modal-close')?.addEventListener('click', closeMaxUpModal);
+      backdrop.querySelectorAll('[data-syl-subj]').forEach(btn => {
+        btn.addEventListener('click', () => { modalSubj = btn.dataset.sylSubj; renderBody(); });
+      });
+      backdrop.querySelectorAll('[data-syl-lv]').forEach(btn => {
+        btn.addEventListener('click', () => { modalLv = btn.dataset.sylLv; renderBody(); });
+      });
+      backdrop.querySelectorAll('[data-syl-start]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openTopicExamTypeModal(btn.dataset.sylStart, btn.dataset.sylTrack);
+        });
+      });
+      renderMathIn(backdrop);
+    }
+
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) closeMaxUpModal(); });
+    renderBody();
+    document.body.appendChild(backdrop);
+  }
+
+  function openAdminPresetsModal(initialEditId = null) {
+    closeMaxUpModal();
+    const backdrop = document.createElement('div');
+    backdrop.id = 'maxupModalBackdrop';
+    backdrop.className = 'mx-modal-backdrop';
+
+    const openedDirect = initialEditId !== null;
+    let viewMode = initialEditId !== null ? 'edit' : 'list';
+    let editingIndex = -1;
+
+    // Draft object + Question Picker filter state
+    let draft = null;
+    const qFilter = {
+      subject: 'ALL',
+      level: 'ALL',
+      source: 'ALL',
+      topic: 'ALL',
+      search: '',
+      onlySelected: false,
+      limit: 60
+    };
+
+    function createDraftFromPreset(preset) {
+      if (!preset) {
+        return {
+          id: 'preset_' + Date.now(),
+          title: '',
+          desc: '',
+          badge: 'ชุดแนะนำ',
+          selectionMode: 'custom',
+          questionIds: [],
+          subject: 'ALL',
+          level: 'ALL',
+          source: 'ALL',
+          topics: [],
+          count: 15,
+          mode: 'practice',
+          order: 'original',
+          timerMins: 30,
+          visible: true
+        };
+      }
+      return {
+        id: preset.id || ('preset_' + Date.now()),
+        title: preset.title || '',
+        desc: preset.desc || '',
+        badge: preset.badge || 'ชุดแนะนำ',
+        selectionMode: preset.selectionMode === 'custom' ? 'custom' : 'auto',
+        questionIds: Array.isArray(preset.questionIds) ? preset.questionIds.slice() : [],
+        subject: preset.subject || 'ALL',
+        level: preset.level || 'ALL',
+        source: preset.source || 'ALL',
+        topics: Array.isArray(preset.topics) ? preset.topics.slice() : [],
+        count: parseInt(preset.count, 10) || 20,
+        mode: preset.mode === 'exam' ? 'exam' : 'practice',
+        order: preset.order === 'shuffle' ? 'shuffle' : 'original',
+        timerMins: parseInt(preset.timerMins, 10) || 30,
+        visible: preset.visible !== false
+      };
+    }
+
+    function openDraftEditor(editId) {
+      if (editId === '__NEW__' || !editId) {
+        editingIndex = -1;
+        draft = createDraftFromPreset(null);
+      } else {
+        editingIndex = (adminConfig.presets || []).findIndex(p => p.id === editId);
+        draft = createDraftFromPreset(editingIndex >= 0 ? adminConfig.presets[editingIndex] : null);
+      }
+      qFilter.subject = SUBJECTS_ONLY.includes(draft.subject) ? draft.subject : 'ALL';
+      qFilter.level = draft.level === 'ม.ต้น' || draft.level === 'ม.ปลาย' ? draft.level : 'ALL';
+      qFilter.source = draft.source || 'ALL';
+      qFilter.topic = 'ALL';
+      qFilter.search = '';
+      qFilter.onlySelected = false;
+      qFilter.limit = 60;
+      viewMode = 'edit';
+    }
+
+    if (initialEditId !== null) {
+      openDraftEditor(initialEditId);
+    }
+
+    function getFilteredQuestionsForPicker(allList, selectedSet) {
+      const term = qFilter.search.trim().toLowerCase();
+      return allList.filter(it => {
+        if (qFilter.onlySelected && !selectedSet.has(it.id)) return false;
+        if (qFilter.subject !== 'ALL' && it.track !== qFilter.subject) return false;
+        if (qFilter.level !== 'ALL' && it.levelGroup !== qFilter.level) return false;
+        if (qFilter.source !== 'ALL' && it.source !== qFilter.source) return false;
+        if (qFilter.topic !== 'ALL' && it.topic !== qFilter.topic) return false;
+        if (term) {
+          const hay = `${it.id} ${it.topic} ${it.q.subtopic || ''} ${it.q.question || ''}`.toLowerCase();
+          if (!hay.includes(term)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderEditView() {
+      const { allList } = buildAllQuestionsLookup();
+      const selectedSet = new Set(draft.questionIds.map(String));
+      const availableTopics = getCategories().filter(c => {
+        const okSubj = qFilter.subject === 'ALL' || c.track === qFilter.subject;
+        const okLv = qFilter.level === 'ALL' || getTopicLevelGroup(c) === qFilter.level;
+        return okSubj && okLv;
+      });
+      if (qFilter.topic !== 'ALL' && !availableTopics.some(c => c.name === qFilter.topic)) {
+        qFilter.topic = 'ALL';
+      }
+
+      const filteredQs = getFilteredQuestionsForPicker(allList, selectedSet);
+      const shownQs = filteredQs.slice(0, qFilter.limit);
+
+      const autoTopics = getCategories().filter(c => {
+        const okSubj = draft.subject === 'ALL' || c.track === draft.subject;
+        const okLv = draft.level === 'ALL' || getTopicLevelGroup(c) === draft.level;
+        return okSubj && okLv;
+      });
+      const autoSelectedTopics = new Set(draft.topics || []);
+
+      backdrop.innerHTML = `
+        <div class="mx-modal-box" role="dialog" aria-modal="true" style="max-width:860px;">
+          <div class="mx-modal-head">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${!openedDirect ? `<button type="button" class="mx-sim-mini-btn" id="mxAdmBackToListBtn">← กลับ</button>` : ''}
+              <div>
+                <h3 style="margin:0;font-size:1.06rem;color:#001B48;">${editingIndex >= 0 ? 'แก้ไขชุดข้อสอบแนะนำ' : 'สร้างชุดข้อสอบแนะนำใหม่'}</h3>
+                <div style="font-size:0.76rem;color:#64748B;">กำหนดรายละเอียดและเลือกข้อสอบทีละข้อหรือตามชุดเรื่องได้ละเอียด</div>
+              </div>
+            </div>
+            <button type="button" class="mx-modal-close" aria-label="ปิด">✕</button>
+          </div>
+          <div class="mx-modal-body">
+            <!-- Section 1: Metadata -->
+            <div class="mx-admin-form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">
+              <label>ชื่อชุดข้อสอบ *
+                <input type="text" id="mxAdmDraftTitle" value="${escapeHtml(draft.title)}" placeholder="เช่น ติวเข้มวงกลม & พีทาโกรัส">
+              </label>
+              <label>ป้ายกำกับ (Badge)
+                <input type="text" id="mxAdmDraftBadge" value="${escapeHtml(draft.badge)}" placeholder="เช่น แนะนำสัปดาห์นี้">
+              </label>
+              <label>รูปแบบการทำ
+                <select id="mxAdmDraftMode">
+                  <option value="practice" ${draft.mode === 'practice' ? 'selected' : ''}>ฝึกฝน (เฉลยทีละข้อ)</option>
+                  <option value="exam" ${draft.mode === 'exam' ? 'selected' : ''}>จับเวลาสอบ</option>
+                </select>
+              </label>
+              <label>เวลาสอบ (นาที)
+                <input type="number" id="mxAdmDraftTimer" min="5" max="180" value="${draft.timerMins}">
+              </label>
+              <label style="grid-column:span 2;">คำอธิบายสั้นๆ
+                <input type="text" id="mxAdmDraftDesc" value="${escapeHtml(draft.desc)}" placeholder="อธิบายเป้าหมายของชุดข้อสอบนี้ให้นักเรียนเห็น">
+              </label>
+              <label>ลำดับข้อสอบ
+                <select id="mxAdmDraftOrder">
+                  <option value="original" ${draft.order === 'original' ? 'selected' : ''}>เรียงตามลำดับที่เลือก</option>
+                  <option value="shuffle" ${draft.order === 'shuffle' ? 'selected' : ''}>สุ่มลำดับข้อทุกครั้ง</option>
+                </select>
+              </label>
+            </div>
+
+            <!-- Section 2: Selection Mode Switch -->
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <span style="font-size:0.86rem;font-weight:700;color:#001B48;">วิธีเลือกข้อสอบเข้าชุดแนะนำ:</span>
+              <div class="mx-segmented">
+                <button type="button" class="mx-seg-btn ${draft.selectionMode === 'custom' ? 'active' : ''}" data-adm-selmode="custom">เลือกเจาะจงรายข้อ / รายชุด</button>
+                <button type="button" class="mx-seg-btn ${draft.selectionMode === 'auto' ? 'active' : ''}" data-adm-selmode="auto">สุ่มอัตโนมัติตามเงื่อนไข</button>
+              </div>
+            </div>
+
+            ${draft.selectionMode === 'custom' ? `
+              <!-- Custom Question-by-Question Picker -->
+              <div class="mx-adm-filter-grid">
+                <select class="mx-select" id="mxAdmQSubj">
+                  <option value="ALL" ${qFilter.subject === 'ALL' ? 'selected' : ''}>ทุกวิชา</option>
+                  ${SUBJECTS_ONLY.map(s => `<option value="${s}" ${qFilter.subject === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+                <select class="mx-select" id="mxAdmQLv">
+                  <option value="ALL" ${qFilter.level === 'ALL' ? 'selected' : ''}>ทุกระดับชั้น</option>
+                  <option value="ม.ต้น" ${qFilter.level === 'ม.ต้น' ? 'selected' : ''}>ม.ต้น</option>
+                  <option value="ม.ปลาย" ${qFilter.level === 'ม.ปลาย' ? 'selected' : ''}>ม.ปลาย</option>
+                </select>
+                <select class="mx-select" id="mxAdmQSrc">
+                  <option value="ALL" ${qFilter.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
+                  <option value="aksorn" ${qFilter.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
+                  <option value="mock" ${qFilter.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
+                </select>
+                <select class="mx-select" id="mxAdmQTopic">
+                  <option value="ALL" ${qFilter.topic === 'ALL' ? 'selected' : ''}>ทุกชื่อเรื่อง (${availableTopics.length})</option>
+                  ${availableTopics.map(c => `<option value="${escapeHtml(c.name)}" ${qFilter.topic === c.name ? 'selected' : ''}>${escapeHtml(c.name)} (${c.count})</option>`).join('')}
+                </select>
+              </div>
+
+              <input type="text" class="mx-sim-search" id="mxAdmQSearch" placeholder="ค้นหารหัสข้อ (ID), คำในโจทย์ หรือเรื่องย่อย..." value="${escapeHtml(qFilter.search)}">
+
+              <div class="mx-adm-selected-bar">
+                <span>เลือกไว้แล้ว <strong id="mxAdmSelCount">${selectedSet.size}</strong> ข้อ · แสดงที่กรอง <strong>${filteredQs.length}</strong> ข้อ</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="mx-sim-mini-btn ${qFilter.onlySelected ? 'active' : ''}" id="mxAdmOnlySelBtn" style="${qFilter.onlySelected ? 'background:#0B48A1;color:#fff;border-color:#0B48A1;' : ''}">ดูเฉพาะที่เลือกไว้ (${selectedSet.size})</button>
+                  <button type="button" class="mx-sim-mini-btn" id="mxAdmCheckFilteredBtn">เลือกทั้งหมดที่กรอง</button>
+                  <button type="button" class="mx-sim-mini-btn" id="mxAdmUncheckFilteredBtn">ล้างที่กรอง</button>
+                  <button type="button" class="mx-sim-mini-btn" id="mxAdmClearAllQBtn" style="color:#DC2626;border-color:#FECACA;">ล้างทั้งหมด</button>
+                </div>
+              </div>
+
+              <div class="mx-adm-q-list" id="mxAdmQList">
+                ${shownQs.length ? shownQs.map(it => {
+                  const isChk = selectedSet.has(it.id);
+                  const previewQ = String(it.q.question || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                  return `
+                    <label class="mx-adm-q-row ${isChk ? 'checked' : ''}">
+                      <input type="checkbox" data-adm-qid="${escapeHtml(it.id)}" ${isChk ? 'checked' : ''}>
+                      <div style="min-width:0;flex:1;">
+                        <div class="mx-adm-q-meta">
+                          <span class="mx-adm-q-id">${escapeHtml(it.id)}</span>
+                          <span class="mx-adm-q-tag">${escapeHtml(it.track)} · ${escapeHtml(it.levelGroup)}</span>
+                          <span class="mx-adm-q-tag">${escapeHtml(it.topic)}</span>
+                          ${it.q.subtopic ? `<span class="mx-adm-q-tag">${escapeHtml(it.q.subtopic)}</span>` : ''}
+                        </div>
+                        <div class="mx-adm-q-text">${escapeHtml(previewQ)}</div>
+                      </div>
+                    </label>
+                  `;
+                }).join('') : '<div style="text-align:center;padding:24px;color:#64748B;font-size:0.84rem;">ไม่พบข้อสอบที่ตรงกับเงื่อนไขที่กรอง</div>'}
+                ${filteredQs.length > shownQs.length ? `
+                  <button type="button" class="mx-sim-mini-btn" id="mxAdmLoadMoreQBtn" style="align-self:center;margin:6px 0;">แสดงเพิ่มเติมอีก (${filteredQs.length - shownQs.length} ข้อที่เหลือ)</button>
+                ` : ''}
+              </div>
+            ` : `
+              <!-- Auto Rule Multi-Topic Selector -->
+              <div class="mx-adm-filter-grid">
+                <select class="mx-select" id="mxAdmAutoSubj">
+                  <option value="ALL" ${draft.subject === 'ALL' ? 'selected' : ''}>ทุกวิชา</option>
+                  ${SUBJECTS_ONLY.map(s => `<option value="${s}" ${draft.subject === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+                <select class="mx-select" id="mxAdmAutoLv">
+                  <option value="ALL" ${draft.level === 'ALL' ? 'selected' : ''}>ทุกระดับชั้น</option>
+                  <option value="ม.ต้น" ${draft.level === 'ม.ต้น' ? 'selected' : ''}>ม.ต้น</option>
+                  <option value="ม.ปลาย" ${draft.level === 'ม.ปลาย' ? 'selected' : ''}>ม.ปลาย</option>
+                </select>
+                <select class="mx-select" id="mxAdmAutoSrc">
+                  <option value="ALL" ${draft.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
+                  <option value="aksorn" ${draft.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
+                  <option value="mock" ${draft.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
+                </select>
+                <input type="number" class="mx-select" id="mxAdmAutoCount" min="1" max="200" value="${draft.count}" title="จำนวนข้อที่สุ่ม">
+              </div>
+
+              <div class="mx-adm-selected-bar">
+                <span>กำหนดชื่อเรื่องเฉพาะ (${autoSelectedTopics.size === 0 ? 'รวมทุกเรื่องที่ตรงกับวิชา/ระดับ' : `เลือกไว้ ${autoSelectedTopics.size} เรื่อง`})</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="mx-sim-mini-btn" id="mxAdmAutoAllTopics">เลือกทุกเรื่อง</button>
+                  <button type="button" class="mx-sim-mini-btn" id="mxAdmAutoClrTopics">ไม่เจาะจงเรื่อง (เอาทั้งหมด)</button>
+                </div>
+              </div>
+
+              <div class="mx-sim-topic-grid" style="max-height:220px;">
+                ${autoTopics.map(c => {
+                  const chk = autoSelectedTopics.has(c.name);
+                  return `
+                    <label class="mx-sim-topic-item ${chk ? 'checked' : ''}">
+                      <input type="checkbox" data-adm-auto-topic="${escapeHtml(c.name)}" ${chk ? 'checked' : ''}>
+                      <span class="mx-sim-topic-name">${escapeHtml(c.name)}</span>
+                      <span class="mx-sim-topic-meta">${c.count} ข้อ</span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            `}
+
+            <div style="display:flex;gap:10px;padding-top:6px;">
+              <button type="button" class="mx-sim-cta" id="mxAdmSaveDraftBtn">บันทึกชุดข้อสอบแนะนำ</button>
+              <button type="button" class="mx-sim-mini-btn" id="mxAdmCancelDraftBtn" style="min-height:48px;padding:0 18px;">ยกเลิก</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Metadata input sync
+      const syncMetaFields = () => {
+        draft.title = backdrop.querySelector('#mxAdmDraftTitle')?.value || '';
+        draft.badge = backdrop.querySelector('#mxAdmDraftBadge')?.value || '';
+        draft.mode = backdrop.querySelector('#mxAdmDraftMode')?.value || 'practice';
+        draft.timerMins = Math.max(5, parseInt(backdrop.querySelector('#mxAdmDraftTimer')?.value || '30', 10));
+        draft.desc = backdrop.querySelector('#mxAdmDraftDesc')?.value || '';
+        draft.order = backdrop.querySelector('#mxAdmDraftOrder')?.value || 'original';
+        if (draft.selectionMode === 'auto') {
+          const cEl = backdrop.querySelector('#mxAdmAutoCount');
+          if (cEl) draft.count = Math.max(1, parseInt(cEl.value || '20', 10));
+        }
+      };
+
+      backdrop.querySelector('.mx-modal-close')?.addEventListener('click', closeMaxUpModal);
+      backdrop.querySelector('#mxAdmCancelDraftBtn')?.addEventListener('click', () => {
+        if (openedDirect) closeMaxUpModal();
+        else { viewMode = 'list'; renderModal(); }
+      });
+      backdrop.querySelector('#mxAdmBackToListBtn')?.addEventListener('click', () => {
+        viewMode = 'list';
+        renderModal();
+      });
+
+      backdrop.querySelectorAll('[data-adm-selmode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          syncMetaFields();
+          draft.selectionMode = btn.dataset.admSelmode;
+          renderModal();
+        });
+      });
+
+      if (draft.selectionMode === 'custom') {
+        backdrop.querySelector('#mxAdmQSubj')?.addEventListener('change', e => {
+          syncMetaFields();
+          qFilter.subject = e.target.value;
+          qFilter.limit = 60;
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmQLv')?.addEventListener('change', e => {
+          syncMetaFields();
+          qFilter.level = e.target.value;
+          qFilter.limit = 60;
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmQSrc')?.addEventListener('change', e => {
+          syncMetaFields();
+          qFilter.source = e.target.value;
+          qFilter.limit = 60;
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmQTopic')?.addEventListener('change', e => {
+          syncMetaFields();
+          qFilter.topic = e.target.value;
+          qFilter.limit = 60;
+          renderModal();
+        });
+        const qSearchEl = backdrop.querySelector('#mxAdmQSearch');
+        if (qSearchEl) {
+          qSearchEl.addEventListener('input', e => {
+            syncMetaFields();
+            qFilter.search = e.target.value;
+            qFilter.limit = 60;
+            const pos = e.target.selectionStart;
+            renderModal();
+            const nextEl = backdrop.querySelector('#mxAdmQSearch');
+            if (nextEl) { nextEl.focus(); nextEl.setSelectionRange(pos, pos); }
+          });
+        }
+        backdrop.querySelector('#mxAdmOnlySelBtn')?.addEventListener('click', () => {
+          syncMetaFields();
+          qFilter.onlySelected = !qFilter.onlySelected;
+          qFilter.limit = 80;
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmCheckFilteredBtn')?.addEventListener('click', () => {
+          syncMetaFields();
+          filteredQs.forEach(it => { if (!selectedSet.has(it.id)) { selectedSet.add(it.id); draft.questionIds.push(it.id); } });
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmUncheckFilteredBtn')?.addEventListener('click', () => {
+          syncMetaFields();
+          const dropSet = new Set(filteredQs.map(it => it.id));
+          draft.questionIds = draft.questionIds.filter(id => !dropSet.has(String(id)));
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmClearAllQBtn')?.addEventListener('click', () => {
+          syncMetaFields();
+          draft.questionIds = [];
+          qFilter.onlySelected = false;
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmLoadMoreQBtn')?.addEventListener('click', () => {
+          syncMetaFields();
+          qFilter.limit += 80;
+          renderModal();
+        });
+        backdrop.querySelectorAll('[data-adm-qid]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const qid = chk.dataset.admQid;
+            const row = chk.closest('.mx-adm-q-row');
+            if (chk.checked) {
+              if (!draft.questionIds.includes(qid)) draft.questionIds.push(qid);
+              if (row) row.classList.add('checked');
+            } else {
+              draft.questionIds = draft.questionIds.filter(x => String(x) !== qid);
+              if (row) row.classList.remove('checked');
+            }
+            const cntEl = backdrop.querySelector('#mxAdmSelCount');
+            if (cntEl) cntEl.textContent = String(draft.questionIds.length);
+            const onlyBtn = backdrop.querySelector('#mxAdmOnlySelBtn');
+            if (onlyBtn) onlyBtn.textContent = `ดูเฉพาะที่เลือกไว้ (${draft.questionIds.length})`;
+          });
+        });
+        renderMathIn(backdrop.querySelector('#mxAdmQList'));
+      } else {
+        backdrop.querySelector('#mxAdmAutoSubj')?.addEventListener('change', e => {
+          syncMetaFields();
+          draft.subject = e.target.value;
+          draft.topics = [];
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmAutoLv')?.addEventListener('change', e => {
+          syncMetaFields();
+          draft.level = e.target.value;
+          draft.topics = [];
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmAutoSrc')?.addEventListener('change', e => {
+          syncMetaFields();
+          draft.source = e.target.value;
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmAutoAllTopics')?.addEventListener('click', () => {
+          syncMetaFields();
+          draft.topics = autoTopics.map(c => c.name);
+          renderModal();
+        });
+        backdrop.querySelector('#mxAdmAutoClrTopics')?.addEventListener('click', () => {
+          syncMetaFields();
+          draft.topics = [];
+          renderModal();
+        });
+        backdrop.querySelectorAll('[data-adm-auto-topic]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const tname = chk.dataset.admAutoTopic;
+            const set = new Set(draft.topics || []);
+            if (chk.checked) set.add(tname);
+            else set.delete(tname);
+            draft.topics = Array.from(set);
+            const item = chk.closest('.mx-sim-topic-item');
+            if (item) item.classList.toggle('checked', chk.checked);
+          });
+        });
+      }
+
+      backdrop.querySelector('#mxAdmSaveDraftBtn')?.addEventListener('click', () => {
+        syncMetaFields();
+        const cleanTitle = draft.title.trim();
+        if (!cleanTitle) {
+          if (typeof window.showToast === 'function') window.showToast('กรุณากรอกชื่อชุดข้อสอบแนะนำ');
+          backdrop.querySelector('#mxAdmDraftTitle')?.focus();
+          return;
+        }
+        if (draft.selectionMode === 'custom' && (!draft.questionIds || !draft.questionIds.length)) {
+          if (typeof window.showToast === 'function') window.showToast('กรุณาเลือกข้อสอบอย่างน้อย 1 ข้อ');
+          return;
+        }
+        draft.title = cleanTitle;
+        draft.badge = draft.badge.trim() || 'ชุดแนะนำ';
+        draft.desc = draft.desc.trim() || 'ชุดข้อสอบแนะนำที่ผู้สอนจัดเตรียมไว้ให้';
+        if (draft.selectionMode === 'custom') {
+          draft.count = draft.questionIds.length;
+        }
+
+        if (editingIndex >= 0) {
+          adminConfig.presets[editingIndex] = draft;
+        } else {
+          adminConfig.presets.unshift(draft);
+        }
+        saveAdminConfig(adminConfig);
+        renderMaxUpLobby();
+        if (typeof window.showToast === 'function') window.showToast('บันทึกชุดข้อสอบแนะนำเรียบร้อย');
+        if (openedDirect) {
+          closeMaxUpModal();
+        } else {
+          viewMode = 'list';
+          renderModal();
+        }
+      });
+    }
+
+    function renderListView() {
+      const presets = adminConfig.presets || [];
+      backdrop.innerHTML = `
+        <div class="mx-modal-box" role="dialog" aria-modal="true" style="max-width:780px;">
+          <div class="mx-modal-head">
+            <div>
+              <h3 style="margin:0;font-size:1.08rem;color:#001B48;">ตั้งค่าชุดข้อสอบแนะนำ (Admin Studio)</h3>
+              <div style="font-size:0.78rem;color:#64748B;margin-top:2px;">สร้าง แก้ไขรายข้อ จัดลำดับ หรือซ่อน/แสดงชุดข้อสอบแนะนำ</div>
+            </div>
+            <button type="button" class="mx-modal-close" aria-label="ปิด">✕</button>
+          </div>
+          <div class="mx-modal-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;cursor:pointer;font-size:0.84rem;font-weight:600;color:#001B48;flex:1 1 280px;">
+                <input type="checkbox" id="mxAdminDefaultFeaturedChk" ${adminConfig.defaultTabFeatured ? 'checked' : ''} style="width:16px;height:16px;accent-color:#0B48A1;">
+                <span>เปิดหน้าเว็บมาให้แสดงแท็บ "ชุดข้อสอบแนะนำ" ก่อนเลย</span>
+              </label>
+              <button type="button" class="mx-sim-mini-btn" id="mxAdmResetDefaultBtn" title="เพิ่มชุดแนะนำเริ่มต้น 3 ชุดกลับมา">คืนค่าชุดเริ่มต้น</button>
+              <button type="button" class="mx-sim-cta" id="mxAdmListNewBtn" style="width:auto;padding:10px 18px;min-height:42px;background:#FF7A00;">+ สร้างชุดแนะนำใหม่</button>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${presets.length ? presets.map((p, idx) => `
+                <div class="mx-admin-preset-row ${p.visible === false ? 'is-hidden-preset' : ''}">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:0.88rem;font-weight:700;color:#0F172A;">${escapeHtml(p.title)}</div>
+                    <div style="font-size:0.75rem;color:#64748B;">${escapeHtml(p.badge || 'ชุดแนะนำ')} · ${escapeHtml(getPresetSummaryText(p))} · ${p.mode === 'exam' ? 'จับเวลา' : 'ฝึกฝน'}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;">
+                    <button type="button" class="mx-sim-mini-btn" data-adm-edit="${escapeHtml(p.id)}" style="color:#0B48A1;border-color:#BFDBFE;">แก้ไข</button>
+                    <button type="button" class="mx-sim-mini-btn" data-adm-up="${idx}" ${idx === 0 ? 'disabled' : ''}>ขึ้น</button>
+                    <button type="button" class="mx-sim-mini-btn" data-adm-dn="${idx}" ${idx === presets.length - 1 ? 'disabled' : ''}>ลง</button>
+                    <button type="button" class="mx-sim-mini-btn" data-adm-toggle="${idx}">${p.visible === false ? 'แสดง' : 'ซ่อน'}</button>
+                    <button type="button" class="mx-sim-mini-btn" data-adm-del="${idx}" style="color:#DC2626;border-color:#FECACA;">ลบ</button>
+                  </div>
+                </div>
+              `).join('') : '<div class="mx-empty-state"><p>ยังไม่มีชุดข้อสอบแนะนำ</p></div>'}
+            </div>
+          </div>
+        </div>
+      `;
+
+      backdrop.querySelector('.mx-modal-close')?.addEventListener('click', closeMaxUpModal);
+      backdrop.querySelector('#mxAdminDefaultFeaturedChk')?.addEventListener('change', e => {
+        adminConfig.defaultTabFeatured = e.target.checked;
+        saveAdminConfig(adminConfig);
+        renderMaxUpLobby();
+      });
+      backdrop.querySelector('#mxAdmResetDefaultBtn')?.addEventListener('click', () => {
+        const existingIds = new Set((adminConfig.presets || []).map(p => p.id));
+        DEFAULT_ADMIN_CONFIG.presets.forEach(def => {
+          if (!existingIds.has(def.id)) adminConfig.presets.push(JSON.parse(JSON.stringify(def)));
+        });
+        saveAdminConfig(adminConfig);
+        renderModal();
+        renderMaxUpLobby();
+      });
+      backdrop.querySelector('#mxAdmListNewBtn')?.addEventListener('click', () => {
+        openDraftEditor('__NEW__');
+        renderModal();
+      });
+      backdrop.querySelectorAll('[data-adm-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openDraftEditor(btn.dataset.admEdit);
+          renderModal();
+        });
+      });
+      backdrop.querySelectorAll('[data-adm-up]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.admUp, 10);
+          if (i > 0) {
+            [adminConfig.presets[i - 1], adminConfig.presets[i]] = [adminConfig.presets[i], adminConfig.presets[i - 1]];
+            saveAdminConfig(adminConfig);
+            renderModal();
+            renderMaxUpLobby();
+          }
+        });
+      });
+      backdrop.querySelectorAll('[data-adm-dn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.admDn, 10);
+          if (i < adminConfig.presets.length - 1) {
+            [adminConfig.presets[i + 1], adminConfig.presets[i]] = [adminConfig.presets[i], adminConfig.presets[i + 1]];
+            saveAdminConfig(adminConfig);
+            renderModal();
+            renderMaxUpLobby();
+          }
+        });
+      });
+      backdrop.querySelectorAll('[data-adm-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.admToggle, 10);
+          adminConfig.presets[i].visible = adminConfig.presets[i].visible === false;
+          saveAdminConfig(adminConfig);
+          renderModal();
+          renderMaxUpLobby();
+        });
+      });
+      backdrop.querySelectorAll('[data-adm-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.admDel, 10);
+          adminConfig.presets.splice(i, 1);
+          saveAdminConfig(adminConfig);
+          renderModal();
+          renderMaxUpLobby();
+        });
+      });
+    }
+
+    function renderModal() {
+      if (viewMode === 'edit') renderEditView();
+      else renderListView();
+    }
+
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) closeMaxUpModal(); });
+    document.body.appendChild(backdrop);
+    renderModal();
+  }
+
+  // ========================================================================
+  // 2-Step MaxUp Simulated Exam Builder (#simExamView)
+  // ========================================================================
+  const simState = {
+    step: 1,
+    subject: 'ALL',
+    level: 'ALL',
+    source: 'ALL',
+    search: '',
+    selectedTopics: new Set(),
+    initializedTopics: false,
+    count: 20,
+    useAll: false,
+    mode: 'exam',
+    order: 'shuffle',
+    timerMins: 30
+  };
+
+  function getSimFilteredTopics() {
+    const cats = getCategories();
+    const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
+    const out = [];
+    cats.forEach(c => {
+      const qs = (qMap[c.name] || []).filter(q => {
+        const okSubj = simState.subject === 'ALL' || (q.track || c.track) === simState.subject;
+        const okLv = simState.level === 'ALL' || getQuestionLevelGroup(q, c) === simState.level;
+        const okSrc = simState.source === 'ALL' || getQuestionSourceBucket(q) === simState.source;
+        return okSubj && okLv && okSrc;
+      });
+      if (qs.length > 0) {
+        out.push({
+          name: c.name,
+          track: c.track,
+          levelGroup: c.levelGroup || getQuestionLevelGroup(qs[0], c),
+          questions: qs
+        });
+      }
+    });
+    return out;
+  }
+
+  function getSimSelectedPool() {
+    const topics = getSimFilteredTopics();
+    const pool = [];
+    topics.forEach(t => {
+      if (simState.selectedTopics.has(t.name)) pool.push(...t.questions);
+    });
+    return pool;
+  }
+
+  function renderMaxUpSimBuilder() {
+    const body = document.querySelector('#simExamView .sim-panel-body');
+    if (!body) return;
+
+    let root = document.getElementById('maxupSimBuilder');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'maxupSimBuilder';
+      body.appendChild(root);
+    }
+
+    const headerTitle = document.querySelector('#simExamView .sim-panel-header span');
+    if (headerTitle) headerTitle.textContent = 'จำลองสอบ';
+
+    const stepTitle = document.getElementById('ccStepTitle');
+    if (stepTitle) {
+      stepTitle.innerHTML = simState.step === 1
+        ? '<small>ขั้นที่ 1 จาก 2</small><div>เลือกวิชา ระดับชั้น และเรื่องที่ต้องการสอบ</div>'
+        : '<small>ขั้นที่ 2 จาก 2</small><div>ตั้งค่าจำนวนข้อและเวลา</div>';
+    }
+
+    const filteredTopics = getSimFilteredTopics();
+    if (!simState.initializedTopics) {
+      simState.selectedTopics = new Set(filteredTopics.map(t => t.name));
+      simState.initializedTopics = true;
+    }
+
+    const qSearch = simState.search.trim().toLowerCase();
+    const visibleTopics = qSearch
+      ? filteredTopics.filter(t => t.name.toLowerCase().includes(qSearch))
+      : filteredTopics;
+
+    const pool = getSimSelectedPool();
+    const selectedTopicCount = filteredTopics.filter(t => simState.selectedTopics.has(t.name)).length;
+
+    if (simState.step === 1) {
+      root.innerHTML = `
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">1</span>เลือกวิชา</div>
+          </div>
+          <div class="mx-sim-pills">
+            ${['ALL', ...SUBJECTS_ONLY].map(s => {
+              const sk = s === 'ALL' ? '' : getSubjectKey(s);
+              return `
+                <button type="button" class="mx-sim-pill ${simState.subject === s ? 'active' : ''}" data-mx-sim-subj="${escapeHtml(s)}" ${sk ? `data-subj-key="${sk}"` : ''}>
+                  <span class="mx-subj-dot" ${sk ? `data-subj="${sk}"` : ''}></span>
+                  <span>${s === 'ALL' ? 'ทุกวิชา' : escapeHtml(s)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">2</span>เลือกระดับชั้น &amp; ชุดข้อสอบ</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <div class="mx-segmented">
+              ${LEVEL_ORDER.map(lv => `
+                <button type="button" class="mx-seg-btn ${simState.level === lv ? 'active' : ''}" data-mx-sim-lv="${escapeHtml(lv)}">
+                  ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
+                </button>
+              `).join('')}
+            </div>
+            <select class="mx-select" id="mxSimSourceSelect" aria-label="เลือกชุดข้อสอบ">
+              <option value="ALL" ${simState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
+              <option value="aksorn" ${simState.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
+              <option value="mock" ${simState.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">3</span>เลือกเรื่องที่ต้องการสอบ</div>
+            <span style="font-size:0.78rem;color:#475569;font-weight:600;">พบ ${filteredTopics.length} เรื่อง</span>
+          </div>
+          <div class="mx-sim-topic-toolbar">
+            <input type="text" class="mx-sim-search" id="mxSimTopicSearch" placeholder="ค้นหาชื่อเรื่อง..." value="${escapeHtml(simState.search)}">
+            <button type="button" class="mx-sim-mini-btn" id="mxSimSelectAllBtn">เลือกทั้งหมด</button>
+            <button type="button" class="mx-sim-mini-btn" id="mxSimClearAllBtn">ล้าง</button>
+          </div>
+          <div class="mx-sim-topic-grid">
+            ${visibleTopics.length ? visibleTopics.map(t => {
+              const checked = simState.selectedTopics.has(t.name);
+              return `
+                <label class="mx-sim-topic-item ${checked ? 'checked' : ''}">
+                  <input type="checkbox" data-mx-sim-topic="${escapeHtml(t.name)}" ${checked ? 'checked' : ''}>
+                  <span class="mx-sim-topic-name">${escapeHtml(t.name)}</span>
+                  <span class="mx-sim-topic-meta">${t.questions.length} ข้อ</span>
+                </label>
+              `;
+            }).join('') : '<div style="grid-column:1/-1;text-align:center;padding:18px;color:#64748B;font-size:0.84rem;">ไม่พบเรื่องที่ตรงกับเงื่อนไขที่เลือก</div>'}
+          </div>
+          <div class="mx-sim-summary-bar">
+            <span>เลือกแล้ว <strong>${selectedTopicCount}</strong> จาก ${filteredTopics.length} เรื่อง</span>
+            <span>พร้อมสุ่ม <strong>${pool.length.toLocaleString()}</strong> ข้อ</span>
+          </div>
+        </div>
+
+        <button type="button" class="mx-sim-cta" id="mxSimGoStep2Btn" ${pool.length === 0 ? 'disabled' : ''}>
+          ตั้งค่าจำนวนข้อและเวลา (${pool.length.toLocaleString()} ข้อ) →
+        </button>
+      `;
+
+      root.querySelectorAll('[data-mx-sim-subj]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          simState.subject = btn.dataset.mxSimSubj;
+          simState.initializedTopics = false;
+          renderMaxUpSimBuilder();
+        });
+      });
+      root.querySelectorAll('[data-mx-sim-lv]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          simState.level = btn.dataset.mxSimLv;
+          simState.initializedTopics = false;
+          renderMaxUpSimBuilder();
+        });
+      });
+      document.getElementById('mxSimSourceSelect')?.addEventListener('change', e => {
+        simState.source = e.target.value;
+        simState.initializedTopics = false;
+        renderMaxUpSimBuilder();
+      });
+      const searchInp = document.getElementById('mxSimTopicSearch');
+      if (searchInp) {
+        searchInp.addEventListener('input', e => {
+          simState.search = e.target.value;
+          const pos = e.target.selectionStart;
+          renderMaxUpSimBuilder();
+          const nextInp = document.getElementById('mxSimTopicSearch');
+          if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(pos, pos); }
+        });
+      }
+      document.getElementById('mxSimSelectAllBtn')?.addEventListener('click', () => {
+        filteredTopics.forEach(t => simState.selectedTopics.add(t.name));
+        renderMaxUpSimBuilder();
+      });
+      document.getElementById('mxSimClearAllBtn')?.addEventListener('click', () => {
+        filteredTopics.forEach(t => simState.selectedTopics.delete(t.name));
+        renderMaxUpSimBuilder();
+      });
+      root.querySelectorAll('[data-mx-sim-topic]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const name = chk.dataset.mxSimTopic;
+          if (chk.checked) simState.selectedTopics.add(name);
+          else simState.selectedTopics.delete(name);
+          renderMaxUpSimBuilder();
+        });
+      });
+      document.getElementById('mxSimGoStep2Btn')?.addEventListener('click', () => {
+        simState.step = 2;
+        if (!simState.useAll && simState.count > pool.length) {
+          simState.count = Math.min(20, pool.length);
+        }
+        renderMaxUpSimBuilder();
+        window.scrollTo(0, 0);
+      });
+    } else {
+      const effectiveCount = simState.useAll ? pool.length : Math.min(Math.max(1, simState.count), pool.length);
+      const presets = [
+        { count: 10, mins: 15, label: '10 ข้อ', sub: '15 นาที' },
+        { count: 20, mins: 30, label: '20 ข้อ', sub: '30 นาที' },
+        { count: 30, mins: 45, label: '30 ข้อ', sub: '45 นาที' },
+        { count: 50, mins: 75, label: '50 ข้อ', sub: '75 นาที' },
+        { count: 0, mins: Math.max(10, Math.round(pool.length * 1.5)), label: 'ทุกข้อ', sub: `${pool.length} ข้อ` }
+      ];
+
+      root.innerHTML = `
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label">สรุปชุดข้อสอบที่เลือก</div>
+            <button type="button" class="mx-sim-mini-btn" id="mxSimBackStep1Btn">← แก้ไขเรื่องที่เลือก</button>
+          </div>
+          <div style="font-size:0.84rem;color:#475569;line-height:1.6;">
+            วิชา: <strong style="color:#0B48A1;">${simState.subject === 'ALL' ? 'ทุกวิชา' : escapeHtml(simState.subject)}</strong> ·
+            ระดับชั้น: <strong style="color:#FF7A00;">${simState.level === 'ALL' ? 'ทั้งหมด' : escapeHtml(simState.level)}</strong> ·
+            เลือกแล้ว <strong>${selectedTopicCount} เรื่อง</strong> (คลังพร้อมสุ่ม <strong>${pool.length} ข้อ</strong>)
+          </div>
+        </div>
+
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">1</span>จำนวนข้อสอบ</div>
+          </div>
+          <div class="mx-sim-preset-grid">
+            ${presets.map(p => {
+              const isAll = p.count === 0;
+              const active = isAll ? simState.useAll : (!simState.useAll && simState.count === p.count);
+              return `
+                <button type="button" class="mx-sim-preset-btn ${active ? 'active' : ''}" data-mx-preset-count="${p.count}" data-mx-preset-mins="${p.mins}">
+                  ${p.label}<small>${p.sub}</small>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:0.82rem;color:#475569;">
+            <span>กำหนดจำนวนข้อเอง:</span>
+            <input type="number" id="mxSimCustomCount" min="1" max="${pool.length}" value="${effectiveCount}" style="width:76px;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;font-weight:700;text-align:center;">
+            <span>ข้อ (สูงสุด ${pool.length} ข้อ)</span>
+          </div>
+        </div>
+
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">2</span>รูปแบบการทำ &amp; การเรียงข้อ</div>
+          </div>
+          <div class="mx-sim-pills" style="margin-bottom:10px;">
+            <button type="button" class="mx-sim-pill ${simState.mode === 'exam' ? 'active' : ''}" data-mx-sim-mode="exam">โหมดสอบจริง (จับเวลา)</button>
+            <button type="button" class="mx-sim-pill ${simState.mode === 'practice' ? 'active' : ''}" data-mx-sim-mode="practice">ฝึกฝนทีละข้อ (เฉลยทันที)</button>
+          </div>
+          <div class="mx-sim-pills">
+            <button type="button" class="mx-sim-pill orange ${simState.order === 'shuffle' ? 'active' : ''}" data-mx-sim-order="shuffle">สุ่มลำดับข้อ</button>
+            <button type="button" class="mx-sim-pill orange ${simState.order === 'original' ? 'active' : ''}" data-mx-sim-order="original">เรียงตามเรื่อง</button>
+          </div>
+        </div>
+
+        <button type="button" class="mx-sim-cta" id="mxSimLaunchBtn">
+          เริ่มจำลองสอบทันที (${effectiveCount} ข้อ)
+        </button>
+      `;
+
+      document.getElementById('mxSimBackStep1Btn')?.addEventListener('click', () => {
+        simState.step = 1;
+        renderMaxUpSimBuilder();
+      });
+      root.querySelectorAll('[data-mx-preset-count]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = parseInt(btn.dataset.mxPresetCount, 10);
+          simState.timerMins = parseInt(btn.dataset.mxPresetMins, 10) || 30;
+          if (c === 0) simState.useAll = true;
+          else { simState.useAll = false; simState.count = c; }
+          renderMaxUpSimBuilder();
+        });
+      });
+      document.getElementById('mxSimCustomCount')?.addEventListener('input', e => {
+        const val = Math.max(1, Math.min(pool.length, parseInt(e.target.value, 10) || 1));
+        simState.useAll = false;
+        simState.count = val;
+        const launchBtn = document.getElementById('mxSimLaunchBtn');
+        if (launchBtn) launchBtn.textContent = `เริ่มจำลองสอบทันที (${val} ข้อ)`;
+      });
+      root.querySelectorAll('[data-mx-sim-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          simState.mode = btn.dataset.mxSimMode;
+          renderMaxUpSimBuilder();
+        });
+      });
+      root.querySelectorAll('[data-mx-sim-order]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          simState.order = btn.dataset.mxSimOrder;
+          renderMaxUpSimBuilder();
+        });
+      });
+      document.getElementById('mxSimLaunchBtn')?.addEventListener('click', () => {
+        const chosen = pool.slice();
+        if (simState.order === 'shuffle') {
+          for (let i = chosen.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+          }
+        }
+        const finalQs = chosen.slice(0, effectiveCount);
+        const subjLabel = simState.subject === 'ALL' ? 'ทุกวิชา' : simState.subject;
+        const lvLabel = simState.level === 'ALL' ? '' : ` ${simState.level}`;
+        if (typeof window.closeSimExamPanel === 'function') window.closeSimExamPanel();
+        if (typeof window.setAppQuizMode === 'function') window.setAppQuizMode(simState.mode);
+        const subRow = document.getElementById('quizSubtopicRow');
+        if (subRow) subRow.style.display = simState.mode === 'practice' ? 'flex' : 'none';
+        if (typeof window.startQuizWithQuestions === 'function') {
+          window.startQuizWithQuestions(finalQs, `จำลองสอบ — ${subjLabel}${lvLabel} (${finalQs.length} ข้อ)`, { skipRestore: true });
+        }
+        if (simState.mode === 'exam' && typeof window.startConfiguredQuizTimer === 'function') {
+          window.startConfiguredQuizTimer(String(simState.timerMins), 'exam', finalQs.length);
+        }
+      });
+    }
+  }
+
+  // ========================================================================
+  // Sync Hooks: Browse, Print, Weakness & Global KaTeX Observer
+  // ========================================================================
+  function hookNativeViews() {
+    if (window._maxupViewsHooked) return;
+    window._maxupViewsHooked = true;
+
+    const origOpenSim = window.openSimExamPanel;
+    if (typeof origOpenSim === 'function') {
+      window.openSimExamPanel = function () {
+        origOpenSim.apply(this, arguments);
+        simState.step = 1;
+        simState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
+        simState.level = selectedLevel;
+        simState.source = 'ALL';
+        simState.search = '';
+        simState.initializedTopics = false;
+        renderMaxUpSimBuilder();
+      };
+    }
+
+    const backBtn = document.querySelector('#simExamView .back-home-btn');
+    if (backBtn) {
+      backBtn.onclick = function () {
+        if (simState.step === 2) {
+          simState.step = 1;
+          renderMaxUpSimBuilder();
+        } else if (typeof window.closeSimExamPanel === 'function') {
+          window.closeSimExamPanel();
+        }
+      };
+    }
+
+    // Sync คลังข้อสอบ (Browse) with currently selected Lobby subject & level
+    const origSwitchMode = window.switchAppMode;
+    if (typeof origSwitchMode === 'function') {
+      window.switchAppMode = function (mode) {
+        origSwitchMode.apply(this, arguments);
+        if (mode === 'browse') {
+          const trackSel = document.getElementById('browseTrackFilter');
+          const levelSel = document.getElementById('browseLevelFilter');
+          const activeSubj = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'all';
+          const activeLv = selectedLevel === 'ม.ต้น' || selectedLevel === 'ม.ปลาย' ? selectedLevel : 'all';
+          let changed = false;
+          if (trackSel && trackSel.value !== activeSubj) {
+            trackSel.value = activeSubj;
+            changed = true;
+          }
+          if (levelSel && levelSel.value !== activeLv) {
+            levelSel.value = activeLv;
+            changed = true;
+          }
+          if (changed && typeof window.onBrowseTrackChange === 'function') {
+            window.onBrowseTrackChange();
+          }
+          setTimeout(() => renderMathIn(document.getElementById('browseContainer')), 80);
+        }
+      };
+    }
+
+    // Redesigned Print Builder (#printExamModal -> #maxupPrintBuilder) matching จำลองสอบ
+    const printState = {
+      subject: 'ALL',
+      level: 'ALL',
+      source: 'ALL',
+      search: '',
+      selectedTopics: new Set(),
+      initializedTopics: false,
+      count: 20,
+      useAll: false,
+      layoutMode: 'exam_paper',
+      fontSize: '11'
+    };
+
+    function getPrintBuilderTopics() {
+      const cats = getCategories();
+      const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
+      const out = [];
+      cats.forEach(c => {
+        const qs = (qMap[c.name] || []).filter(q => {
+          const okSubj = printState.subject === 'ALL' || (q.track || c.track) === printState.subject;
+          const okLv = printState.level === 'ALL' || getQuestionLevelGroup(q, c) === printState.level;
+          const okSrc = printState.source === 'ALL' || getQuestionSourceBucket(q) === printState.source;
+          return okSubj && okLv && okSrc;
+        });
+        if (qs.length > 0) out.push({ name: c.name, track: c.track, questions: qs });
+      });
+      return out;
+    }
+
+    function renderMaxUpPrintBuilder() {
+      const modalBox = document.querySelector('#printExamModal .modal-box');
+      if (!modalBox) return;
+      let root = document.getElementById('maxupPrintBuilder');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'maxupPrintBuilder';
+        modalBox.appendChild(root);
+      }
+
+      const filteredTopics = getPrintBuilderTopics();
+      if (!printState.initializedTopics) {
+        printState.selectedTopics = new Set(filteredTopics.map(t => t.name));
+        printState.initializedTopics = true;
+      }
+
+      const qSearch = printState.search.trim().toLowerCase();
+      const visibleTopics = qSearch
+        ? filteredTopics.filter(t => t.name.toLowerCase().includes(qSearch))
+        : filteredTopics;
+
+      const pool = [];
+      filteredTopics.forEach(t => {
+        if (printState.selectedTopics.has(t.name)) pool.push(...t.questions);
+      });
+      const selCount = filteredTopics.filter(t => printState.selectedTopics.has(t.name)).length;
+      const effectiveCount = printState.useAll ? pool.length : Math.min(Math.max(1, printState.count), Math.max(1, pool.length));
+
+      root.innerHTML = `
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">1</span>เลือกวิชา</div>
+          </div>
+          <div class="mx-sim-pills">
+            ${['ALL', ...SUBJECTS_ONLY].map(s => {
+              const sk = s === 'ALL' ? '' : getSubjectKey(s);
+              return `
+                <button type="button" class="mx-sim-pill ${printState.subject === s ? 'active' : ''}" data-mx-pr-subj="${escapeHtml(s)}" ${sk ? `data-subj-key="${sk}"` : ''}>
+                  <span class="mx-subj-dot" ${sk ? `data-subj="${sk}"` : ''}></span>
+                  <span>${s === 'ALL' ? 'ทุกวิชา' : escapeHtml(s)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">2</span>ระดับชั้น &amp; ชุดข้อสอบ</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <div class="mx-segmented">
+              ${LEVEL_ORDER.map(lv => `
+                <button type="button" class="mx-seg-btn ${printState.level === lv ? 'active' : ''}" data-mx-pr-lv="${escapeHtml(lv)}">
+                  ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
+                </button>
+              `).join('')}
+            </div>
+            <select class="mx-select" id="mxPrintSourceSelect" aria-label="เลือกชุดข้อสอบสำหรับพิมพ์">
+              <option value="ALL" ${printState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
+              <option value="aksorn" ${printState.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
+              <option value="mock" ${printState.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">3</span>เลือกชื่อเรื่องที่ต้องการพิมพ์</div>
+            <span style="font-size:0.78rem;color:#475569;font-weight:600;">เลือกแล้ว ${selCount}/${filteredTopics.length} เรื่อง (${pool.length} ข้อ)</span>
+          </div>
+          <div class="mx-sim-topic-toolbar">
+            <input type="text" class="mx-sim-search" id="mxPrintTopicSearch" placeholder="ค้นหาชื่อเรื่อง..." value="${escapeHtml(printState.search)}">
+            <button type="button" class="mx-sim-mini-btn" id="mxPrintSelAllBtn">เลือกทั้งหมด</button>
+            <button type="button" class="mx-sim-mini-btn" id="mxPrintClrAllBtn">ล้าง</button>
+          </div>
+          <div class="mx-sim-topic-grid" style="max-height:200px;">
+            ${visibleTopics.length ? visibleTopics.map(t => {
+              const checked = printState.selectedTopics.has(t.name);
+              return `
+                <label class="mx-sim-topic-item ${checked ? 'checked' : ''}">
+                  <input type="checkbox" data-mx-pr-topic="${escapeHtml(t.name)}" ${checked ? 'checked' : ''}>
+                  <span class="mx-sim-topic-name">${escapeHtml(t.name)}</span>
+                  <span class="mx-sim-topic-meta">${t.questions.length} ข้อ</span>
+                </label>
+              `;
+            }).join('') : '<div style="grid-column:1/-1;text-align:center;padding:14px;color:#64748B;font-size:0.84rem;">ไม่พบเรื่องที่ตรงกับเงื่อนไข</div>'}
+          </div>
+        </div>
+
+        <div class="mx-sim-card">
+          <div class="mx-sim-step-head">
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">4</span>จำนวนข้อ &amp; รูปแบบเอกสาร (A4)</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+            ${[10, 20, 40, 0].map(c => {
+              const active = c === 0 ? printState.useAll : (!printState.useAll && printState.count === c);
+              return `<button type="button" class="mx-src-pill ${active ? 'active' : ''}" data-mx-pr-cnt="${c}">${c === 0 ? `ทั้งหมด (${pool.length})` : `${c} ข้อ`}</button>`;
+            }).join('')}
+            <input type="number" id="mxPrintCustomCount" min="1" max="${Math.max(1, pool.length)}" value="${pool.length ? effectiveCount : 0}" style="width:72px;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;font-weight:700;text-align:center;">
+            <span style="font-size:0.8rem;color:#64748B;">ข้อ</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+            <select class="mx-select" id="mxPrintLayoutSelect">
+              <option value="exam_paper" ${printState.layoutMode === 'exam_paper' ? 'selected' : ''}>ชุดข้อสอบปรนัย + กระดาษคำตอบ</option>
+              <option value="solution_book" ${printState.layoutMode === 'solution_book' ? 'selected' : ''}>คู่มือเฉลยละเอียด (Solution Key)</option>
+            </select>
+            <select class="mx-select" id="mxPrintFontSelect">
+              <option value="11" ${printState.fontSize === '11' ? 'selected' : ''}>ขนาดตัวอักษร 11pt (ประหยัดหน้า)</option>
+              <option value="13" ${printState.fontSize === '13' ? 'selected' : ''}>ขนาดตัวอักษร 13pt (มาตรฐาน)</option>
+              <option value="15" ${printState.fontSize === '15' ? 'selected' : ''}>ขนาดตัวอักษร 15pt (ตัวโต)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;">
+          <button type="button" class="mx-sim-cta" id="mxPrintExecuteBtn" ${pool.length === 0 ? 'disabled' : ''}>
+            เปิดหน้าพิมพ์ / บันทึก PDF (${pool.length ? effectiveCount : 0} ข้อ)
+          </button>
+          <button type="button" class="mx-sim-mini-btn" id="mxPrintCancelBtn" style="min-height:48px;padding:0 18px;">ยกเลิก</button>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-mx-pr-subj]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          printState.subject = btn.dataset.mxPrSubj;
+          printState.initializedTopics = false;
+          renderMaxUpPrintBuilder();
+        });
+      });
+      root.querySelectorAll('[data-mx-pr-lv]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          printState.level = btn.dataset.mxPrLv;
+          printState.initializedTopics = false;
+          renderMaxUpPrintBuilder();
+        });
+      });
+      document.getElementById('mxPrintSourceSelect')?.addEventListener('change', e => {
+        printState.source = e.target.value;
+        printState.initializedTopics = false;
+        renderMaxUpPrintBuilder();
+      });
+      const prSearch = document.getElementById('mxPrintTopicSearch');
+      if (prSearch) {
+        prSearch.addEventListener('input', e => {
+          printState.search = e.target.value;
+          const pos = e.target.selectionStart;
+          renderMaxUpPrintBuilder();
+          const next = document.getElementById('mxPrintTopicSearch');
+          if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+        });
+      }
+      document.getElementById('mxPrintSelAllBtn')?.addEventListener('click', () => {
+        filteredTopics.forEach(t => printState.selectedTopics.add(t.name));
+        renderMaxUpPrintBuilder();
+      });
+      document.getElementById('mxPrintClrAllBtn')?.addEventListener('click', () => {
+        filteredTopics.forEach(t => printState.selectedTopics.delete(t.name));
+        renderMaxUpPrintBuilder();
+      });
+      root.querySelectorAll('[data-mx-pr-topic]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const name = chk.dataset.mxPrTopic;
+          if (chk.checked) printState.selectedTopics.add(name);
+          else printState.selectedTopics.delete(name);
+          renderMaxUpPrintBuilder();
+        });
+      });
+      root.querySelectorAll('[data-mx-pr-cnt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = parseInt(btn.dataset.mxPrCnt, 10);
+          if (c === 0) printState.useAll = true;
+          else { printState.useAll = false; printState.count = c; }
+          renderMaxUpPrintBuilder();
+        });
+      });
+      document.getElementById('mxPrintCustomCount')?.addEventListener('input', e => {
+        const val = Math.max(1, Math.min(pool.length || 1, parseInt(e.target.value, 10) || 1));
+        printState.useAll = false;
+        printState.count = val;
+        const execBtn = document.getElementById('mxPrintExecuteBtn');
+        if (execBtn) execBtn.textContent = `เปิดหน้าพิมพ์ / บันทึก PDF (${val} ข้อ)`;
+      });
+      document.getElementById('mxPrintLayoutSelect')?.addEventListener('change', e => {
+        printState.layoutMode = e.target.value;
+      });
+      document.getElementById('mxPrintFontSelect')?.addEventListener('change', e => {
+        printState.fontSize = e.target.value;
+      });
+      document.getElementById('mxPrintCancelBtn')?.addEventListener('click', () => {
+        if (typeof window.closePrintExamModal === 'function') window.closePrintExamModal();
+      });
+      document.getElementById('mxPrintExecuteBtn')?.addEventListener('click', () => {
+        if (!pool.length) return;
+        const finalCount = printState.useAll ? pool.length : Math.min(Math.max(1, printState.count), pool.length);
+        const subjTxt = printState.subject === 'ALL' ? 'ทุกวิชา' : printState.subject;
+        const lvTxt = printState.level === 'ALL' ? '' : ` (${printState.level})`;
+        window._maxupPrintOverride = {
+          questions: pool.slice(0, finalCount),
+          layoutMode: printState.layoutMode,
+          fontSize: printState.fontSize,
+          title: selCount === 1
+            ? Array.from(printState.selectedTopics).find(t => filteredTopics.some(ft => ft.name === t)) || `${subjTxt}${lvTxt}`
+            : `ชุดข้อสอบ ${subjTxt}${lvTxt}`,
+          subTitle: ` · ${finalCount} ข้อ`
+        };
+        if (typeof window.closePrintExamModal === 'function') window.closePrintExamModal();
+        if (typeof window.executePrintExam === 'function') window.executePrintExam();
+      });
+    }
+
+    const origOpenPrint = window.openPrintExamModal;
+    if (typeof origOpenPrint === 'function') {
+      window.openPrintExamModal = function () {
+        origOpenPrint.apply(this, arguments);
+        printState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
+        printState.level = selectedLevel;
+        printState.source = 'ALL';
+        printState.search = '';
+        printState.initializedTopics = false;
+        renderMaxUpPrintBuilder();
+      };
+    }
+
+    // Sync จุดอ่อนของฉัน (Weakness Profile) with currently selected Lobby subject
+    const origOpenWp = window.openWeaknessProfileModal;
+    if (typeof origOpenWp === 'function') {
+      window.openWeaknessProfileModal = function () {
+        origOpenWp.apply(this, arguments);
+        const activeSubj = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'all';
+        if (typeof window.setWeaknessTrackFilter === 'function') {
+          window.setWeaknessTrackFilter(activeSubj);
+        }
+        setTimeout(() => renderMathIn(document.getElementById('wpModalBody')), 60);
+      };
+    }
+  }
+
+  function installGlobalMathObservers() {
+    if (typeof MutationObserver === 'undefined') return;
+    const targets = ['resultBreakdownList', 'wpModalBody', 'browseContainer', 'examReviewList', 'sysAnnCardMount'];
+    targets.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.mxMathObs) return;
+      el.dataset.mxMathObs = '1';
+      let rendering = false;
+      const obs = new MutationObserver(() => {
+        if (rendering) return;
+        rendering = true;
+        try { renderMathIn(el); } finally { rendering = false; }
+      });
+      obs.observe(el, { childList: true, subtree: true });
+    });
+  }
+
+  function init() {
+    clearStaleSwCaches();
+    ensureAllDecksLoaded();
+    applyBranding();
+    renderMaxUpLobby();
+    hookNativeViews();
+    installGlobalMathObservers();
+
+    setTimeout(() => {
+      const deckGrid = document.getElementById('lobbyDeckGrid');
+      if (deckGrid && !deckGrid.querySelector('.deck-card')) {
+        ensureAllDecksLoaded();
+      }
+      applyBranding();
+      renderMaxUpLobby();
+      hookNativeViews();
+      installGlobalMathObservers();
+    }, 650);
+
+    const deckGrid = document.getElementById('lobbyDeckGrid');
+    if (deckGrid && typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => {
+        applyBranding();
+        renderMaxUpLobby();
+      });
+      obs.observe(deckGrid, { childList: true });
+    }
+
+    const greetingName = document.getElementById('lobbyGreetingName');
+    if (greetingName && typeof MutationObserver !== 'undefined') {
+      const nameObs = new MutationObserver(() => {
+        const heroTitle = document.querySelector('.mx-hero-title');
+        if (heroTitle) heroTitle.textContent = `สวัสดี, ${greetingName.textContent.trim() || 'ผู้ใช้งาน'}`;
+      });
+      nameObs.observe(greetingName, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+    window.addEventListener('quiz-offline-ready', () => {
+      ensureAllDecksLoaded();
+      applyBranding();
+      renderMaxUpLobby();
+      hookNativeViews();
+      installGlobalMathObservers();
+    });
+
+    if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(init, 250));
+  } else {
+    setTimeout(init, 250);
+  }
+})();

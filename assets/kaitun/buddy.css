@@ -1,0 +1,90 @@
+#buddySettings {border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.875rem}
+#buddySettings[hidden],#buddyReaction[hidden] {display:none}
+#buddySettings summary,#buddySettings label,#buddySettings .buddy-preview {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:6px 12px;cursor:pointer}
+#buddySettings summary {font-weight:700;list-style:none}
+#buddySettings summary::-webkit-details-marker {display:none}
+#buddySettings summary::after {content:'';height:7px;width:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 4px}
+#buddySettings[open] summary::after {transform:rotate(225deg);margin-top:6px}
+#buddyBadge {margin-left:auto}
+#buddySettings label,#buddySettings .buddy-preview {border-top:1px solid var(--border)}
+#buddySettings input {accent-color:#087c71;width:19px;height:19px;cursor:pointer}
+#buddySettings select,#buddySettings button {font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:6px 8px;max-width:100%;cursor:pointer}
+#buddySettings button {background:#11695f;color:white;font-weight:600}
+#buddySettings .buddy-preview {flex-wrap:wrap;padding-block:10px}
+#buddySettings .buddy-preview select {flex:1;min-width:90px}
+#buddyReaction {
+  --size:clamp(118px,17vmin,178px);
+  position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:16px;
+  z-index:2147483600; pointer-events:none; user-select:none;
+  display:flex; align-items:center; justify-content:flex-end;
+  max-width:calc(100vw - 24px); isolation:isolate;
+  animation:buddy-pop .3s cubic-bezier(.2,.96,.28,1.14) both;
+}
+#buddyReaction .buddy-mascot {
+  flex:0 0 var(--size); width:var(--size); height:var(--size);
+  background:url(poses.webp) no-repeat; background-size:400% 400%;
+  filter:drop-shadow(0 2px 1px white) drop-shadow(0 5px 6px #09163150);
+}
+#buddyReaction img:not([hidden]) {display:block; width:100%;height:100%;object-fit:contain}
+#buddyReaction div {
+  background:#102e49; color:white; font:600 clamp(15px,1.4vw,18px)/1.45 "Noto Sans Thai",Tahoma,sans-serif;
+  padding:12px 17px; border:2px solid #fff; border-radius:17px;
+  box-shadow:0 5px 22px #071a3745,0 0 0 1px #14385342;
+  max-width:265px; position:relative; text-wrap:pretty; overflow-wrap:anywhere;
+}
+#buddyReaction div::after {
+  content:"";position:absolute; top:50%;right:-8px;width:12px;height:12px;
+  border:solid white; border-width:2px 2px 0 0; transform:translateY(-50%) rotate(45deg);background:#102e49;
+}
+#buddyReaction strong {display:block;font-size:1.08em;color:#89f7d9;margin-bottom:3px}
+#buddyReaction[data-level="3"] strong {color:#ffe08d}
+#buddyReaction i {position:absolute;top:49%;right:18%;width:7px;height:11px;background:#f9c24e;animation:buddy-spark 1.25s ease-out both}
+#buddyReaction i:nth-child(3n) {background:#20cdb0}
+#buddyReaction i:nth-child(3n+1) {background:#f27678}
+@keyframes buddy-spark {0%{opacity:0} 8%{opacity:1} 55%{transform:translate(var(--x),var(--y)) rotate(200deg)} 100%{opacity:0;transform:translate(var(--x),55px) rotate(460deg)}}
+@keyframes buddy-pop {from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media(max-width:520px),(max-height:510px) {
+  #buddyReaction {--size:clamp(100px,29vw,128px);right:max(6px,env(safe-area-inset-right))}
+  #buddyReaction div {max-width:202px;padding:10px 12px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce) {#buddyReaction {animation:none}}
+#buddyWeather {display:none;pointer-events:none;user-select:none}
+#buddyWeather[data-sky] {
+  --edge:clamp(54px,10vw,152px);
+  --tint:rgba(255,121,24,.14);
+  position:fixed;inset:var(--buddy-top,0px) 0 var(--buddy-bottom,0px);z-index:790;display:block;
+  animation:buddy-sky-in .45s ease-out both;
+  box-shadow:inset 0 0 7vw var(--tint);
+}
+#buddyWeather.buddy-demo {z-index:2147483599}
+#buddyWeather[data-power="1"] {--strength:.48;--edge:clamp(40px,7vw,96px)}
+#buddyWeather[data-power="2"] {--strength:.68}
+#buddyWeather[data-power="3"] {--strength:.88;--edge:clamp(76px,14vw,180px)}
+#buddyWeather[data-sky="rain"] {
+  --tint:rgba(41,84,132,.26);
+  background:linear-gradient(180deg,rgba(54,90,137,.12),transparent 34%);
+}
+#buddyWeather[data-sky="sun"] {--tint:rgba(255,209,70,.25)}
+#buddyWeather[data-sky="fire"] {
+  background:linear-gradient(0deg,rgba(255,129,36,.13),transparent 28%);
+}
+#buddyWeather::before,#buddyWeather::after {
+  content:"";position:absolute;left:0;width:var(--edge);height:100%;top:0;
+  image-rendering:pixelated;background:no-repeat left top/100% auto;
+}
+#buddyWeather::after {left:auto;right:0;transform:scaleX(-1)}
+#buddyWeather[data-sky="rain"]::before,#buddyWeather[data-sky="rain"]::after {background-image:url(rain.gif);background-size:100% min(64vh,390px)}
+#buddyWeather[data-sky="sun"]::before {background-image:url(sun.gif);width:max(88px,var(--edge))}
+#buddyWeather[data-sky="fire"]::before,#buddyWeather[data-sky="fire"]::after {
+  background-image:url(fire.gif);background-position:left bottom;bottom:0;top:auto;height:min(30vh,260px);
+}
+body.pokemon-mode-active #buddyWeather,body.pokemon-mode-active #buddyReaction:not(.buddy-demo) {display:none}
+@keyframes buddy-sky-in {from{opacity:0}to{opacity:var(--strength,.8)}}
+@media(max-width:700px) {
+  #buddyWeather[data-power="1"] {--edge:38px}
+  #buddyWeather[data-power="2"] {--edge:54px}
+  #buddyWeather[data-power="3"] {--edge:74px}
+  #buddyWeather[data-sky="fire"]::before,#buddyWeather[data-sky="fire"]::after {background-size:100% calc(var(--edge)*2.1)}
+  #buddyWeather[data-sky="rain"]::before,#buddyWeather[data-sky="rain"]::after {background-size:100% calc(var(--edge)*4.5)}
+}
+@media(prefers-reduced-motion:reduce) {#buddyWeather[data-sky] {display:none}}

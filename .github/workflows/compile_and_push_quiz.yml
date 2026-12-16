@@ -1,0 +1,123 @@
+name: Compile MaxUp Quiz
+
+run-name: "${{ inputs.subject || 'ALL' }} (${{ inputs.level || 'ALL' }}) • ${{ inputs.publish && 'Publish' || 'Check' }} • ${{ github.actor }}"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - compile_offline_db.py
+      - quiz-banks.json
+      - requirements.txt
+      - .github/workflows/compile_and_push_quiz.yml
+  workflow_dispatch:
+    inputs:
+      subject:
+        description: 'เลือกวิชาที่ต้องการ Compile'
+        required: true
+        type: choice
+        options:
+          - ALL
+          - คณิตศาสตร์
+          - ฟิสิกส์
+          - เคมี
+          - ชีววิทยา
+          - วิทย์โลกฯ
+        default: ALL
+      level:
+        description: 'เลือกระดับชั้น'
+        required: true
+        type: choice
+        options:
+          - ALL
+          - ม.ต้น
+          - ม.ปลาย
+        default: ALL
+      exam_set:
+        description: 'เลือกชุดข้อสอบ'
+        required: true
+        type: choice
+        options:
+          - ALL
+          - aksorn
+          - mock
+          - ipst
+          - other
+        default: ALL
+      publish:
+        description: 'อัปเดตและ Push ข้อสอบขึ้น GitHub (ไม่ติ๊ก = ตรวจสอบอย่างเดียว)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: maxup-quiz-${{ inputs.publish && 'publish' || github.run_id }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      SUBJECT: ${{ inputs.subject || 'ALL' }}
+      LEVEL: ${{ inputs.level || 'ALL' }}
+      EXAM_SET: ${{ inputs.exam_set || 'ALL' }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: ${{ inputs.publish || false }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Compile from Google Sheets
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          PUBLISH: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            # On code push without workflow_dispatch, run syntax & local bank check cleanly
+            python compile_offline_db.py --source local --check | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [[ -z "${GCP_SA_KEY:-}" ]]; then
+            echo "::error::Missing GCP_SA_KEY repository secret. See GUIDE_Remote_Compile_GCP_Setup.md"
+            exit 1
+          fi
+
+          FLAGS=(--source sheets --subject "$SUBJECT" --level "$LEVEL" --set "$EXAM_SET")
+          if [[ "${PUBLISH:-false}" != "true" ]]; then
+            FLAGS+=(--check)
+          fi
+          python compile_offline_db.py "${FLAGS[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit & Push Chunked Data
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- quiz-data-offline.js sw.js data/taxonomy_syllabus.csv
+          if [[ -d data/maxup ]]; then
+            git add -A -- data/maxup
+          fi
+          if git diff --cached --quiet; then
+            echo "No changes in compiled quiz data."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore(quiz): compile $SUBJECT ($LEVEL / $EXAM_SET) by $GITHUB_ACTOR"
+          git push origin HEAD:${{ github.ref_name }}

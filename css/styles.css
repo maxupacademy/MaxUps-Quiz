@@ -961,7 +961,11 @@ button {
 
 .q-meta-pill.diff-พื้นฐาน { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
 .q-meta-pill.diff-กลาง { background: #FFFBEB; color: #B45309; border-color: #FDE68A; }
+.q-meta-pill.diff-ยาก,
 .q-meta-pill.diff-ท้าทาย { background: #FAF5FF; color: #6D28D9; border-color: #DDD6FE; }
+.q-meta-pill.type-short { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+.q-meta-pill.source-ipst { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+.q-meta-pill.source-aksorn { background: #EFF6FF; color: #0B48A1; border-color: #BFDBFE; }
 
 .q-card-actions {
   display: flex;
@@ -1278,6 +1282,7 @@ button {
 .history-score-pill.good { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
 .history-score-pill.mid { background: var(--amber-soft); color: #92400E; border: 1px solid var(--amber-highlight); }
 .history-score-pill.low { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-border); }
+.history-score-pill.neutral { background: #EFF6FF; color: var(--navy-primary); border: 1px solid #BFDBFE; }
 
 .empty-state {
   text-align: center;
@@ -1487,3 +1492,45 @@ button {
 .exp-wrong-line.is-mine { background:#FEF2F2; border-radius:6px; padding:6px 8px; margin:3px 0; }
 .exp-mine-tag { display:inline-block; margin-right:6px; padding:1px 8px; border-radius:999px; background:#DC2626; color:#fff; font-size:.75em; font-weight:700; }
 .exp-pending-note { margin-top:4px; font-size:.82em; color:#92400E; }
+
+/* Self-read Short Answer (Ungraded) */
+.short-answer-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+.short-answer-input {
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: #FAFBFD;
+  font-family: var(--font-academic);
+  font-size: calc(0.98rem * var(--q-scale));
+  line-height: 1.65;
+  color: var(--text-main);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.short-answer-input:focus {
+  border-color: var(--navy-primary);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(11, 72, 161, 0.12);
+}
+.short-answer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.short-answer-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.explanation-box.is-short-box {
+  border-color: #BFDBFE;
+  background: #F8FBFF;
+}

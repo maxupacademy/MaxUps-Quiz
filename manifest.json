@@ -1,0 +1,23 @@
+{
+  "name": "MaxUp Quiz",
+  "short_name": "MaxUp Quiz",
+  "description": "คลังข้อสอบวิทยาศาสตร์และคณิตศาสตร์ MaxUp Academy — ฝึกทำโจทย์ สอบจับเวลา และโหมด Pokémon RPG",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0B48A1",
+  "icons": [
+    {
+      "src": "./assets/brand/maxup.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/brand/maxup.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

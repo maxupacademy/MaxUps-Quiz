@@ -1,0 +1,58 @@
+/* Trainer save notice */
+#pokemonSaveNotice {
+  width:min(520px,92vw); max-height:90dvh; padding:0; overflow:auto;
+  background:#fffef7; color:#203454; border:4px solid #192f50; border-radius:18px;
+  box-shadow:0 0 0 3px #f4f7ff,0 9px 0 #13253e,0 24px 60px #07163066;
+}
+#pokemonSaveNotice > form {padding:0;background:none}
+#pokemonSaveNotice header {
+  display:flex;align-items:center;gap:12px;padding:15px 18px;margin:0;
+  background:repeating-linear-gradient(-45deg,#ffffff08 0 8px,transparent 8px 16px),#bd3144;
+  color:white;border-bottom:5px solid #192f50;
+}
+#pokemonSaveNotice header::before {
+  content:"";width:31px;aspect-ratio:1;flex:none;border:3px solid #162d4d;border-radius:50%;
+  background:radial-gradient(circle,white 0 17%,#192f50 18% 29%,transparent 30%),
+    linear-gradient(#f65045 43%,#192f50 44% 56%,white 57%);
+}
+#pokemonSaveNotice h2 {flex:1;font-size:1.15rem;color:white;text-shadow:0 2px #751d2e}
+#pokemonSaveNotice header button {background:#881f34;color:white;border:1px solid #ffffff70;box-shadow:none}
+#pokemonSaveNotice .pokemon-save-notice-copy {color:#263c5c;line-height:1.58}
+#pokemonSaveNotice ol {padding-left:1.4em;color:inherit}
+#pokemonSaveNotice li::marker {font-weight:800;color:#ba2b3b}
+#pokemonSaveNotice .pokemon-save-notice-note {border:2px solid #edcc70;background:#fff5cd;color:#644412}
+#pokemonSaveNotice .pokemon-save-notice-actions {padding-top:4px;gap:12px}
+#pokemonSaveNotice .pokemon-save-notice-actions button {
+  background:#ffda54!important;color:#172b47!important;-webkit-text-fill-color:currentColor;
+  opacity:1!important;filter:none!important;text-shadow:none!important;border:2px solid #172b47;
+  font-weight:750;box-shadow:0 3px #172b47;min-height:44px;transition:transform .1s;
+}
+#pokemonSaveNotice .pokemon-save-notice-actions button:last-child {background:#edf5ff!important}
+#pokemonSaveNotice .pokemon-save-notice-actions button:hover {outline:2px solid #4481c4;outline-offset:3px}
+#pokemonSaveNotice .pokemon-save-notice-actions button:active {transform:translateY(3px);box-shadow:none}
+.onboard-carousel .onboard-carousel-card {translate:var(--drag-x,0) 0;cursor:grab}
+.onboard-carousel .onboard-carousel-card:active {cursor:grabbing}
+.onboard-carousel img {-webkit-user-drag:none}
+#inkPalette {position:fixed;inset:auto;right:auto;bottom:auto;margin:0;width:max-content;min-width:0;max-width:calc(100vw - 16px);height:auto;max-height:calc(100dvh - 16px);padding:10px 12px;border:1px solid var(--border-dark);background:var(--surface);border-radius:16px;box-shadow:0 8px 30px #12294130;z-index:9999;display:none;grid-template-columns:repeat(4,36px);gap:10px}
+[data-theme="dark"] #inkPalette {background:var(--card,#1e293b);border-color:var(--border)}
+#inkPalette.is-open {display:grid}
+#inkPalette button {width:36px;height:36px;min-width:36px;min-height:36px;padding:0;margin:0;border-radius:50%;border:1px solid #0002;cursor:pointer}
+#inkPalette button[aria-pressed=true] {outline:2px solid var(--ink);outline-offset:2px}
+#browseView {--tools-top:calc(var(--browse-topbar-height,60px) + var(--browse-filter-height,94px))}
+#browseView .browse-controls-bar {position:sticky;top:var(--browse-topbar-height,60px);z-index:48;background:var(--surface)}
+#scrollPracticeViewport {--tools-top:calc(var(--quiz-topbar-height,56px) + var(--quiz-scroll-controls-height,0px))}
+:is(#browseView,#scrollPracticeViewport) #quizInkToolbar {top:var(--tools-top);width:calc(100% - 32px);display:flex}
+:is(#browseView,#scrollPracticeViewport) .reading-card {scroll-margin-top:calc(var(--tools-top) + var(--reading-tools-height,56px) + 12px)}
+.ink-draw-active .reading-ink-body .quiz-ink-canvas {pointer-events:auto;touch-action:none;cursor:crosshair}
+.ink-draw-active .reading-ink-body {user-select:none;-webkit-user-select:none}
+.ink-hidden .reading-ink-body canvas {visibility:hidden}
+.reading-card .quiz-ink-sheet-trigger.visible, #quizInkSheetTrigger.visible {display:flex}
+.choice-image {display:block;max-width:100%;max-height:190px;object-fit:contain;cursor:zoom-in;margin:5px 0;border-radius:6px}
+.choice-text {min-width:0}
+@media(max-width:600px){
+  #browseView .browse-controls-bar {gap:5px;padding:6px}
+  #browseView .browse-filters-row {gap:5px}
+  #browseView .browse-select {min-width:0;flex:1 1 29%;padding:6px 3px;text-overflow:ellipsis}
+  #browseView .browse-select:nth-last-child(-n+2) {flex-basis:45%}
+  :is(#browseView,#scrollPracticeViewport) #quizInkToolbar {width:calc(100% - 12px)}
+}

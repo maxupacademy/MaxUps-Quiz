@@ -1,0 +1,184 @@
+/* The confirmation dialog expands only after the player accepts. */
+#battleEvoOverlay.is-evolving {
+  width:100%;height:100vh;height:100dvh;max-height:none;max-width:none;
+  position:fixed;inset:0;margin:0;padding:0;overflow:hidden;
+  border:0;border-radius:0;isolation:isolate;background:#050d24;color:#fff;
+  --art-size:min(68vw,46vh,510px);
+  --art-size:min(68vw,46dvh,510px);
+  --center:41%;
+}
+#battleEvoOverlay.is-evolving::backdrop {background:#050d24}
+#battleEvoOverlay.is-evolving #battleEvoActions {display:none!important}
+#battleEvoOverlay.is-evolving .evo-stage {
+  position:absolute;inset:0;width:100%;height:100%;border:none;border-radius:0;box-shadow:none;
+  background:radial-gradient(ellipse at 50% var(--center),var(--evo-glow),transparent 56%),
+    radial-gradient(ellipse at bottom,#15265d,#080e28 66%,#030719);
+}
+#battleEvoOverlay.is-evolving .evo-stage::before {
+  content:'EVOLUTION';position:absolute;top:max(6%,calc(env(safe-area-inset-top) + 12px));
+  color:#e8f2ff;letter-spacing:.48em;padding-left:.48em;font:700 clamp(11px,1.45vmin,16px) system-ui;
+  text-shadow:0 0 15px var(--evo-color);z-index:2;
+}
+#battleEvoOverlay.is-complete .evo-stage::before {content:'EVOLUTION  ✦  COMPLETE';color:#ffe39a;letter-spacing:.24em}
+#battleEvoOverlay.is-evolving .evo-sprite-layer,
+#battleEvoOverlay.is-evolving .evo-aura-capsule {
+  position:absolute;left:50%;top:var(--center);translate:-50% -50%;
+  width:var(--art-size);height:var(--art-size);
+}
+#battleEvoOverlay.is-evolving .evo-sprite-layer {animation:evoApproach var(--intro) ease-out both}
+@keyframes evoApproach {from{scale:.58;translate:-50% -41%} to{scale:1;translate:-50% -50%}}
+#battleEvoOverlay.is-evolving .battle-evo-sprite {
+  width:100%;height:100%;transition:opacity .16s linear,filter .36s ease,transform .21s ease;
+}
+#battleEvoOverlay.is-evolving .evo-aura-capsule {
+  background:radial-gradient(ellipse,#fff8,var(--evo-glow) 48%,transparent 70%);
+}
+#battleEvoOverlay.is-evolving .evo-flash-layer {
+  background:radial-gradient(ellipse at 50% var(--center),white 2%,#fff7df77 35%,transparent 72%);
+}
+#battleEvoOverlay.is-evolving .evo-dialog-box {
+  position:absolute;bottom:max(5%,calc(env(safe-area-inset-bottom) + 12px));left:50%;translate:-50%;
+  z-index:7;width:min(94%,700px);gap:clamp(4px,1.2vh,12px);align-items:center;
+  border:none;box-shadow:none;background:none;padding:0 8px;text-shadow:0 2px 12px #02091e;
+}
+#battleEvoOverlay.is-evolving #battleEvoTitle {font-size:clamp(20px,3.4vmin,40px)!important;color:white!important;line-height:1.28;text-wrap:balance}
+#battleEvoOverlay.is-evolving #battleEvoDesc {font-size:clamp(14px,2vmin,21px)!important;line-height:1.4}
+#battleEvoOverlay.is-evolving .evo-skip-btn {
+  top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));min-height:40px;
+  padding:6px 18px;font:600 15px system-ui;color:#fff;
+}
+#battleEvoOverlay.is-complete .evo-skip-btn,#battleEvoOverlay:not(.is-complete) .evo-result {display:none}
+.evo-result {width:min(100%,480px)}
+.evo-stats {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.evo-stats div {border:1px solid #cce6ff4d;background:#0d1d39de;border-radius:12px;padding:8px 3px;font-size:clamp(13px,1.9vmin,19px);font-variant-numeric:tabular-nums}
+.evo-stats b {display:block;color:#ffe5a2;font-size:.9em}
+.evo-stats i {display:block;width:76%;height:4px;margin:6px auto 0;background:#ffffff24;border-radius:6px;overflow:hidden}
+.evo-stats i::before {content:'';display:block;height:100%;background:var(--evo-color);animation:evoMeter .7s ease-out both;width:var(--after)}
+@keyframes evoMeter {from{width:var(--before)}to{width:var(--after)}}
+#battleEvoContinue {border:1px solid #ffebba;border-radius:999px;background:#ffdf88;color:#17203d;min-width:145px;min-height:42px;margin-top:12px;font:700 16px system-ui;cursor:pointer;box-shadow:0 3px 0 #a96a27}
+#battleEvoOverlay.is-complete {--center:36%;--art-size:min(66vw,41dvh,470px)}
+@media(max-height:610px){
+  #battleEvoOverlay.is-evolving {--center:37%;--art-size:min(55vw,44dvh)}
+  #battleEvoOverlay.is-complete {--center:30%;--art-size:min(45vw,35dvh)}
+  #battleEvoOverlay.is-evolving .evo-stage::before {top:4%;font-size:10px}
+  #battleEvoOverlay.is-evolving .evo-dialog-box {bottom:max(10px,env(safe-area-inset-bottom));gap:4px}
+  #battleEvoOverlay.is-evolving #battleEvoTitle {font-size:18px!important}
+  #battleEvoOverlay.is-complete #battleEvoDesc {display:none}
+  .evo-result {display:flex;align-items:center;justify-content:center;gap:8px}
+  .evo-stats {flex:1;gap:4px}
+  .evo-stats div {padding:4px 2px}
+  #battleEvoContinue {min-width:72px;margin:0}
+}
+@media(max-width:520px) {
+  #battleEvoOverlay.is-evolving .evo-stage::before {top:max(11%,calc(env(safe-area-inset-top) + 62px))}
+  #battleEvoOverlay.is-evolving .evo-skip-btn {top:calc(8px + env(safe-area-inset-top))}
+  #battleEvoOverlay.is-complete {--art-size:min(66vw,35dvh);--center:35%}
+}
+@media(prefers-reduced-motion:reduce) {
+  #battleEvoOverlay.is-evolving *,#battleEvoOverlay.is-evolving *::before {animation:none!important;transition:none!important}
+  #battleEvoOverlay.is-evolving .evo-flash-layer {display:none}
+}
+.evo-sprite-layer img.evo-loading {visibility:hidden}
+.evo-sprite-layer:has(.evo-loading:not(.evo-hidden))::before {
+  content:''; width:54%; height:62%;
+  background:conic-gradient(from 30deg,white,var(--evo-color,#90caff),#fff9,var(--evo-color,#90caff),white);
+  clip-path:polygon(50% 0,95% 38%,50% 100%,5% 38%);
+}
+#battleEvoOverlay.is-evolving .evo-sprite-layer:has(.evo-loading:not(.evo-hidden)) {
+  filter:drop-shadow(0 0 20px var(--evo-color));
+}
+@media (max-width:520px) and (max-height:650px) {
+  #battleEvoOverlay.is-evolving .evo-stage::before {top:6%;font-size:9px}
+}
+/* First registration shares the evolution sky, while repeat captures retain their quick card. */
+#dexRegistration {
+  position:fixed; inset:0; width:100%; height:100vh; height:100dvh;
+  max-width:none; max-height:none; margin:0; border:none; padding:0;
+  color:#fff; overflow:hidden; isolation:isolate; text-align:center;
+  background:radial-gradient(ellipse at 50% 44%,var(--evo-glow),transparent 60%),
+    linear-gradient(#040921,#172a52 50%,#050d24);
+  --diameter:min(67vw,43vh,480px);
+  --diameter:min(67vw,43dvh,480px);
+}
+#dexRegistration::backdrop {background:#050d24}
+#dexRegistration canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#dexRegistration .evo-sprite-layer {
+  position:absolute;left:50%;top:44%;translate:-50% -50%;
+  width:var(--diameter);height:var(--diameter);
+  filter:drop-shadow(0 0 18px var(--evo-glow));
+}
+#dexRegistration .registration-art {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#dexRegistration .evo-sprite-layer:has(img[style*="hidden"])::before {
+  content:'';width:38%;aspect-ratio:1;rotate:45deg;
+  border:2px solid var(--evo-color);box-shadow:0 0 32px var(--evo-glow),inset 0 0 20px var(--evo-glow);
+}
+.registration-heading,.registration-info {
+  position:absolute;left:50%;translate:-50% 0;
+  width:min(94%,650px);z-index:5;text-shadow:0 2px 10px #000a;
+}
+.registration-heading {top:max(5%,calc(env(safe-area-inset-top) + 8px))}
+.registration-heading span {
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  font:800 clamp(11px,1.6vmin,17px) system-ui;letter-spacing:.38em;color:#ffe399;
+}
+.registration-heading span::before,.registration-heading span::after {
+  content:'';width:clamp(30px,9vw,95px);height:1px;background:linear-gradient(90deg,transparent,#ffd26e);
+}
+.registration-heading span::after {rotate:180deg}
+.registration-heading strong {display:block;font-size:clamp(20px,3.2vmin,34px);line-height:1.45;margin:.5vh auto}
+#registrationNumber {font:700 clamp(13px,2vmin,20px) monospace;letter-spacing:.12em;color:var(--evo-color)}
+.registration-info {bottom:max(4%,calc(env(safe-area-inset-bottom) + 10px))}
+#registrationName {
+  margin:0 0 .8vh;color:white;font-size:clamp(26px,5vmin,52px);line-height:1.1;
+  text-wrap:balance;overflow-wrap:anywhere;
+}
+#registrationTypes {display:flex;gap:8px;justify-content:center}
+#registrationTypes span {
+  color:#fff;background:#0d1d39df;border:1px solid var(--evo-color);border-radius:18px;
+  font:700 clamp(12px,1.8vmin,18px)/1.4 system-ui;padding:3px 14px;
+}
+#registrationTypes span:first-child {border-color:#ffffff48}
+#registrationDest {font-size:clamp(14px,2vmin,20px);color:#d2eaff;margin:1vh 0;line-height:1.45}
+.registration-info button {
+  min-width:154px;min-height:44px;border:1px solid #ffefc4;border-radius:32px;color:#102340;
+  font:700 16px system-ui;cursor:pointer;background:linear-gradient(#fff3bd,#ffce65);
+  box-shadow:0 3px 0 #a46c24,0 6px 20px #ffdf8830;
+}
+#dexRegistration[data-shiny="true"] #registrationName {color:#ffe294;text-shadow:0 0 24px #ffbc506e}
+#dexRegistration[open] .registration-heading {animation:registration-enter var(--arrival) ease-out both}
+#dexRegistration[open] .registration-info {animation:registration-enter var(--arrival) cubic-bezier(.2,.9,.3,1.15) both}
+#dexRegistration[open] canvas {animation:registration-burst var(--arrival) ease-out both}
+@keyframes registration-burst {from{scale:.36;opacity:.2}to{scale:1;opacity:1}}
+@keyframes registration-enter {from{transform:translateY(20px) scale(.84);opacity:0}to{transform:none;opacity:1}}
+@media(max-height:640px){
+  #dexRegistration {--diameter:min(56vw,37dvh)}
+  #dexRegistration .evo-sprite-layer {top:40%}
+  .registration-heading {top:max(2%,env(safe-area-inset-top))}
+  .registration-heading strong {font-size:18px;margin:0}
+  #registrationName {font-size:22px}
+  #registrationTypes span {padding:1px 10px}
+  #registrationDest {margin:4px 0}
+}
+@media(max-height:480px) and (orientation:landscape) {
+  #dexRegistration {--diameter:min(43vw,66dvh)}
+  #dexRegistration .evo-sprite-layer {top:50%;left:27%}
+  .registration-heading,.registration-info {left:74%;width:46%}
+  .registration-heading {top:9%}
+  .registration-info {bottom:max(7%,env(safe-area-inset-bottom))}
+  #registrationName {font-size:clamp(21px,6vh,32px);margin-bottom:10px}
+  #registrationTypes {gap:4px}
+  #registrationDest {margin:8px 0}
+}
+#dexRegistration.reduce-stage *,#battleEvoOverlay.reduce-stage * {animation:none!important;transition:none!important}
+#dexRegistration[open]:not(.reduce-stage) #registrationArt {
+  animation:registration-pop var(--arrival) cubic-bezier(.2,.76,.27,1) both;
+}
+@keyframes registration-pop {
+  0% {scale:.32; opacity:0; transform:translateY(12%)}
+  53% {scale:1.09; opacity:1; transform:translateY(-3%)}
+  76% {scale:.97; transform:translateY(1%)}
+  100% {scale:1; opacity:1; transform:none}
+}
+@media(max-height:480px) and (orientation:landscape) {
+  #dexRegistration {background:radial-gradient(ellipse at 27% 50%,var(--evo-glow),transparent 58%),linear-gradient(#040921,#172a52 50%,#050d24)}
+}

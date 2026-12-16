@@ -104,11 +104,20 @@ function readQuestions_(includeAll) {
     const hasFigure = parseBoolean_(row[idx.hasFigure]);
     const imagePath = String(row[idx.imagePath] || '').trim();
 
+    const level = String(row[idx.level] || 'ม.3').trim();
+    const sourceText = String(row[idx.source] || '').trim();
+    const pubLabel = (/ipst|สสวท|sswt/i.test(id + ' ' + sourceText))
+      ? 'สสวท.'
+      : ((/อักษร/i.test(sourceText) || /^SC[123]-/i.test(id)) ? 'อักษร' : '');
+    const yearLabel = pubLabel
+      ? (volume ? (pubLabel + ' ' + level + ' ล.' + volume) : (pubLabel + ' ' + level))
+      : (volume ? (level + ' ล.' + volume) : level);
+
     out.push({
       id: id,
       subjectId: String(row[idx.subjectId] || 'sci_m3').trim(),
       subjectName: String(row[idx.subjectName] || 'วิทยาศาสตร์ ม.3').trim(),
-      level: String(row[idx.level] || 'ม.3').trim(),
+      level: level,
       volume: volume,
       unitNum: unitNum,
       topicId: String(row[idx.topicId] || '').trim(),
@@ -117,8 +126,8 @@ function readQuestions_(includeAll) {
       questionType: qType,
       examType: String(row[idx.examType] || 'ข้อสอบเน้นการคิด').trim(),
       difficulty: String(row[idx.difficulty] || 'กลาง').trim(),
-      year: volume ? ('อักษร ม.3 ล.' + volume) : 'อักษร ม.3',
-      source: String(row[idx.source] || '').trim(),
+      year: yearLabel,
+      source: sourceText,
       question: String(row[idx.question] || '').trim(),
       choices: choices,
       answerIndex: ansIdx,
@@ -204,6 +213,26 @@ function doPost(e) {
     const action = String(body.action || '').trim();
     const ss = getSpreadsheet_();
 
+    if (typeof action === 'string' && action.indexOf('pokemonCloud') === 0) {
+      return jsonResponse_(handlePokemonCloud_(body));
+    }
+
+    if (action === 'LeaderboardGet') {
+      return jsonResponse_(handlePokemonCloud_({ action: 'pokemonCloudLeaderboardGet', token: body.token }));
+    }
+
+    if (action === 'updateQuestion') {
+      return jsonResponse_(handleUpdateQuestion_(ss, body));
+    }
+
+    if (action === 'addQuestion') {
+      return jsonResponse_(handleAddQuestion_(ss, body));
+    }
+
+    if (action === 'deleteQuestion') {
+      return jsonResponse_(handleDeleteQuestion_(ss, body));
+    }
+
     if (action === 'saveResult') {
       const sh = getOrCreateSheet_(ss, SHEET_RESULTS, RESULT_HEADERS);
       const total = Number(body.total || 0);
@@ -242,4 +271,113 @@ function doPost(e) {
   } catch (err) {
     return jsonResponse_({ ok: false, error: String(err && err.message ? err.message : err) });
   }
+}
+
+function findQuestionRowById_(ss, qId) {
+  const targetId = String(qId || '').trim();
+  if (!targetId) return null;
+  const tabNames = [SHEET_QUESTIONS, 'Mock_Questions'];
+  for (let t = 0; t < tabNames.length; t++) {
+    const sh = ss.getSheetByName(tabNames[t]);
+    if (!sh || sh.getLastRow() < 2) continue;
+    const values = sh.getDataRange().getValues();
+    const headers = values[0].map(function (h) { return String(h).trim(); });
+    const idCol = headers.indexOf('id');
+    if (idCol === -1) continue;
+    for (let r = 1; r < values.length; r++) {
+      if (String(values[r][idCol] || '').trim() === targetId) {
+        return { sheet: sh, rowIndex: r + 1, headers: headers };
+      }
+    }
+  }
+  return null;
+}
+
+function handleUpdateQuestion_(ss, body) {
+  const qId = String(body.questionId || body.id || '').trim();
+  const found = findQuestionRowById_(ss, qId);
+  if (!found) {
+    return { ok: false, success: false, error: 'Question not found: ' + qId };
+  }
+  const sh = found.sheet;
+  const r = found.rowIndex;
+  const h = found.headers;
+  const setCol = function (name, val) {
+    const idx = h.indexOf(name);
+    if (idx !== -1 && val !== undefined) sh.getRange(r, idx + 1).setValue(val);
+  };
+  if (body.question !== undefined) setCol('question', String(body.question));
+  if (body.topic !== undefined) setCol('subtopicName', String(body.topic));
+  if (body.explanation !== undefined) setCol('explanation', String(body.explanation));
+  if (body.questionImage !== undefined && !body.keepQuestionImage) setCol('imagePath', String(body.questionImage));
+  if (Array.isArray(body.choices)) {
+    for (let i = 0; i < 4; i++) {
+      if (body.choices[i] !== undefined) setCol('choice' + (i + 1), String(body.choices[i]));
+    }
+  }
+  if (body.answer !== undefined) {
+    const ansNo = Number(body.answer);
+    if (ansNo >= 1 && ansNo <= 4) {
+      setCol('answerIndex', ansNo - 1);
+      setCol('answerChoiceNo', ansNo);
+      if (Array.isArray(body.choices) && body.choices[ansNo - 1] !== undefined) {
+        setCol('answerText', String(body.choices[ansNo - 1]));
+      }
+    }
+  }
+  SpreadsheetApp.flush();
+  return { ok: true, success: true, id: qId, updatedRow: r };
+}
+
+function handleAddQuestion_(ss, body) {
+  const sh = ss.getSheetByName(SHEET_QUESTIONS);
+  if (!sh) return { ok: false, success: false, error: 'Questions sheet missing' };
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const choices = Array.isArray(body.choices) ? body.choices : ['', '', '', ''];
+  const ansNo = Math.max(1, Math.min(4, Number(body.answer || 1)));
+  const newId = String(body.questionId || body.id || ('MX-' + Date.now()));
+  const rowMap = {
+    id: newId,
+    subjectId: String(body.subjectId || 'custom'),
+    subjectName: String(body.sheetName || body.category || 'MaxUp Custom'),
+    level: String(body.level || 'ม.ต้น'),
+    volume: 1,
+    unitNum: 1,
+    topicId: String(body.topicId || 'custom'),
+    topicName: String(body.sheetName || body.category || 'ทั่วไป'),
+    subtopicName: String(body.topic || body.subtopic || ''),
+    questionType: 'mcq',
+    examType: String(body.examType || 'MaxUp Custom'),
+    difficulty: String(body.difficulty || 'กลาง'),
+    source: 'MaxUp Web Editor',
+    question: String(body.question || ''),
+    choice1: String(choices[0] || ''),
+    choice2: String(choices[1] || ''),
+    choice3: String(choices[2] || ''),
+    choice4: String(choices[3] || ''),
+    answerIndex: ansNo - 1,
+    answerChoiceNo: ansNo,
+    answerText: String(choices[ansNo - 1] || ''),
+    explanation: String(body.explanation || ''),
+    hasFigure: Boolean(body.questionImage),
+    figureNote: '',
+    imagePath: String(body.questionImage || ''),
+    status: 'ready'
+  };
+  const rowArr = headers.map(function (k) { return rowMap[k] !== undefined ? rowMap[k] : ''; });
+  sh.appendRow(rowArr);
+  SpreadsheetApp.flush();
+  return { ok: true, success: true, id: newId };
+}
+
+function handleDeleteQuestion_(ss, body) {
+  const qId = String(body.questionId || body.id || '').trim();
+  const found = findQuestionRowById_(ss, qId);
+  if (!found) return { ok: false, success: false, error: 'Question not found: ' + qId };
+  const statusIdx = found.headers.indexOf('status');
+  if (statusIdx !== -1) {
+    found.sheet.getRange(found.rowIndex, statusIdx + 1).setValue('deleted');
+    SpreadsheetApp.flush();
+  }
+  return { ok: true, success: true, id: qId, deleted: true };
 }

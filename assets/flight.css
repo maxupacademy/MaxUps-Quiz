@@ -1,0 +1,64 @@
+/* Flight — sky, passing cloud bank, destination */
+#battleFlyAnimOverlay {
+  position:fixed; inset:0; margin:0; padding:0; border:0; width:100vw; height:100dvh;
+  max-width:none; max-height:none; overflow:hidden; isolation:isolate; color:white;
+  background:linear-gradient(#2a71d8,#9be2ff 60%,#fff); font-family:inherit;
+}
+#battleFlyAnimOverlay::backdrop {background:transparent}
+#battleFlyAnimOverlay[open] {animation:tripCurtain var(--trip) ease both}
+#battleFlyAnimOverlay::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#0e276341,transparent 23%,transparent 48%,#051c4c55 66%,#061733ed);
+}
+.flight-sky,#flyAnimDestBg,.flight-cloud {position:absolute;inset:0;background:center/cover no-repeat}
+.flight-sky {background-image:url("../images/battle_bg/ref_sky.jpg");animation:tripSky var(--trip) ease-out both}
+#flyAnimDestBg {animation:tripCity var(--trip) ease-in-out both}
+.flight-cloud {
+  inset:0 -60%; background:
+    radial-gradient(ellipse 12% 20% at 8% 45%,white 15%,#def4ffbf 52%,transparent 75%),
+    radial-gradient(ellipse 20% 32% at 42% 50%,#fff 12%,#e6f6ffbb 50%,transparent 73%),
+    radial-gradient(ellipse 22% 22% at 60% 62%,white 15%,#daebffbf 54%,transparent 76%),
+    radial-gradient(ellipse 12% 23% at 75% 43%,#fff 16%,#eaf8ffbd 59%,transparent 74%);
+}
+.flight-cloud.far {animation:tripMist var(--trip) linear both}
+.flight-cloud.near {animation:tripCloud var(--trip) ease-in-out both}
+.flight-rider {
+  position:absolute;left:50%;top:40%;width:clamp(140px,38vmin,350px);aspect-ratio:1;
+  animation:tripArc var(--trip) both;filter:drop-shadow(0 10px 6px #17275744);
+}
+.flight-rider img,.flight-icon {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;transform:scaleX(-1)}
+.flight-icon {background:no-repeat center bottom/100% 200%}
+.flight-rider > svg {position:absolute;width:185%;right:75%;top:34%;opacity:.8;mask-image:linear-gradient(90deg,transparent,white 74%,transparent)}
+.flight-caption {position:absolute;z-index:1;bottom:max(8%,env(safe-area-inset-bottom));left:7%;right:7%;text-shadow:0 2px 6px #06132e;animation:tripName var(--trip) both}
+#flyAnimRegion {display:flex;align-items:center;gap:12px;color:#ffea8a;text-transform:uppercase;letter-spacing:.24em;font-size:clamp(13px,2.3vmin,21px);font-weight:800}
+#flyAnimRegion::before {content:"";width:36px;height:4px;background:currentColor;transform:skew(-30deg)}
+#flyAnimCity {margin:5px 0;color:white;font-size:clamp(30px,7.5vmin,76px);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+#flyAnimSub {font-size:clamp(14px,2.4vmin,21px);font-weight:600}
+.flight-track {margin-top:18px;height:3px;background:#ffffff55;width:min(360px,100%)}
+.flight-track i {position:relative;display:block;background:#ffe77b;height:100%;animation:tripTrack var(--trip) both}
+.flight-track i::after {content:"";position:absolute;right:-4px;top:-3px;width:9px;height:9px;background:white;transform:rotate(45deg);box-shadow:0 0 12px #ffdb53}
+#battleFlyAnimOverlay button {position:absolute;z-index:2;top:max(18px,env(safe-area-inset-top));right:5%;border:1px solid #fff9;background:#0b285dce;color:white;font:inherit;font-weight:700;border-radius:30px;min-height:44px;padding:6px 20px;cursor:pointer}
+@keyframes tripCurtain {0%,100%{opacity:0} 6%,92%{opacity:1}}
+@keyframes tripSky {from{transform:scale(1.38) translate(10%,8%)}to{transform:scale(1.14) translate(-5%,4%)}}
+@keyframes tripCity {0%,44%{opacity:0;transform:scale(1.38) translateY(10%)}65%{opacity:1}100%{opacity:1;transform:scale(1)}}
+@keyframes tripMist {from{transform:translate(28%,17%)}to{transform:translate(-38%,32%);opacity:.1}}
+@keyframes tripCloud {0%{transform:translate(50%,42%)}34%{transform:translate(32%,24%)}53%{transform:translate(0,0) scale(1.7);opacity:.95}78%,100%{transform:translate(-70%,-25%);opacity:0}}
+@keyframes tripArc {
+  0%{transform:translate(-76vw,32vh) scale(.34) rotate(-18deg);opacity:0}
+  10%{opacity:1}
+  28%{transform:translate(-64%,-49%) rotate(-9deg) scale(1.08)}
+  42%{transform:translate(-46%,-58%) rotate(4deg)}
+  56%{transform:translate(-30%,-39%) rotate(12deg) scale(.82)}
+  70%{opacity:1}
+  83%,100%{transform:translate(39vw,9vh) scale(.09);opacity:0}
+}
+@keyframes tripName {0%,8%{transform:translateY(24px);opacity:0}22%,100%{transform:none;opacity:1}}
+@keyframes tripTrack {0%,10%{width:0}76%,100%{width:100%}}
+@media(prefers-reduced-motion:reduce){
+  #battleFlyAnimOverlay[open],#battleFlyAnimOverlay * {animation:none!important}
+  .flight-rider,.flight-cloud,.flight-track {display:none}
+}
+
+.flight-icon svg {width:75%;margin:12%;transform:scaleX(-1)}
+.flight-icon {animation:wingBeat .36s steps(1,end) infinite}
+@keyframes wingBeat {50%{background-position:center top}}

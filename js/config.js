@@ -12,7 +12,7 @@ window.MAXUPS_CONFIG = {
     sheetName: 'Questions',
     // When Apps Script Web App is deployed, paste its /exec URL here to enable
     // private sheet mode + automatic Results/Reports write-back to Google Sheets.
-    webAppUrl: 'https://script.google.com/macros/s/AKfycbyy9n9-y2AJAlOuGIXz9vGcs1LqJW6I-WcoymFPF0y-NRxgsTpDdSwmZ1yWaxvckpCsDA/exec'
+    webAppUrl: 'https://script.google.com/macros/s/AKfycbw6tVxZ6IAtm8MaFTPs96UXt7d9IXzEsH1PWrH4GfVDeSglCk6_tO6NmWvBKhVmbEzddQ/exec'
   },
   // Include local 30-question multi-subject sample set alongside Google Sheet rows?
   // false = pure live Google Sheet bank (teacher controls 100% of questions in Sheet)
@@ -22,6 +22,11 @@ window.MAXUPS_CONFIG = {
     { id: 'ม.1', label: 'ม.1', fullLabel: 'มัธยมศึกษาปีที่ 1' },
     { id: 'ม.2', label: 'ม.2', fullLabel: 'มัธยมศึกษาปีที่ 2' },
     { id: 'ม.3', label: 'ม.3', fullLabel: 'มัธยมศึกษาปีที่ 3' }
+  ],
+  sourceGroups: [
+    { id: 'aksorn', name: 'อักษรเจริญทัศน์ (อักษร)', shortName: 'อักษร', color: '#0B48A1', softBg: '#EFF6FF', border: '#BFDBFE' },
+    { id: 'ipst', name: 'สสวท. (IPST)', shortName: 'สสวท.', color: '#059669', softBg: '#ECFDF5', border: '#A7F3D0' },
+    { id: 'other', name: 'แหล่งอื่น ๆ', shortName: 'อื่น ๆ', color: '#475569', softBg: '#F1F5F9', border: '#CBD5E1' }
   ],
   subjectTags: [
     { id: 'physics', name: 'ฟิสิกส์', shortName: 'ฟิสิกส์', color: '#EA580C', softBg: '#FFF7ED', border: '#FED7AA' },
@@ -53,6 +58,29 @@ window.MAXUPS_CONFIG = {
     sci_m3_u7: ['physics'],
     sci_m3_u8: ['earth_space']
   },
+  ipstTopicTagMap: {
+    ipst_sci_m1_u5: ['physics'],
+    ipst_sci_m1_v2_u5_c1: ['physics'],
+    ipst_math_m3_u1: ['math'],
+    ipst_math_m3_u2: ['math'],
+    ipst_sci_m3_u2: ['biology'],
+    ipst_sci_m3_u3: ['physics'],
+    ipst_sci_m3_u4: ['earth_space'],
+    ipst_sci_m3_u5: ['chemistry'],
+    ipst_sci_m3_u6: ['physics'],
+    ipst_sci_m3_u7: ['biology']
+  },
+  inferSourceGroup: function (q) {
+    const existing = String((q && q.sourceGroup) || '').trim().toLowerCase();
+    if (existing === 'aksorn' || existing === 'ipst' || existing === 'other') return existing;
+    const idStr = String((q && q.id) || '').trim();
+    const combined = [idStr, q && q.source, q && q.examType, q && q.topicName, q && q.year]
+      .map(function (v) { return String(v || ''); })
+      .join(' ');
+    if (/ipst|สสวท|sswt/i.test(combined)) return 'ipst';
+    if (/อักษร/i.test(combined) || /^SC[123]-/i.test(idStr)) return 'aksorn';
+    return 'other';
+  },
   normalizeTagToken: function (token) {
     const t = String(token || '').trim().toLowerCase();
     if (!t) return null;
@@ -74,24 +102,40 @@ window.MAXUPS_CONFIG = {
     }
     if (out.length > 0) return out;
 
-    const topicKey = String(q.topicId || '').trim();
-    if (topicKey && window.MAXUPS_CONFIG.topicTagMap[topicKey]) {
-      window.MAXUPS_CONFIG.topicTagMap[topicKey].forEach(add);
-      if (out.length > 0) return out;
-    }
-
     const sub = String(q.subjectId || '').toLowerCase();
     if (sub.indexOf('math') === 0) { add('math'); return out; }
     if (sub.indexOf('phys') === 0) { add('physics'); return out; }
     if (sub.indexOf('chem') === 0) { add('chemistry'); return out; }
     if (sub.indexOf('bio') === 0) { add('biology'); return out; }
 
-    const txt = (String(q.topicName || '') + ' ' + String(q.subtopicName || '')).toLowerCase();
-    if (/ไฟฟ้า|คลื่น|แสง|แรง|เคลื่อนที่|พลังงาน|ความร้อน|เสียง|แม่เหล็ก/.test(txt)) add('physics');
-    if (/สาร|เคมี|ปฏิกิริยา|กรด|เบส|วัสดุ|ธาตุ|อะตอม/.test(txt)) add('chemistry');
-    if (/เซลล์|พืช|สิ่งมีชีวิต|ร่างกาย|ระบบนิเวศ|พันธุกรรม|ยีน|ชีว/.test(txt)) add('biology');
-    if (/โลก|บรรยากาศ|ดาราศาสตร์|สุริยะ|อวกาศ|ธรณี|ทรัพยากรพลังงาน/.test(txt)) add('earth_space');
-    if (/คณิต|สมการ|พหุนาม|เรขาคณิต|ตรีโกณ|สถิติ|ความน่าจะเป็น|วงกลม|ฟังก์ชัน/.test(txt)) add('math');
+    const srcGroup = window.MAXUPS_CONFIG.inferSourceGroup(q);
+    const topicKey = String(q.topicId || '').trim();
+    const ipstMap = window.MAXUPS_CONFIG.ipstTopicTagMap || {};
+    if (topicKey && ipstMap[topicKey]) {
+      ipstMap[topicKey].forEach(add);
+      if (out.length > 0) return out;
+    }
+    if (srcGroup === 'ipst' && topicKey && ipstMap['ipst_' + topicKey]) {
+      ipstMap['ipst_' + topicKey].forEach(add);
+      if (out.length > 0) return out;
+    }
+    if (srcGroup === 'aksorn' && topicKey && window.MAXUPS_CONFIG.topicTagMap[topicKey]) {
+      window.MAXUPS_CONFIG.topicTagMap[topicKey].forEach(add);
+      if (out.length > 0) return out;
+    }
+
+    const matchKeywords = function (txt) {
+      if (!txt) return;
+      if (/คณิต|สมการ|พหุนาม|เรขาคณิต|ตรีโกณ|สถิติ|ความน่าจะเป็น|วงกลม|ฟังก์ชัน/.test(txt)) add('math');
+      if (/โลก|บรรยากาศ|ดาราศาสตร์|สุริยะ|อวกาศ|ธรณี|ทรัพยากรพลังงาน/.test(txt)) add('earth_space');
+      if (/เซลล์|พืช|สิ่งมีชีวิต|ร่างกาย|ระบบนิเวศ|พันธุ|ยีน|ชีววิทยา|ชีวภาพ/.test(txt)) add('biology');
+      if (/ไฟฟ้า|คลื่น|แสง|แรง|เคลื่อนที่|พลังงานความร้อน|ความร้อน|งานและพลังงาน|เสียง|แม่เหล็ก/.test(txt)) add('physics');
+      if (/ปฏิกิริยาเคมี|เคมี|สารรอบตัว|สารละลาย|แยกสาร|กรด|เบส|วัสดุ|ธาตุ|อะตอม/.test(txt)) add('chemistry');
+    };
+    matchKeywords(String(q.topicName || '').toLowerCase());
+    if (out.length === 0) {
+      matchKeywords(String(q.subtopicName || '').toLowerCase());
+    }
     return out.length > 0 ? out : ['physics'];
   },
   inferQuestionGrade: function (q) {
@@ -135,6 +179,36 @@ window.MAXUPS_CONFIG = {
       softBg: '#ECFDF5',
       border: '#A7F3D0',
       icon: 'microscope'
+    },
+    {
+      id: 'math_m1',
+      name: 'คณิตศาสตร์ ม.1',
+      shortName: 'คณิต ม.1',
+      level: 'ม.1',
+      color: '#0B48A1',
+      softBg: '#EFF6FF',
+      border: '#BFDBFE',
+      icon: 'calculator'
+    },
+    {
+      id: 'math_m2',
+      name: 'คณิตศาสตร์ ม.2',
+      shortName: 'คณิต ม.2',
+      level: 'ม.2',
+      color: '#1D4ED8',
+      softBg: '#EFF6FF',
+      border: '#BFDBFE',
+      icon: 'calculator'
+    },
+    {
+      id: 'math_m3',
+      name: 'คณิตศาสตร์ ม.3',
+      shortName: 'คณิต ม.3',
+      level: 'ม.3',
+      color: '#1E40AF',
+      softBg: '#EFF6FF',
+      border: '#BFDBFE',
+      icon: 'calculator'
     },
     {
       id: 'math_j',

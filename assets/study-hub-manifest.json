@@ -1,0 +1,240 @@
+{
+  "version": "0.2-classroom",
+  "updatedAt": "2026-12-15",
+  "topTags": [
+    {
+      "id": "CC",
+      "label": "CC1",
+      "group": "PLE",
+      "sheetKey": "Sheet_CC",
+      "description": "PLE Core Competency (CC1 · คลังข้อสอบหลักพร้อมทำ)",
+      "battleBank": "battle-bank-cc.json",
+      "categories": [
+        {
+          "id": "Clinic",
+          "name": "Clinical Pharmacy (Clinic)",
+          "program": "BOTH",
+          "courses": [
+            { "code": "CC-CL-CV", "short": "Cardiovascular", "name": "Cardiovascular & Hypertension", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 1120, "chunk": "data/cc/clinic_cv.json", "live": true },
+            { "code": "CC-CL-ID", "short": "Infectious Dis", "name": "Infectious Diseases & Antimicrobials", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 1080, "chunk": "data/cc/clinic_id.json", "live": true },
+            { "code": "CC-CL-END", "short": "Endocrine & DM", "name": "Endocrinology, Diabetes & Thyroid", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 840, "chunk": "data/cc/clinic_end.json", "live": true },
+            { "code": "CC-CL-CNS", "short": "CNS & Psych", "name": "Neurology & Psychiatry", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 760, "chunk": "data/cc/clinic_cns.json", "live": true },
+            { "code": "CC-CL-MISC", "short": "GI / Resp / Renal", "name": "GI, Respiratory, Renal, Derm & Onco", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 1350, "chunk": "data/cc/clinic_misc.json", "live": true }
+          ]
+        },
+        {
+          "id": "Product",
+          "name": "Pharmaceutical Sciences (Product)",
+          "program": "BOTH",
+          "courses": [
+            { "code": "CC-PR-FORM", "short": "Dosage Forms", "name": "Formulation, Compounding & Biopharmaceutics", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 1420, "chunk": "data/cc/prod_form.json", "live": true },
+            { "code": "CC-PR-QC", "short": "QC & Analysis", "name": "Pharmaceutical Analysis, Stability & Sterile", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 1180, "chunk": "data/cc/prod_qc.json", "live": true },
+            { "code": "CC-PR-HERB", "short": "Herbal & Bio", "name": "Pharmacognosy, Biologics & Supplements", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 610, "chunk": "data/cc/prod_herb.json", "live": true }
+          ]
+        },
+        {
+          "id": "SAP",
+          "name": "Social & Administrative Pharmacy (SAP)",
+          "program": "BOTH",
+          "courses": [
+            { "code": "CC-SAP-LAW", "short": "Pharmacy Law", "name": "Pharmacy Law, Regulations & Ethics", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 460, "chunk": "data/cc/sap_law.json", "live": true },
+            { "code": "CC-SAP-MGT", "short": "EBM & Econ", "name": "EBM, Pharmacoeconomics & Drug System", "sem": "PLE", "cr": 0, "program": "BOTH", "estQuestions": 380, "chunk": "data/cc/sap_mgt.json", "live": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "IP",
+      "label": "IP1",
+      "group": "PLE",
+      "sheetKey": "Sheet_IP",
+      "description": "PLE Industrial Pharmacy (IP1 · คลังสอบใบประกอบ)",
+      "categories": [
+        {
+          "id": "Formulation",
+          "name": "Formulation & Scale-Up",
+          "program": "IP",
+          "courses": [
+            { "code": "IP-FORM", "short": "Preform & Solid", "name": "Preformulation, Solid/Liquid & Process Scale-Up", "sem": "PLE", "cr": 0, "program": "IP", "estQuestions": 650, "chunk": "data/ip/formulation.json" }
+          ]
+        },
+        {
+          "id": "Engineering",
+          "name": "Pharmaceutical Engineering",
+          "program": "IP",
+          "courses": [
+            { "code": "IP-ENG", "short": "HVAC / Water / Plant", "name": "Cleanroom, HVAC, Water System & Qualification", "sem": "PLE", "cr": 0, "program": "IP", "estQuestions": 420, "chunk": "data/ip/engineering.json" }
+          ]
+        },
+        {
+          "id": "QC",
+          "name": "QC, Validation & Stability",
+          "program": "IP",
+          "courses": [
+            { "code": "IP-QC", "short": "QC & Validation", "name": "Pharmacopoeia, Method Validation & Stability", "sem": "PLE", "cr": 0, "program": "IP", "estQuestions": 580, "chunk": "data/ip/qc.json" }
+          ]
+        },
+        {
+          "id": "GMP_RA",
+          "name": "GMP / PIC/S & Regulatory Affairs",
+          "program": "IP",
+          "courses": [
+            { "code": "IP-GMP", "short": "GMP & ACTD", "name": "PIC/S GMP, PQS, Data Integrity & ASEAN Dossier", "sem": "PLE", "cr": 0, "program": "IP", "estQuestions": 540, "chunk": "data/ip/gmp_ra.json" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PC",
+      "label": "PC1",
+      "group": "PLE",
+      "sheetKey": "Sheet_PC",
+      "description": "PLE Pharmaceutical Care (PC1 · คลังสอบใบประกอบ)",
+      "categories": [
+        {
+          "id": "Pharmacotherapy",
+          "name": "Advanced Pharmacotherapy Cases",
+          "program": "PC",
+          "courses": [
+            { "code": "PC-IM", "short": "Internal Med", "name": "Inpatient Internal Medicine & Critical Cases", "sem": "PLE", "cr": 0, "program": "PC", "estQuestions": 920, "chunk": "data/pc/im.json" },
+            { "code": "PC-AMB", "short": "Ambulatory Care", "name": "Chronic Disease & Ambulatory Clinic Cases", "sem": "PLE", "cr": 0, "program": "PC", "estQuestions": 780, "chunk": "data/pc/amb.json" }
+          ]
+        },
+        {
+          "id": "ClinicalPK",
+          "name": "Clinical PK / TDM & Nutrition",
+          "program": "PC",
+          "courses": [
+            { "code": "PC-TDM", "short": "TDM & EN/PN", "name": "Vancomycin/Aminoglycosides TDM & EN/PN Support", "sem": "PLE", "cr": 0, "program": "PC", "estQuestions": 540, "chunk": "data/pc/tdm.json" }
+          ]
+        },
+        {
+          "id": "Service",
+          "name": "ADR, DIS & Pharmacy Service",
+          "program": "PC",
+          "courses": [
+            { "code": "PC-SRV", "short": "ADR / DIS / HA", "name": "Naranjo/ADR, Drug Info, Medication Safety & HA", "sem": "PLE", "cr": 0, "program": "PC", "estQuestions": 460, "chunk": "data/pc/service.json" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CLASSROOM",
+      "label": "RxCU POI",
+      "group": "CLASSROOM",
+      "sheetKey": "Sheet_Classroom",
+      "description": "รวมรายวิชาชั้นปี 1–5 จำนวน 53 วิชา (Pharm Care & Pharm Sci)",
+      "categories": [
+        {
+          "id": "SCI",
+          "name": "Basic Science",
+          "program": "BOTH",
+          "courses": [
+            { "code": "2301103", "short": "Calculus I", "name": "Calculus I", "sem": "Sem 1", "cr": 3, "year": "Y1", "program": "BOTH", "estQuestions": 320, "chunk": "data/classroom/2301103.json" },
+            { "code": "2302161", "short": "Gen Chem", "name": "General Chemistry", "sem": "Sem 1", "cr": 3, "year": "Y1", "program": "BOTH", "estQuestions": 480, "chunk": "data/classroom/2302161.json" },
+            { "code": "2603282", "short": "Biostat", "name": "Statistics for Biological Science", "sem": "Sem 1", "cr": 3, "year": "Y1", "program": "BOTH", "estQuestions": 350, "chunk": "data/classroom/2603282.json" },
+            { "code": "2302236", "short": "Phys Chem", "name": "Physical Chemistry", "sem": "Sem 2", "cr": 2, "year": "Y1", "program": "BOTH", "estQuestions": 290, "chunk": "data/classroom/2302236.json" },
+            { "code": "2302263", "short": "Org Chem I", "name": "Organic Chemistry I", "sem": "Sem 2", "cr": 3, "year": "Y1", "program": "BOTH", "estQuestions": 520, "chunk": "data/classroom/2302263.json" },
+            { "code": "2302162", "short": "Chem Lab", "name": "Chemistry Lab for Pharm Sci", "sem": "Sem 2", "cr": 1, "year": "Y1", "program": "BOTH", "estQuestions": 140, "chunk": "data/classroom/2302162.json" },
+            { "code": "2304116", "short": "Physics", "name": "Physics for Pharm Sci", "sem": "Sem 2", "cr": 2, "year": "Y1", "program": "BOTH", "estQuestions": 260, "chunk": "data/classroom/2304116.json" },
+            { "code": "2302264", "short": "Org Chem II", "name": "Organic Chemistry II", "sem": "Sem 1", "cr": 3, "year": "Y2", "program": "BOTH", "estQuestions": 460, "chunk": "data/classroom/2302264.json" }
+          ]
+        },
+        {
+          "id": "MED",
+          "name": "Pre-Clinical Science",
+          "program": "BOTH",
+          "courses": [
+            { "code": "3300231", "short": "Physio I", "name": "Physiology & Clinical Biochemistry I", "sem": "Sem 1", "cr": 3, "year": "Y2", "program": "BOTH", "estQuestions": 620, "chunk": "data/classroom/3300231.json" },
+            { "code": "3300232", "short": "Physio II", "name": "Physiology & Clinical Biochemistry II", "sem": "Sem 1", "cr": 3, "year": "Y2", "program": "BOTH", "estQuestions": 640, "chunk": "data/classroom/3300232.json" },
+            { "code": "3300233", "short": "Physio Lab I", "name": "Physiology & Clin Biochem Lab I", "sem": "Sem 1", "cr": 1, "year": "Y2", "program": "BOTH", "estQuestions": 150, "chunk": "data/classroom/3300233.json" },
+            { "code": "3300234", "short": "Physio Lab II", "name": "Physiology & Clin Biochem Lab II", "sem": "Sem 1", "cr": 1, "year": "Y2", "program": "BOTH", "estQuestions": 150, "chunk": "data/classroom/3300234.json" },
+            { "code": "3300235", "short": "Immunology", "name": "Immunology for Pharmacy", "sem": "Sem 1", "cr": 2, "year": "Y2", "program": "BOTH", "estQuestions": 420, "chunk": "data/classroom/3300235.json" }
+          ]
+        },
+        {
+          "id": "BPP",
+          "name": "Basic Pharmacy Principles",
+          "program": "BOTH",
+          "courses": [
+            { "code": "3315101", "short": "Pharmacog I", "name": "Pharmacognosy I", "sem": "Sem 2", "cr": 2, "year": "Y1", "program": "BOTH", "estQuestions": 410, "chunk": "data/classroom/3315101.json" },
+            { "code": "3300113", "short": "Microbio", "name": "Microbiology for Pharmacy", "sem": "Sem 1", "cr": 1.5, "year": "Y2", "program": "BOTH", "estQuestions": 390, "chunk": "data/classroom/3300113.json" },
+            { "code": "3300230", "short": "CellBio & Biochem", "name": "Cell Biology & Biochemistry", "sem": "Sem 1", "cr": 4, "year": "Y2", "program": "BOTH", "estQuestions": 710, "chunk": "data/classroom/3300230.json" },
+            { "code": "3300236", "short": "Pharm Nutr", "name": "Pharmaceutical Nutrition", "sem": "Sem 2", "cr": 1.5, "year": "Y2", "program": "BOTH", "estQuestions": 260, "chunk": "data/classroom/3300236.json" },
+            { "code": "3300237", "short": "DDD & Tox", "name": "Drug Discovery, Drug Action & Toxicology", "sem": "Sem 2", "cr": 5, "year": "Y2", "program": "BOTH", "estQuestions": 980, "chunk": "data/classroom/3300237.json" }
+          ]
+        },
+        {
+          "id": "IDT",
+          "name": "Integrated Drug Therapy",
+          "program": "BOTH",
+          "courses": [
+            { "code": "3300331", "short": "IDT I", "name": "IDT I (Patient Evaluation & Care Plan)", "sem": "Sem 2", "cr": 1.5, "year": "Y2", "program": "BOTH", "estQuestions": 240, "chunk": "data/classroom/3300331.json" },
+            { "code": "3300332", "short": "IDT II", "name": "IDT II (ANS, Pain, Gout, GI, Resp, Derm)", "sem": "Sem 2", "cr": 5, "year": "Y2", "program": "BOTH", "estQuestions": 1120, "chunk": "data/classroom/3300332.json" },
+            { "code": "3300333", "short": "IDT III", "name": "IDT III (Infectious Diseases)", "sem": "Sem 1/2", "cr": 5, "year": "Y3", "program": "BOTH", "estQuestions": 1250, "chunk": "data/classroom/3300333.json" },
+            { "code": "3300334", "short": "IDT IV", "name": "IDT IV (Endocrine, DM, Thyroid, Bone)", "sem": "Sem 1/2", "cr": 4, "year": "Y3", "program": "BOTH", "estQuestions": 960, "chunk": "data/classroom/3300334.json" },
+            { "code": "3300335", "short": "IDT V", "name": "IDT V (HT, DLP, Chronic CV, Early CKD)", "sem": "Sem 2", "cr": 4, "year": "Y3", "program": "BOTH", "estQuestions": 1080, "chunk": "data/classroom/3300335.json" },
+            { "code": "3300433", "short": "IDT VI", "name": "IDT VI (CNS & Neuropsychiatric Disorders)", "sem": "Sem 1", "cr": 5, "year": "Y4", "program": "BOTH", "estQuestions": 1050, "chunk": "data/classroom/3300433.json" },
+            { "code": "3300434", "short": "IDT VII", "name": "IDT VII (Hematology, Immunology, Oncology)", "sem": "Sem 1", "cr": 2.5, "year": "Y4", "program": "BOTH", "estQuestions": 680, "chunk": "data/classroom/3300434.json" }
+          ]
+        },
+        {
+          "id": "IDQ",
+          "name": "Integrated Drug Development & QC",
+          "program": "BOTH",
+          "courses": [
+            { "code": "3300238", "short": "IDQ I", "name": "IDQ I (Pharm Analysis I, Pharmacopoeia)", "sem": "Sem 1", "cr": 2.5, "year": "Y3", "program": "BOTH", "estQuestions": 520, "chunk": "data/classroom/3300238.json" },
+            { "code": "3300240", "short": "IDQ LAB I", "name": "IDQ Lab I (Pharm Analysis Lab I)", "sem": "Sem 1", "cr": 1, "year": "Y3", "program": "IP", "estQuestions": 180, "chunk": "data/classroom/3300240.json" },
+            { "code": "3300239", "short": "IDQ II", "name": "IDQ II (Spectroscopy, Chromatography, Validation)", "sem": "Sem 2", "cr": 2.5, "year": "Y3", "program": "BOTH", "estQuestions": 560, "chunk": "data/classroom/3300239.json" },
+            { "code": "3300241", "short": "IDQ LAB II", "name": "IDQ Lab II (Analysis & Micro QC Lab II)", "sem": "Sem 2", "cr": 1, "year": "Y3", "program": "IP", "estQuestions": 180, "chunk": "data/classroom/3300241.json" },
+            { "code": "3300242", "short": "IDQ III", "name": "IDQ III (Dosage Form Design, Stability, BUD)", "sem": "Sem 2", "cr": 2, "year": "Y2", "program": "BOTH", "estQuestions": 410, "chunk": "data/classroom/3300242.json" },
+            { "code": "3300243", "short": "IDQ IV", "name": "IDQ IV (Liquid, Semi-Solid, Solid, Compounding)", "sem": "Sem 1", "cr": 4, "year": "Y3", "program": "BOTH", "estQuestions": 840, "chunk": "data/classroom/3300243.json" },
+            { "code": "3300338", "short": "IDQ V", "name": "IDQ V (Sterile, Radiopharm, Devices, BE)", "sem": "Sem 2", "cr": 4, "year": "Y3", "program": "BOTH", "estQuestions": 860, "chunk": "data/classroom/3300338.json" },
+            { "code": "3300431", "short": "IDQ VI", "name": "IDQ VI (Biologics, QbD, Biosimilars)", "sem": "Sem 1", "cr": 3, "year": "Y4", "program": "BOTH", "estQuestions": 640, "chunk": "data/classroom/3300431.json" },
+            { "code": "3300432", "short": "IDQ VII", "name": "IDQ VII (Herbal Products, Supplements, Medical Food)", "sem": "Sem 2", "cr": 2, "year": "Y4", "program": "BOTH", "estQuestions": 420, "chunk": "data/classroom/3300432.json" }
+          ]
+        },
+        {
+          "id": "IDG",
+          "name": "Integrated Drug & Health System Governance",
+          "program": "BOTH",
+          "courses": [
+            { "code": "3300112", "short": "IDG I", "name": "IDG I (Health & Drug System, Ethics)", "sem": "Sem 1", "cr": 2, "year": "Y1", "program": "BOTH", "estQuestions": 280, "chunk": "data/classroom/3300112.json" },
+            { "code": "3300244", "short": "IDG II", "name": "IDG II (EBM, Pharmacoepidemiology, DIS)", "sem": "Sem 2", "cr": 2, "year": "Y2", "program": "BOTH", "estQuestions": 380, "chunk": "data/classroom/3300244.json" },
+            { "code": "3300336", "short": "IDG III", "name": "IDG III (Consumer Protection, HTA, Pharmacoeconomics)", "sem": "Sem 1/2", "cr": 2, "year": "Y3", "program": "BOTH", "estQuestions": 410, "chunk": "data/classroom/3300336.json" },
+            { "code": "3300340", "short": "IDG IV", "name": "IDG IV (Communication, Health Behavior, Promotion)", "sem": "Sem 1/2", "cr": 2, "year": "Y3", "program": "BOTH", "estQuestions": 340, "chunk": "data/classroom/3300340.json" },
+            { "code": "3300435", "short": "IDG V", "name": "IDG V (Drug System Management, GxPs, National Policy)", "sem": "Sem 1", "cr": 2, "year": "Y4", "program": "BOTH", "estQuestions": 460, "chunk": "data/classroom/3300435.json" },
+            { "code": "3300436", "short": "IDG VI", "name": "IDG VI (Pharmacy Law, Regulations & Ethics)", "sem": "Sem 2", "cr": 2, "year": "Y4", "program": "BOTH", "estQuestions": 580, "chunk": "data/classroom/3300436.json" },
+            { "code": "0295107", "short": "Patient Safety", "name": "Patient Safety (Required Gen-Ed)", "sem": "Sem 2", "cr": 3, "year": "Y2", "program": "BOTH", "estQuestions": 180, "chunk": "data/classroom/0295107.json" }
+          ]
+        },
+        {
+          "id": "PT",
+          "name": "Advanced Pharmacotherapy & Clinical Care",
+          "program": "PC",
+          "courses": [
+            { "code": "3312501", "short": "Clin Skills", "name": "Clinical Skills in Pharmaceutical Care", "sem": "Sem 2", "cr": 2, "year": "Y4", "program": "PC", "estQuestions": 410, "chunk": "data/classroom/3312501.json" },
+            { "code": "3312502", "short": "Adv Pharm Serv", "name": "Advanced Pharmacy Service System", "sem": "Sem 2", "cr": 1.5, "year": "Y4", "program": "PC", "estQuestions": 290, "chunk": "data/classroom/3312502.json" },
+            { "code": "3314553", "short": "Med Nutr Ther", "name": "Medical Nutrition Therapy (EN/PN)", "sem": "Sem 2", "cr": 1.5, "year": "Y4", "program": "PC", "estQuestions": 360, "chunk": "data/classroom/3314553.json" },
+            { "code": "3312503", "short": "PT I", "name": "Pharmacotherapy I (CV, DM, Nephrology)", "sem": "Sem 2", "cr": 4, "year": "Y4", "program": "PC", "estQuestions": 880, "chunk": "data/classroom/3312503.json" },
+            { "code": "3312504", "short": "PT II", "name": "Pharmacotherapy II (Infectious Diseases, Oncology)", "sem": "Sem 1", "cr": 3, "year": "Y5", "program": "PC", "estQuestions": 760, "chunk": "data/classroom/3312504.json" },
+            { "code": "3312505", "short": "PT III", "name": "Pharmacotherapy III (Derm, MSK, Resp, GI, Thyroid, Neuro)", "sem": "Sem 2", "cr": 4, "year": "Y5", "program": "PC", "estQuestions": 840, "chunk": "data/classroom/3312505.json" }
+          ]
+        },
+        {
+          "id": "IND",
+          "name": "Advanced Industrial Pharmacy",
+          "program": "IP",
+          "courses": [
+            { "code": "3311501", "short": "Ind Processing", "name": "Principles of Industrial Pharmaceutical Processing", "sem": "Sem 2", "cr": 3, "year": "Y4", "program": "IP", "estQuestions": 540, "chunk": "data/classroom/3311501.json" },
+            { "code": "3311502", "short": "Ind Engineering", "name": "Principles of Industrial Pharmaceutical Engineering", "sem": "Sem 2", "cr": 2, "year": "Y4", "program": "IP", "estQuestions": 420, "chunk": "data/classroom/3311502.json" },
+            { "code": "3315501", "short": "Pharmacog II", "name": "Pharmacognosy II (Natural Drug Dev)", "sem": "Sem 2", "cr": 2, "year": "Y4", "program": "IP", "estQuestions": 360, "chunk": "data/classroom/3315501.json" },
+            { "code": "3311401", "short": "INT GMP", "name": "Integrated Good Manufacturing Practice (GMP)", "sem": "Sem 1", "cr": 2, "year": "Y5", "program": "IP", "estQuestions": 480, "chunk": "data/classroom/3311401.json" },
+            { "code": "3311503", "short": "Reg Tech Req", "name": "Technical Requirement for Drug Registration (ACTD)", "sem": "Sem 1", "cr": 1, "year": "Y5", "program": "IP", "estQuestions": 310, "chunk": "data/classroom/3311503.json" },
+            { "code": "3314501", "short": "Drug QC I", "name": "Drug Quality Control I (Validation & Verification)", "sem": "Sem 1", "cr": 2, "year": "Y5", "program": "IP", "estQuestions": 450, "chunk": "data/classroom/3314501.json" }
+          ]
+        }
+      ]
+    }
+  ]
+}

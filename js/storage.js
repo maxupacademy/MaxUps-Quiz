@@ -65,6 +65,14 @@ window.MaxUpsStorage = (function () {
     return readJson(KEYS.stats, {});
   }
 
+  function markSeen(questionId) {
+    if (!questionId) return;
+    const seen = new Set(getSeenIds());
+    if (seen.has(questionId)) return;
+    seen.add(questionId);
+    writeJson(KEYS.seen, Array.from(seen));
+  }
+
   function recordAnswer(questionId, isCorrect) {
     const seen = new Set(getSeenIds());
     seen.add(questionId);
@@ -142,6 +150,7 @@ window.MaxUpsStorage = (function () {
     getStarredIds,
     getSeenIds,
     getQuestionStats,
+    markSeen,
     recordAnswer,
     toggleStar,
     isStarred,
