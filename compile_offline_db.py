@@ -305,10 +305,23 @@ def _rows_to_dicts(values):
     return out
 
 
-def fetch_sheets_data(config, write_syllabus_csv=True):
+def select_tabs_for_filter(config, subject='ALL', level='ALL'):
+    tab_map = config.get('tabMap')
+    if isinstance(tab_map, list) and tab_map:
+        selected = [
+            entry['tab'] for entry in tab_map
+            if (subject == 'ALL' or entry.get('subject') == subject)
+            and (level == 'ALL' or entry.get('level') == level)
+        ]
+        if selected:
+            return selected
+    return list(config.get('questionTabs', ['Questions', 'Mock_Questions']))
+
+
+def fetch_sheets_data(config, write_syllabus_csv=True, subject='ALL', level='ALL'):
     spreadsheet_id = config['spreadsheetId']
     syl_tab = config.get('syllabusTab', 'Taxonomy_Syllabus')
-    q_tabs = config.get('questionTabs', ['Questions', 'Mock_Questions'])
+    q_tabs = select_tabs_for_filter(config, subject=subject, level=level)
 
     creds = None
     try:
@@ -632,6 +645,19 @@ window.QUIZ_OFFLINE_DB = [];
     tmp_out = BASE_DIR / 'quiz-data-offline.js.tmp'
     tmp_out.write_bytes(loader_bytes)
     tmp_out.replace(out_path)
+
+    sw_path = BASE_DIR / 'sw.js'
+    if sw_path.exists():
+        build_id = datetime.now().strftime('%Y%m%d-%H%M%S')
+        sw_text = sw_path.read_text(encoding='utf-8')
+        new_sw = re.sub(
+            r"const DATA_BUILD_ID\s*=\s*'[^']*';",
+            f"const DATA_BUILD_ID = '{build_id}';",
+            sw_text
+        )
+        if new_sw != sw_text:
+            sw_path.write_text(new_sw, encoding='utf-8')
+
     print(f'\n[OK] Wrote {out_path.name} ({len(loader_bytes) / 1024:.1f} KB) + {len(written_payloads)} chunks in {chunk_rel_dir}/')
 
 
@@ -640,7 +666,7 @@ def compile_db(source='local', subject='ALL', level='ALL', exam_set='ALL', check
     print(f'[START] MaxUps Quiz Compiler | source={source} | subject={subject} | level={level} | set={exam_set} | check={check_only}')
 
     if source == 'sheets':
-        raw_rows, syllabus_catalog = fetch_sheets_data(config, write_syllabus_csv=(not check_only))
+        raw_rows, syllabus_catalog = fetch_sheets_data(config, write_syllabus_csv=(not check_only), subject=subject, level=level)
         source_label = 'MaxUps Google Sheets (Chunked)'
     else:
         raw_rows = load_local_questions()

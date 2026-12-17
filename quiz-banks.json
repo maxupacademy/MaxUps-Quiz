@@ -4,8 +4,28 @@
   "gasWebAppUrl": "https://script.google.com/macros/s/AKfycbw6tVxZ6IAtm8MaFTPs96UXt7d9IXzEsH1PWrH4GfVDeSglCk6_tO6NmWvBKhVmbEzddQ/exec",
   "syllabusTab": "Taxonomy_Syllabus",
   "questionTabs": [
-    "Questions",
-    "Mock_Questions"
+    "คณิต_ม.ต้น",
+    "คณิต_ม.ปลาย",
+    "ฟิสิกส์_ม.ต้น",
+    "ฟิสิกส์_ม.ปลาย",
+    "เคมี_ม.ต้น",
+    "เคมี_ม.ปลาย",
+    "ชีวะ_ม.ต้น",
+    "ชีวะ_ม.ปลาย",
+    "วิทย์โลก_ม.ต้น",
+    "วิทย์โลก_ม.ปลาย"
+  ],
+  "tabMap": [
+    { "tab": "คณิต_ม.ต้น", "subject": "คณิตศาสตร์", "level": "ม.ต้น" },
+    { "tab": "คณิต_ม.ปลาย", "subject": "คณิตศาสตร์", "level": "ม.ปลาย" },
+    { "tab": "ฟิสิกส์_ม.ต้น", "subject": "ฟิสิกส์", "level": "ม.ต้น" },
+    { "tab": "ฟิสิกส์_ม.ปลาย", "subject": "ฟิสิกส์", "level": "ม.ปลาย" },
+    { "tab": "เคมี_ม.ต้น", "subject": "เคมี", "level": "ม.ต้น" },
+    { "tab": "เคมี_ม.ปลาย", "subject": "เคมี", "level": "ม.ปลาย" },
+    { "tab": "ชีวะ_ม.ต้น", "subject": "ชีววิทยา", "level": "ม.ต้น" },
+    { "tab": "ชีวะ_ม.ปลาย", "subject": "ชีววิทยา", "level": "ม.ปลาย" },
+    { "tab": "วิทย์โลก_ม.ต้น", "subject": "วิทย์โลกฯ", "level": "ม.ต้น" },
+    { "tab": "วิทย์โลก_ม.ปลาย", "subject": "วิทย์โลกฯ", "level": "ม.ปลาย" }
   ],
   "chunkDir": "data/maxup",
   "maxChunkBytes": 10485760,

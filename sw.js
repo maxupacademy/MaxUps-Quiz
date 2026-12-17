@@ -1,4 +1,5 @@
-const CACHE_NAME = 'maxups-quiz-v3.6';
+const CACHE_NAME = 'maxups-quiz-v3.8';
+const DATA_BUILD_ID = '20261218-014214';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
 const MEDIA_CACHE = 'maxups-quiz-media-v1';
@@ -14,8 +15,8 @@ const CORE_ASSETS = [
   './assets/practice-ui.css?v=334',
   './assets/evolution-stage.css?v=314',
   './assets/kaitun/poses.webp',
-  './assets/kaitun/buddy.css?v=313',
-  './assets/kaitun/buddy.js?v=313',
+  './assets/kaitun/buddy.css?v=314',
+  './assets/kaitun/buddy.js?v=314',
   './assets/kaitun/rain.gif',
   './assets/kaitun/fire.gif',
   './assets/kaitun/sun.gif',
@@ -50,9 +51,9 @@ const CORE_ASSETS = [
   './assets/pokemon-pvp.js?v=341.7',
   './assets/question-history.js?v=293',
   './assets/quiz-paper-editor.js?v=308',
-  './assets/maxup-theme.css?v=13',
-  './assets/maxup-topic-icons.js?v=15',
-  './assets/maxup-adapter.js?v=15',
+  './assets/maxup-theme.css?v=16',
+  './assets/maxup-topic-icons.js?v=16',
+  './assets/maxup-adapter.js?v=16',
   './favicon.svg',
   './favicon.ico',
   './favicon-16x16.png',
@@ -198,7 +199,7 @@ self.addEventListener('fetch', event => {
     const network = networkUpdate(event, cache, key, isQuestionBank ? 'no-cache' : request.cache, gameAsset ? cached : Promise.resolve(null));
     const forcedAppUpdate = isQuestionBank && request.referrer && new URL(request.referrer, request.url).searchParams.has('_v');
     // An app update waits for the fresh bank to avoid redisplaying the same update prompt.
-    const preferNetwork = request.cache === 'reload' || forcedAppUpdate;
+    const preferNetwork = isQuestionBank || request.cache === 'reload' || forcedAppUpdate;
     const available = network.then(response => response.status >= 500 ? null : response).catch(() => null);
     event.respondWith((async () => {
       const store = await cache;
