@@ -89,6 +89,17 @@
     } catch (_) {}
   }
 
+  function isCurrentUserAdmin() {
+    try {
+      if (typeof window.isAnnouncementAdminSession === 'function' && window.isAnnouncementAdminSession()) return true;
+      const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+      if (u && u.username && typeof window.isUserAllowedAdmin === 'function') {
+        return !!window.isUserAllowedAdmin(u.username);
+      }
+    } catch (_) {}
+    return false;
+  }
+
   let adminConfig = loadAdminConfig();
   let selectedSubject = adminConfig.defaultTabFeatured ? 'FEATURED' : 'ALL';
   let selectedLevel = 'ALL';
@@ -341,8 +352,24 @@
     } catch (_) {}
   }
 
+  function normalizeOfflineQuestionImages() {
+    try {
+      if (typeof window.normalizeImageUrl !== 'function') return;
+      const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
+      Object.values(qMap).forEach(list => {
+        if (!Array.isArray(list)) return;
+        list.forEach(q => {
+          if (!q) return;
+          if (q.questionImage) q.questionImage = window.normalizeImageUrl(q.questionImage) || q.questionImage;
+          if (q.answerImage) q.answerImage = window.normalizeImageUrl(q.answerImage) || q.answerImage;
+        });
+      });
+    } catch (_) {}
+  }
+
   function ensureAllDecksLoaded() {
     try {
+      normalizeOfflineQuestionImages();
       if (typeof window.selectTrack === 'function') {
         window.selectTrack('ALL');
       } else if (typeof window.switchTrack === 'function') {
@@ -612,16 +639,18 @@
 
   function renderFeaturedBrowserHtml() {
     const visiblePresets = (adminConfig.presets || []).filter(p => p && p.visible !== false);
+    const canEdit = isCurrentUserAdmin();
     const barHtml = `
       <div class="mx-admin-bar">
         <div style="font-size:0.86rem;color:#7C2D12;line-height:1.45;">
           <strong>ชุดข้อสอบแนะนำโดยผู้สอน (Featured Presets)</strong>
-          <div style="font-size:0.78rem;color:#9A3412;">กดที่การ์ดเพื่อเริ่มทำ หรือกดแก้ไข/ลบที่การ์ดได้ทันที</div>
+          <div style="font-size:0.78rem;color:#9A3412;">${canEdit ? 'กดที่การ์ดเพื่อเริ่มทำ หรือกดแก้ไข/ลบที่การ์ดได้ทันที' : 'กดที่การ์ดเพื่อเริ่มทำข้อสอบชุดที่ผู้สอนคัดสรรไว้'}</div>
         </div>
+        ${canEdit ? `
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button type="button" class="mx-admin-btn" id="mxCreatePresetDirectBtn" style="background:#FF7A00;border-color:#FF7A00;color:#FFFFFF;">+ สร้างชุดใหม่</button>
           <button type="button" class="mx-admin-btn" id="mxOpenAdminPresetsBtn">จัดลำดับ / ตั้งค่าหน้าแรก</button>
-        </div>
+        </div>` : ''}
       </div>
     `;
 
@@ -629,7 +658,7 @@
       return barHtml + `
         <div class="mx-empty-state" style="margin-top:14px;">
           <p>ยังไม่มีชุดข้อสอบแนะนำที่เปิดแสดงอยู่</p>
-          <button type="button" class="mx-admin-btn" id="mxOpenAdminPresetsEmptyBtn">+ สร้างชุดข้อสอบแนะนำใหม่</button>
+          ${canEdit ? '<button type="button" class="mx-admin-btn" id="mxOpenAdminPresetsEmptyBtn">+ สร้างชุดข้อสอบแนะนำใหม่</button>' : ''}
         </div>
       `;
     }
@@ -646,10 +675,11 @@
           <p class="mx-preset-desc">${escapeHtml(p.desc || '')}</p>
           <div class="mx-preset-footer">
             <span style="font-size:0.76rem;color:#475569;">${escapeHtml(getPresetSummaryText(p))}</span>
+            ${canEdit ? `
             <span class="mx-preset-card-actions">
               <button type="button" class="mx-preset-act-btn" data-mx-preset-edit="${escapeHtml(p.id)}">แก้ไข</button>
               <button type="button" class="mx-preset-act-btn danger" data-mx-preset-del="${escapeHtml(p.id)}">ลบ</button>
-            </span>
+            </span>` : '<span style="font-size:0.78rem;font-weight:700;color:#FF7A00;">เริ่มทำ →</span>'}
           </div>
         </article>
       `;
@@ -739,14 +769,24 @@
   function bindBrowserEvents(browserEl) {
     if (!browserEl) return;
 
-    document.getElementById('mxCreatePresetDirectBtn')?.addEventListener('click', () => openAdminPresetsModal('__NEW__'));
-    document.getElementById('mxOpenAdminPresetsBtn')?.addEventListener('click', () => openAdminPresetsModal());
-    document.getElementById('mxOpenAdminPresetsEmptyBtn')?.addEventListener('click', () => openAdminPresetsModal('__NEW__'));
+    document.getElementById('mxCreatePresetDirectBtn')?.addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) return;
+      openAdminPresetsModal('__NEW__');
+    });
+    document.getElementById('mxOpenAdminPresetsBtn')?.addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) return;
+      openAdminPresetsModal();
+    });
+    document.getElementById('mxOpenAdminPresetsEmptyBtn')?.addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) return;
+      openAdminPresetsModal('__NEW__');
+    });
 
     browserEl.querySelectorAll('[data-mx-preset-edit]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
         e.preventDefault();
+        if (!isCurrentUserAdmin()) return;
         openAdminPresetsModal(btn.dataset.mxPresetEdit);
       });
     });
@@ -755,6 +795,7 @@
       btn.addEventListener('click', e => {
         e.stopPropagation();
         e.preventDefault();
+        if (!isCurrentUserAdmin()) return;
         const pid = btn.dataset.mxPresetDel;
         const target = (adminConfig.presets || []).find(item => item.id === pid);
         if (!target) return;
@@ -1153,6 +1194,10 @@
   }
 
   function openAdminPresetsModal(initialEditId = null) {
+    if (!isCurrentUserAdmin()) {
+      if (typeof window.showToast === 'function') window.showToast('สิทธิ์ผู้ดูแลระบบ (Admin) เท่านั้น');
+      return;
+    }
     closeMaxUpModal();
     const backdrop = document.createElement('div');
     backdrop.id = 'maxupModalBackdrop';
@@ -2080,6 +2125,15 @@
     if (window._maxupViewsHooked) return;
     window._maxupViewsHooked = true;
 
+    // Sync Lobby Admin state (Featured Presets edit/delete buttons) on login/logout
+    const origUpdateAdminUI = window.updateLobbyAdminUI;
+    if (typeof origUpdateAdminUI === 'function') {
+      window.updateLobbyAdminUI = function () {
+        origUpdateAdminUI.apply(this, arguments);
+        renderMaxUpLobby();
+      };
+    }
+
     const origOpenSim = window.openSimExamPanel;
     if (typeof origOpenSim === 'function') {
       window.openSimExamPanel = function () {
@@ -2177,13 +2231,17 @@
     function resolvePrintImageUrl(rawUrl) {
       const s = String(rawUrl || '').trim();
       if (!s) return '';
+      if (typeof window.normalizeImageUrl === 'function') {
+        const norm = window.normalizeImageUrl(s);
+        if (norm) return norm;
+      }
       if (window.MAXUPS_FIGURE_IDS && window.MAXUPS_FIGURE_IDS[s]) {
-        return `https://lh3.googleusercontent.com/d/${encodeURIComponent(window.MAXUPS_FIGURE_IDS[s])}=w1600`;
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(window.MAXUPS_FIGURE_IDS[s])}&sz=w1600`;
       }
       const m = s.match(/\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/i)
         || s.match(/[?&]id=([A-Za-z0-9_-]{10,})/i)
         || s.match(/googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/i);
-      return m ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(m[1])}=w1600` : s;
+      return m ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(m[1])}&sz=w1600` : s;
     }
 
     function formatPrintTextHtml(raw, options = {}) {

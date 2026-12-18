@@ -10207,7 +10207,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
           </div>
 
           <div class="question-img-wrap" id="qImgWrap">
-            <img class="question-img" id="qImg" src="" alt="รูปคำถาม" onclick="openImgLightbox(this.src)">
+            <img class="question-img" id="qImg" src="" alt="รูปคำถาม" referrerpolicy="no-referrer" onclick="openImgLightbox(this.src)">
           </div>
 
           <div class="question-text" id="questionText">กำลังโหลดโจทย์...</div>
@@ -14951,26 +14951,32 @@ function normalizeImageUrl(val) {
     if (m && m[1]) s = m[1].trim();
   }
 
-  if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:image/') || s.startsWith('images/')) {
-
-    return s;
-
+  // Mapped offline/workbook figures hosted on Google Drive
+  if (window.MAXUPS_FIGURE_IDS && window.MAXUPS_FIGURE_IDS[s]) {
+    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(window.MAXUPS_FIGURE_IDS[s])}&sz=w1600`;
   }
 
-  // Google drive direct preview/id format
-
-  if (s.includes('drive.google.com')) {
-
-    const idMatch = s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/id=([a-zA-Z0-9_-]+)/);
-
+  // Google Drive / googleusercontent URLs -> reliable CORS/ORB-safe thumbnail endpoint
+  if (s.includes('drive.google.com') || s.includes('docs.google.com') || s.includes('googleusercontent.com/d/')) {
+    const idMatch = s.match(/\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{10,})/i)
+      || s.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/i)
+      || s.match(/\/d\/([a-zA-Z0-9_-]{10,})/i)
+      || s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/i);
     if (idMatch && idMatch[1]) {
-
-      return `https://drive.google.com/uc?export=view&id=${idMatch[1]}`;
-
+      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(idMatch[1])}&sz=w1600`;
     }
-
     return s;
+  }
 
+  if (
+    s.startsWith('http://') ||
+    s.startsWith('https://') ||
+    s.startsWith('data:image/') ||
+    s.startsWith('images/') ||
+    s.startsWith('assets/') ||
+    s.startsWith('data/')
+  ) {
+    return s;
   }
 
   // Support bare relative image filenames (e.g. "pharmtutor2024/set2_q86.png")
@@ -21054,7 +21060,7 @@ function renderReadingQuestionBody(q, questionText, choices, choicesId) {
   return `
   <div class="reading-ink-body">
     <div class="quiz-ink-surface" data-reading-ink="left">
-      ${q.questionImage ? `<div class="reading-question-image"><img src="${escapeAttr(q.questionImage)}" onclick="openImgLightbox(this.src)" alt="รูปคำถาม"></div>` : ''}
+      ${q.questionImage ? `<div class="reading-question-image"><img src="${escapeAttr(normalizeImageUrl(q.questionImage))}" onclick="openImgLightbox(this.src)" alt="รูปคำถาม"></div>` : ''}
       ${context}
       <div class="browse-card-question">${formatQuestionText(questionText || '')}</div>
     </div>
@@ -21264,7 +21270,7 @@ function renderScrollPractice() {
 
     if (q.questionImage) {
 
-      imgHtml = `<img class="scroll-q-img" src="${q.questionImage}" alt="รูปคำถามข้อ ${qNum}" onclick="openImgLightbox(this.src)">`;
+      imgHtml = `<img class="scroll-q-img" src="${escapeAttr(normalizeImageUrl(q.questionImage))}" alt="รูปคำถามข้อ ${qNum}" onclick="openImgLightbox(this.src)">`;
 
     }
 
@@ -21340,7 +21346,7 @@ function renderScrollPractice() {
 
     if (q.answerImage) {
 
-      expImgHtml = `<div style="margin-top:8px;"><img class="scroll-q-img" src="${q.answerImage}" alt="รูปเฉลยข้อ ${qNum}" onclick="openImgLightbox(this.src)"></div>`;
+      expImgHtml = `<div style="margin-top:8px;"><img class="scroll-q-img" src="${escapeAttr(normalizeImageUrl(q.answerImage))}" alt="รูปเฉลยข้อ ${qNum}" onclick="openImgLightbox(this.src)"></div>`;
 
     }
 
@@ -21844,7 +21850,7 @@ function renderQuizQuestion() {
 
   if (q.questionImage) {
 
-    qImg.src = q.questionImage;
+    qImg.src = normalizeImageUrl(q.questionImage);
 
     qImgWrap.classList.add('show');
 
@@ -22164,7 +22170,7 @@ function submitAnswerPracticeMode() {
   const ansImgWrap = document.getElementById('ansImgWrap');
   const ansImg = document.getElementById('ansImg');
   if (q.answerImage) {
-    if (ansImg) ansImg.src = q.answerImage;
+    if (ansImg) ansImg.src = normalizeImageUrl(q.answerImage);
     if (ansImgWrap) ansImgWrap.style.display = 'block';
   } else {
     if (ansImg) ansImg.src = '';
@@ -22932,7 +22938,7 @@ function renderExamReview() {
 
 
 
-        ${q.questionImage ? `<div style="text-align:center; margin:8px 0 12px;"><img src="${q.questionImage}" style="max-height:220px; max-width:100%; border-radius:10px; border:1px solid var(--border); cursor:pointer;" onclick="openImgLightbox(this.src)" alt="รูปคำถาม"></div>` : ''}
+        ${q.questionImage ? `<div style="text-align:center; margin:8px 0 12px;"><img src="${escapeAttr(normalizeImageUrl(q.questionImage))}" style="max-height:220px; max-width:100%; border-radius:10px; border:1px solid var(--border); cursor:pointer;" onclick="openImgLightbox(this.src)" alt="รูปคำถาม"></div>` : ''}
 
 
 
@@ -22971,7 +22977,7 @@ function renderExamReview() {
 
           </div>
 
-          ${q.answerImage ? `<div style="text-align:center; margin-top:10px;"><img src="${q.answerImage}" style="max-height:220px; max-width:100%; border-radius:8px; border:1px solid var(--border); cursor:pointer;" onclick="openImgLightbox(this.src)" alt="รูปเฉลย"></div>` : ''}
+          ${q.answerImage ? `<div style="text-align:center; margin-top:10px;"><img src="${escapeAttr(normalizeImageUrl(q.answerImage))}" style="max-height:220px; max-width:100%; border-radius:8px; border:1px solid var(--border); cursor:pointer;" onclick="openImgLightbox(this.src)" alt="รูปเฉลย"></div>` : ''}
 
           ${q.note ? `<div style="font-size:0.75rem; color:var(--ink-soft); margin-top:8px; border-top:1px dashed var(--border); padding-top:6px;">📌 หมายเหตุ: ${formatQuestionText(sanitizeExamNote(q.note))}</div>` : ''}
 
@@ -23594,7 +23600,7 @@ function renderBrowseList(reset = true) {
 
           <div>${q.explanation ? formatExplanationHtml(q.explanation) : 'ไม่มีคำอธิบายเพิ่มเติมสำหรับข้อนี้'}</div>
 
-          ${q.answerImage ? `<div style="text-align:center; margin-top:8px;"><img src="${q.answerImage}" style="max-height:220px; max-width:100%; border-radius:8px; border:1px solid var(--border); cursor:pointer;" onclick="openImgLightbox(this.src)" alt="รูปเฉลย"></div>` : ''}
+          ${q.answerImage ? `<div style="text-align:center; margin-top:8px;"><img src="${escapeAttr(normalizeImageUrl(q.answerImage))}" style="max-height:220px; max-width:100%; border-radius:8px; border:1px solid var(--border); cursor:pointer;" onclick="openImgLightbox(this.src)" alt="รูปเฉลย"></div>` : ''}
 
           ${q.note ? `<div style="font-size:0.75rem; color:var(--ink-soft); margin-top:6px; border-top:1px dashed var(--border); padding-top:4px;">📌 หมายเหตุ: ${formatQuestionText(sanitizeExamNote(q.note))}</div>` : ''}
 
@@ -23812,7 +23818,7 @@ function openExplanationModal(q, isCorrect, correctLetter) {
   }
 
   if (q.answerImage) {
-    if (modalImg) modalImg.src = q.answerImage;
+    if (modalImg) modalImg.src = normalizeImageUrl(q.answerImage);
     if (modalImgWrap) modalImgWrap.style.display = 'block';
   } else {
     if (modalImg) modalImg.src = '';
@@ -27187,7 +27193,7 @@ function executePrintExam() {
         <div class="print-q-title">
           <span>ข้อที่ ${printItemNo}.</span> ${formatQuestionText(displayQText || 'ไม่มีข้อความโจทย์')}
         </div>
-        ${q.questionImage ? `<div class="print-img-wrap"><img class="print-q-img" src="${q.questionImage}" alt="รูปประกอบข้อที่ ${printItemNo}"></div>` : ''}
+        ${q.questionImage ? `<div class="print-img-wrap"><img class="print-q-img" src="${escapeAttr(normalizeImageUrl(q.questionImage))}" alt="รูปประกอบข้อที่ ${printItemNo}"></div>` : ''}
         <div class="print-choices">
           ${choicesHtml}
         </div>
@@ -27200,7 +27206,7 @@ function executePrintExam() {
 
             <div>${q.explanation ? formatExplanationHtml(q.explanation) : 'ไม่มีคำอธิบายเพิ่มเติม'}</div>
 
-            ${q.answerImage ? `<div class="print-img-wrap"><img class="print-ans-img" src="${q.answerImage}" alt="รูปเฉลยข้อที่ ${idx + 1}"></div>` : ''}
+            ${q.answerImage ? `<div class="print-img-wrap"><img class="print-ans-img" src="${escapeAttr(normalizeImageUrl(q.answerImage))}" alt="รูปเฉลยข้อที่ ${idx + 1}"></div>` : ''}
 
             ${q.note ? `<div style="font-size:8pt; color:#555; margin-top:3pt;">📌 หมายเหตุ: ${formatQuestionText(sanitizeExamNote(q.note))}</div>` : ''}
 
@@ -38571,7 +38577,7 @@ try {
 
 
 <script src="assets/maxup-topic-icons.js?v=18"></script>
-<script src="assets/maxup-adapter.js?v=18"></script>
+<script src="assets/maxup-adapter.js?v=19"></script>
 </body>
 
 </html>
