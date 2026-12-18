@@ -169,7 +169,7 @@ window.StudyHub = (() => {
     };
     overlay.innerHTML = `
       <section class="bank-picker" aria-labelledby="bankTitle">
-        <header><strong>RxCU MCQ</strong><span>${esc(getAccountSummary().userName)}</span></header>
+        <header><strong>MaxUp Quiz</strong><span>${esc(getAccountSummary().userName)}</span></header>
         <h2 id="bankTitle">เลือกคลังข้อสอบ</h2>
         <div class="bank-options">
           ${data.topTags.map(t => `
@@ -227,7 +227,7 @@ window.StudyHub = (() => {
     const actionEl = bannerBtn.querySelector('.exam-banner-action');
     const arrowSvg = '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 
-    const label = { CC: 'CC1', IP: 'IP1', PC: 'PC1' }[tagId] || 'RxCU POI';
+    const label = { CC: 'CC1', IP: 'IP1', PC: 'PC1' }[tagId] || 'MaxUp Quiz';
     if (titleEl) titleEl.innerHTML = `จำลองสอบ <span>${label}</span>`;
     if (actionEl) actionEl.innerHTML = `ตั้งค่าการสอบ ${arrowSvg}`;
   }
@@ -802,7 +802,7 @@ window.StudyHub = (() => {
     const pleTag = !isClassroom ? getTopTagObj(currentSimMode) : null;
 
     const headerTitle = isClassroom
-      ? 'จำลองสอบ RxCU POI'
+      ? 'จำลองสอบ MaxUp Quiz'
       : `จำลองสอบ ${formatPleBadge(currentSimMode)}`;
 
     // Pool entries & loaded question / subtopic counts
@@ -1342,7 +1342,7 @@ window.StudyHub = (() => {
 
     if (!entries.length) {
       simStatusMsg = isClassroom
-        ? 'กรุณาเลือกอย่างน้อย 1 รายวิชาใน RxCU POI ก่อนเริ่มจำลองสอบ'
+        ? 'กรุณาเลือกอย่างน้อย 1 รายวิชาใน MaxUp Quiz ก่อนเริ่มจำลองสอบ'
         : `กรุณาเลือกอย่างน้อย 1 หมวดข้อสอบของ ${formatPleBadge(currentSimMode)} ก่อนเริ่มจำลองสอบ`;
       renderSimExamView();
       return;
@@ -1406,7 +1406,7 @@ window.StudyHub = (() => {
     });
 
     const titlePrefix = isClassroom
-      ? `จำลองสอบ RxCU POI (${picked.length} ข้อ)`
+      ? `จำลองสอบ MaxUp Quiz (${picked.length} ข้อ)`
       : `จำลองสอบ ${formatPleBadge(currentSimMode)} (${picked.length} ข้อ)`;
 
     closeSimExam();
@@ -1451,7 +1451,7 @@ window.StudyHub = (() => {
       { id: 'CC',        label: 'CC1',         group: 'PLE',       sheetKey: 'Sheet_CC',        categories: [] },
       { id: 'IP',        label: 'IP1',         group: 'PLE',       sheetKey: 'Sheet_IP',        categories: [] },
       { id: 'PC',        label: 'PC1',         group: 'PLE',       sheetKey: 'Sheet_PC',        categories: [] },
-      { id: 'CLASSROOM', label: 'RxCU POI', group: 'CLASSROOM', sheetKey: 'Sheet_Classroom', categories: [] }
+      { id: 'CLASSROOM', label: 'MaxUp Quiz', group: 'CLASSROOM', sheetKey: 'Sheet_Classroom', categories: [] }
     ];
   }
 

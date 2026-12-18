@@ -22,67 +22,25 @@
 
   function pharmacyKeywordGroups() {
     const regGreen = [
-      'Drug of Choice', 'First-line DOC', 'First-line', '1st-line', 'DOC', 'Gold standard',
-      'ยาขนานแรก', 'ยาทางเลือกอันดับ 1', 'ยาทางเลือกแรก', 'ยาหลัก', 'สูตรมาตรฐาน', 'ปลอดภัยที่สุด', 'ลดอัตราการตาย',
-      'BPaLM Regimen', 'BPaLM', 'BPaL Regimen', 'BPaL', '2HRZE / 4HR', '2HRZE', '4HR', '6 R-Z-E-Lfx',
-      'Empirical therapy', 'Empiric therapy', 'Empiric DOC'
+      'สูตรลัด', 'จุดจำก่อนสอบ', 'สรุปสูตร', 'คำตอบที่ถูกต้อง', 'เทคนิคลัด',
+      'หลักการสำคัญ', 'นิยาม', 'ทฤษฎีบท'
     ];
     const regRed = [
-      'Black Box Warning', 'FDA Boxed Warning', 'QTc prolongation', 'QT Prolongation', 'QTc > 500 ms',
-      'Torsades de Pointes', 'TdP', 'Serotonin syndrome', 'Neuroleptic Malignant Syndrome',
-      'TB-DILI', 'DILI', 'ตับอักเสบรุนแรง', 'ตับวาย', 'SJS/TEN', 'DRESS', 'AGEP', 'Anaphylaxis',
-      'Myelosuppression', 'Agranulocytosis', 'กดไขกระดูก', 'Aplastic anemia', 'Thrombocytopenia',
-      'เกล็ดเลือดต่ำ', 'เม็ดเลือดขาวต่ำ', 'Optic Neuropathy', 'ตาบอดสีแดง-เขียว',
-      'Peripheral Neuropathy', 'ปลายประสาทอักเสบ', 'Ototoxicity', 'พิษต่อหู',
-      'Nephrotoxicity', 'Hepatotoxicity', 'Hemorrhagic cystitis', 'Lactic acidosis',
-      'พิษต่อไต', 'ไตวายเฉียบพลัน', 'Red Man Syndrome', 'Hyperkalemia', 'Hypocalcemia',
-      'Hypothyroidism', 'ภาวะไทรอยด์ทำงานต่ำ', 'Psychosis', 'อาการทางจิตเวช',
-      'Suicidal ideation', 'Seizure', 'ชัก', 'Teratogenic', 'Teratogen',
-      'ห้ามใช้เด็ดขาด', 'ข้อห้ามใช้เด็ดขาด', 'ข้อห้ามใช้', 'Contraindicated',
-      'ห้ามใช้', 'หลีกเลี่ยงเด็ดขาด', 'อันตราย', 'Dead Zone', 'ถึงชีวิต'
+      'ไม่ถูกต้อง', 'ข้อใดผิด', 'ระวังโดนหลอก', 'ยกเว้น', 'ห้ามใช้',
+      'ผิดเพราะ', 'ข้อควรระวัง', 'ไม่ใช่'
     ];
     const regAmber = [
-      'Modified Duke Criteria', 'Duke Criteria', 'Definite IE', 'Possible IE',
-      'Major criteria', 'Minor criteria', 'Major Criteria', 'Minor Criteria',
-      'CURB-65 >= 2', 'CURB-65 >= 3', 'CURB-65', 'CURB65', 'PEDIS Grade',
-      'CHA2DS2-VASc', 'SOFA score', 'CrCl < 30 mL/min', 'CrCl < 50 mL/min',
-      'CrCl < 30', 'CrCl < 50', 'eGFR < 30', 'eGFR < 20', 'ALT > 3x ULN', 'ALT > 5x ULN',
-      'GeneXpert MTB/RIF', 'GeneXpert', 'Line Probe Assay', 'LPA', 'Beers Criteria'
+      'กำหนดให้', 'เงื่อนไข', 'อัตราส่วน', 'สัดส่วน', 'ความน่าจะเป็น',
+      'ความชัน', 'สมดุลเคมี', 'ความเข้มข้น'
     ];
     const regPurple = [
-      'Streptococcus pneumoniae', 'S. pneumoniae', 'Streptococcus pyogenes', 'S. pyogenes',
-      'Staphylococcus aureus', 'S. aureus', 'MSSA', 'MRSA', 'VISA', 'VRSA',
-      'Enterococcus faecalis', 'E. faecalis', 'Enterococcus faecium', 'E. faecium', 'VRE',
-      'Pseudomonas aeruginosa', 'P. aeruginosa', 'Acinetobacter baumannii', 'A. baumannii',
-      'Klebsiella pneumoniae', 'K. pneumoniae', 'Escherichia coli', 'E. coli',
-      'Neisseria meningitidis', 'N. meningitidis', 'Neisseria gonorrhoeae', 'N. gonorrhoeae',
-      'Listeria monocytogenes', 'L. monocytogenes', 'Haemophilus influenzae', 'H. influenzae',
-      'Mycobacterium tuberculosis', 'M. tuberculosis', 'Helicobacter pylori', 'H. pylori',
-      'Clostridioides difficile', 'C. difficile', 'MDR-TB', 'Pre-XDR-TB', 'XDR-TB', 'RR-TB',
-      'ESBL', 'AmpC', 'CRE', 'CRAB', 'CRPA', 'mecA', 'PBP2a', 'PBP', 'vanA', 'vanB',
-      'HLA-B*15:02', 'HLA-B*58:01', 'HLA-B*57:01', 'HLA-B27',
-      'CYP2C19', 'CYP2D6', 'CYP3A4', 'CYP1A2', 'CYP2C9', 'UGT1A1', 'TPMT', 'NUDT15', 'G6PD', 'DPYD', 'BRCA1/2'
+      'พีทาโกรัส', 'ตรีโกณมิติ', 'พหุนาม', 'ฟังก์ชัน', 'เมทริกซ์',
+      'เวกเตอร์', 'แคลคูลัส', 'ความคล้าย', 'วงกลม'
     ];
     const regBlue = [
-      'Penicillin G', 'Penicillin V', 'Penicillin', 'Ampicillin', 'Amoxicillin-Clavulanate', 'Amoxicillin/Clavulanate',
-      'Amoxicillin', 'Augmentin', 'Cloxacillin', 'Oxacillin', 'Nafcillin', 'Dicloxacillin',
-      'Cefazolin', 'Cephalexin', 'Cefalexin', 'Ceftriaxone', 'Ceftazidime/Avibactam',
-      'Ceftazidime', 'Cefepime', 'Ceftaroline', 'Meropenem', 'Imipenem', 'Ertapenem', 'Doripenem',
-      'Piperacillin/Tazobactam', 'Piperacillin-Tazobactam', 'Piperacillin', 'Tazobactam', 'Sulbactam', 'Clavulanate',
-      'Vancomycin', 'Daptomycin', 'Linezolid', 'Colistin', 'Polymyxin B', 'Fosfomycin',
-      'Gentamicin', 'Amikacin', 'Tobramycin', 'Ciprofloxacin', 'Levofloxacin', 'Moxifloxacin',
-      'Azithromycin', 'Clarithromycin', 'Erythromycin', 'Doxycycline', 'Minocycline', 'Tigecycline',
-      'TMP/SMX', 'TMP-SMX', 'Metronidazole', 'Clindamycin', 'Rifampin', 'Rifampicin', 'Isoniazid',
-      'Pyrazinamide', 'Ethambutol', 'Bedaquiline', 'Pretomanid', 'Delamanid', 'Pyridoxine',
-      'Levothyroxine', 'Dexamethasone', 'Remdesivir', 'Paxlovid', 'Favipiravir',
-      'ACEi', 'ARB', 'ARBs', 'ARNI', 'SGLT2i', 'GLP-1 RA', 'Metformin', 'Warfarin', 'DOACs',
-      'Apixaban', 'Rivaroxaban', 'Dabigatran', 'Spironolactone', 'Finerenone', 'Amiodarone', 'Digoxin',
-      'Clopidogrel', 'Aspirin', 'Atorvastatin', 'Rosuvastatin', 'Simvastatin',
-      'Omeprazole', 'Esomeprazole', 'Lithium', 'Clozapine', 'Fluoxetine', 'Sertraline',
-      'Phenytoin', 'Valproate', 'Carbamazepine', 'Oxcarbazepine', 'Levetiracetam', 'Lamotrigine',
-      'Levodopa', 'Methotrexate', 'Allopurinol', 'Febuxostat', 'Colchicine',
-      'Tacrolimus', 'Cyclosporine', 'Rituximab', 'Prednisolone', 'Epinephrine',
-      'Budesonide', 'Formoterol', 'Isotretinoin', 'Olaparib', 'Osimertinib', 'Trastuzumab', 'Mesna'
+      'กฎของนิวตัน', 'กฎของโอห์ม', 'งานและพลังงาน', 'พันธะเคมี',
+      'โมลและปริมาณสาร', 'กรด-เบส', 'พันธุศาสตร์', 'ระบบนิเวศ',
+      'มัธยฐาน', 'ฐานนิยม', 'ค่าเฉลี่ยเลขคณิต'
     ];
     return [
       { cls: 'fc-kw-green', list: regGreen },
@@ -502,7 +460,7 @@
     row.className = 'paper-pattern-rule';
     const input = document.createElement('input');
     input.className = 'paper-input';
-    input.placeholder = 'เช่น MRSA';
+    input.placeholder = 'เช่น พีทาโกรัส';
     input.setAttribute('aria-label', 'คำหรือวลี');
     input.maxLength = 100;
     input.value = word;

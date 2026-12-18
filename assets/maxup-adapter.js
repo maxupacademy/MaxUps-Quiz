@@ -330,11 +330,11 @@
 
   function clearStaleSwCaches() {
     try {
-        if ('caches' in window && !sessionStorage.getItem('maxup_sw_cleaned_v15')) {
-        sessionStorage.setItem('maxup_sw_cleaned_v15', '1');
+        if ('caches' in window && !sessionStorage.getItem('maxup_sw_cleaned_v17')) {
+        sessionStorage.setItem('maxup_sw_cleaned_v17', '1');
         caches.keys().then(keys => {
           keys.forEach(k => {
-            if (k.includes('ple-cc') || k.startsWith('maxups-quiz-v2') || k === 'maxups-quiz-v3.0' || k === 'maxups-quiz-v3.1' || k === 'maxups-quiz-v3.2' || k === 'maxups-quiz-v3.3' || k === 'maxups-quiz-v3.4' || k === 'maxups-quiz-v3.5') caches.delete(k);
+            if (k.includes('ple-cc') || k.startsWith('maxups-quiz-v2') || /^maxups-quiz-v3\.[0-8]$/.test(k)) caches.delete(k);
           });
         });
       }
@@ -2133,7 +2133,7 @@
       };
     }
 
-    // Redesigned Print Builder (#printExamModal -> #maxupPrintBuilder) matching จำลองสอบ
+    // MaxUp Print Studio (v8): Modular Cover, Intro, Questions, Answer Sheet, Key Summary & Solutions
     const printState = {
       subject: 'ALL',
       level: 'ALL',
@@ -2143,8 +2143,19 @@
       initializedTopics: false,
       count: 20,
       useAll: false,
-      layoutMode: 'exam_paper',
-      fontSize: '11'
+      fontSize: '11',
+      customTitle: '',
+      customCourseTag: '',
+      introNote: 'คำชี้แจง: จงเลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียว อ่านโจทย์ให้รอบคอบก่อนลงมือทำ',
+      sections: {
+        cover: true,
+        intro: true,
+        questions: true,
+        workspace: false,
+        answerSheet: true,
+        summaryKey: true,
+        solutions: false
+      }
     };
 
     function getPrintBuilderTopics() {
@@ -2161,6 +2172,369 @@
         if (qs.length > 0) out.push({ name: c.name, track: c.track, questions: qs });
       });
       return out;
+    }
+
+    function resolvePrintImageUrl(rawUrl) {
+      const s = String(rawUrl || '').trim();
+      if (!s) return '';
+      if (window.MAXUPS_FIGURE_IDS && window.MAXUPS_FIGURE_IDS[s]) {
+        return `https://lh3.googleusercontent.com/d/${encodeURIComponent(window.MAXUPS_FIGURE_IDS[s])}=w1600`;
+      }
+      const m = s.match(/\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/i)
+        || s.match(/[?&]id=([A-Za-z0-9_-]{10,})/i)
+        || s.match(/googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/i);
+      return m ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(m[1])}=w1600` : s;
+    }
+
+    function formatPrintTextHtml(raw, options = {}) {
+      if (raw == null || raw === '') return '';
+      const inline = !!options.inline;
+      const stripEmojis = options.stripEmojis !== false;
+
+      let s = String(raw)
+        .replace(/^\[RICH\]\s*/i, '')
+        .replace(/\r\n|\r/g, '\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+        .replace(/<\/div>\s*<div[^>]*>/gi, '\n')
+        .replace(/<li[^>]*>/gi, '\n• ')
+        .replace(/<\/li>/gi, '');
+
+      const mathRegex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/g;
+      const parts = s.split(mathRegex);
+      const html = parts.map((part, idx) => {
+        if (idx % 2 === 1) return escapeHtml(part);
+        let clean = part.replace(/<(?!\/?(?:b|strong|i|em|u|sub|sup)\b)[^>]+>/gi, '');
+        if (stripEmojis) {
+          clean = clean.replace(/[\u2705\u{1F4A1}\u{1F3AF}\u{1F50D}\u{1F4D6}\u{1F4CC}\u2728\u26A1\u{1F3C6}\u{1F4DD}\u{1F6A9}\u26A0\uFE0F\u{1F525}\u2B50\u{1F31F}]/gu, '');
+        }
+        clean = escapeHtml(clean)
+          .replace(/&lt;(\/?(?:b|strong|i|em|u|sub|sup))&gt;/gi, '<$1>')
+          .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+        return clean;
+      }).join('');
+
+      const lines = html.split('\n').map(l => l.trim());
+      if (inline) {
+        return lines.filter(Boolean).join(' ');
+      }
+      const blocks = [];
+      lines.forEach(line => {
+        if (!line) {
+          if (blocks.length && blocks[blocks.length - 1] !== '<div class="mx-pr-spacer"></div>') {
+            blocks.push('<div class="mx-pr-spacer"></div>');
+          }
+          return;
+        }
+        if (/^(?:•|-|\*)\s+/.test(line)) {
+          const itemBody = line.replace(/^(?:•|-|\*)\s+/, '').trim();
+          blocks.push(`<div class="mx-pr-bullet"><span class="mx-pr-bullet-dot">•</span><span>${itemBody}</span></div>`);
+        } else {
+          blocks.push(`<div class="mx-pr-line">${line}</div>`);
+        }
+      });
+      while (blocks.length && blocks[blocks.length - 1] === '<div class="mx-pr-spacer"></div>') blocks.pop();
+      return blocks.join('');
+    }
+
+    function formatStructuredSolutionHtml(expRaw, q, ansBody) {
+      const topicText = `${q.category || 'ทั่วไป'}${q.subtopic ? ` (${q.subtopic})` : ''}`;
+      const ansBoxHtml = `
+        <div class="mx-pr-ans-box">
+          <div class="mx-pr-ans-topic"><strong>เรื่อง:</strong> ${formatPrintTextHtml(topicText, { inline: true })}</div>
+          <div class="mx-pr-ans-val"><strong>คำตอบ:</strong> ${formatPrintTextHtml(ansBody, { inline: true })}</div>
+        </div>
+      `;
+
+      const normalized = String(expRaw || '')
+        .replace(/^\[RICH\]\s*/i, '')
+        .replace(/\r\n|\r/g, '\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+        .trim();
+
+      const headerDefs = [
+        { key: 'answer', re: /(?:✅\s*)?คำตอบที่ถูกต้อง\s*:?/i },
+        { key: 'bg', re: /(?:💡\s*)?(?:Background|ทฤษฎีที่เกี่ยวข้อง|หลักการสำคัญ)\s*:?/i },
+        { key: 'why', re: /(?:🎯\s*)?(?:ทำไมข้อนี้ถึงถูก|วิธีคิดและเหตุผล|วิธีคิด|แนวคิด)\s*:?/i },
+        { key: 'wrong', re: /(?:🔍\s*)?(?:ข้ออื่นผิดเพราะอะไร|วิเคราะห์ตัวเลือกอื่น)\s*:?/i },
+        { key: 'ref', re: /(?:(?:📖|📚)\s*)?(?:Guideline\s*อ้างอิง|แนวทางเวชปฏิบัติ\s*อ้างอิง|ทฤษฎี\s*\/\s*สูตรอ้างอิง|ทฤษฎีและหลักการอ้างอิง|แหล่งอ้างอิง)\s*:?/i },
+        { key: 'tip', re: /(?:(?:📌|💡)\s*)?(?:สรุปจุดจำก่อนสอบ|จุดจำก่อนสอบ|พี่แนะนำ|เทคนิคลัด|High-yield summary)\s*:?/i }
+      ];
+
+      const splitPattern = /((?:✅\s*)?คำตอบที่ถูกต้อง\s*:?|(?:💡\s*)?(?:Background|ทฤษฎีที่เกี่ยวข้อง|หลักการสำคัญ)\s*:?|(?:🎯\s*)?(?:ทำไมข้อนี้ถึงถูก|วิธีคิดและเหตุผล|วิธีคิด|แนวคิด)\s*:?|(?:🔍\s*)?(?:ข้ออื่นผิดเพราะอะไร|วิเคราะห์ตัวเลือกอื่น)\s*:?|(?:(?:📖|📚)\s*)?(?:Guideline\s*อ้างอิง|แนวทางเวชปฏิบัติ\s*อ้างอิง|ทฤษฎี\s*\/\s*สูตรอ้างอิง|ทฤษฎีและหลักการอ้างอิง|แหล่งอ้างอิง)\s*:?|(?:(?:📌|💡)\s*)?(?:สรุปจุดจำก่อนสอบ|จุดจำก่อนสอบ|พี่แนะนำ|เทคนิคลัด|High-yield summary)\s*:?)/gi;
+
+      const matches = Array.from(normalized.matchAll(splitPattern));
+      let bodyHtml = '';
+
+      if (!matches.length) {
+        bodyHtml = `<div class="mx-pr-sol-exp">${formatPrintTextHtml(normalized || 'ไม่มีคำอธิบายเพิ่มเติม')}</div>`;
+      } else {
+        const chunks = [];
+        if (matches[0].index > 0) {
+          const lead = normalized.slice(0, matches[0].index).trim();
+          if (lead) chunks.push(`<div class="mx-pr-sol-exp">${formatPrintTextHtml(lead)}</div>`);
+        }
+        matches.forEach((m, i) => {
+          const start = m.index + m[0].length;
+          const end = (i + 1 < matches.length) ? matches[i + 1].index : normalized.length;
+          const content = normalized.slice(start, end).trim();
+          if (!content) return;
+          const matchedHeader = headerDefs.find(h => h.re.test(m[0]));
+          const kind = matchedHeader ? matchedHeader.key : 'why';
+          if (kind === 'answer') return; // Already rendered in official Green Answer Callout
+          if (kind === 'tip') {
+            chunks.push(`
+              <div class="mx-pr-tip-box">
+                <div class="mx-pr-tip-title">พี่แนะนำ · จุดจำก่อนสอบ</div>
+                <div>${formatPrintTextHtml(content)}</div>
+              </div>
+            `);
+            return;
+          }
+          const headingLabel = {
+            bg: 'หลักการและทฤษฎีสำคัญ',
+            why: 'วิธีคิดและเหตุผล',
+            wrong: 'วิเคราะห์ตัวเลือกอื่น',
+            ref: 'ทฤษฎีและสูตรอ้างอิง'
+          }[kind] || 'วิธีคิดและเหตุผล';
+          chunks.push(`
+            <div class="mx-pr-step-block">
+              <div class="mx-pr-step-head">${headingLabel}</div>
+              <div class="mx-pr-sol-exp">${formatPrintTextHtml(content)}</div>
+            </div>
+          `);
+        });
+        bodyHtml = chunks.join('') || `<div class="mx-pr-sol-exp">${formatPrintTextHtml(normalized)}</div>`;
+      }
+
+      const ansImgUrl = resolvePrintImageUrl(q.answerImage || '');
+      const ansImgHtml = ansImgUrl ? `<div class="mx-pr-img-wrap"><img src="${escapeHtml(ansImgUrl)}" alt=""></div>` : '';
+      return `${ansBoxHtml}${bodyHtml}${ansImgHtml}`;
+    }
+
+    function buildMaxUpPrintDocumentHtml(questions, opts) {
+      const letters = ['ก', 'ข', 'ค', 'ง', 'จ'];
+      const stripChoicePrefix = txt => String(txt || '').replace(/^(?:[กขคงจ]\.|[1-5]\.|[A-Ea-e]\.)\s*/i, '').trim();
+
+      const docTitle = opts.docTitle;
+      const courseTag = opts.courseTag;
+      const dateStr = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+      const sec = opts.sections;
+
+      // Summarize unique topics & subtopics included in selected questions
+      const topicSummary = new Map();
+      questions.forEach(q => {
+        const cat = q.category || 'ทั่วไป';
+        if (!topicSummary.has(cat)) topicSummary.set(cat, { count: 0, subs: new Set() });
+        const entry = topicSummary.get(cat);
+        entry.count++;
+        if (q.subtopic) entry.subs.add(q.subtopic);
+      });
+
+      const editionLabel = (sec.questions && sec.solutions)
+        ? 'ฉบับสมบูรณ์ (ข้อสอบ + เฉลยละเอียด)'
+        : (sec.solutions ? 'ฉบับเฉลยละเอียด (Solution Edition)' : 'ฉบับฝึกทำข้อสอบ (Student Edition)');
+
+      let coverHtml = '';
+      if (sec.cover) {
+        coverHtml = `
+          <section class="mx-pr-cover">
+            <div class="mx-pr-cover-top">
+              <div class="mx-pr-cover-logo-box">
+                <img src="assets/brand/maxup-tight.png" alt="MaxUp Academy">
+              </div>
+              <div class="mx-pr-cover-top-right">
+                <span class="mx-pr-cover-tag">${escapeHtml(courseTag)}</span>
+                <span class="mx-pr-cover-edition">${escapeHtml(editionLabel)}</span>
+              </div>
+            </div>
+            <div class="mx-pr-cover-accent-line"></div>
+            <div class="mx-pr-cover-center">
+              <div class="mx-pr-cover-kicker">เอกสารประกอบการเรียนและฝึกทำข้อสอบ</div>
+              <h1 class="mx-pr-cover-title">${escapeHtml(docTitle)}</h1>
+              <div class="mx-pr-cover-mascot-frame">
+                <div class="mx-pr-cover-mascot">
+                  <img src="assets/brand/pumpkin-mascot.jpg" alt="Professor Meow">
+                </div>
+                <span class="mx-pr-cover-mascot-label">ติวเข้มโดย MaxUp Academy</span>
+              </div>
+              <div class="mx-pr-cover-meta">
+                <div class="mx-pr-cover-stat"><small>จำนวนข้อสอบ</small><strong>${questions.length} ข้อ</strong></div>
+                <div class="mx-pr-cover-stat"><small>ครอบคลุมบทเรียน</small><strong>${topicSummary.size} เรื่อง</strong></div>
+                <div class="mx-pr-cover-stat"><small>วันที่จัดพิมพ์</small><strong>${escapeHtml(dateStr)}</strong></div>
+              </div>
+            </div>
+            <div class="mx-pr-cover-bottom-wrap">
+              <div class="mx-pr-cover-bottom">
+                <div><span>ชื่อ-นามสกุล:</span><span class="mx-pr-fill-line"></span></div>
+                <div><span>ระดับชั้น / ห้อง:</span><span class="mx-pr-fill-line"></span></div>
+                <div><span>คะแนน:</span><span class="mx-pr-fill-score">/ ${questions.length}</span></div>
+              </div>
+              <div class="mx-pr-cover-footer">MaxUp Academy — Mathematics &amp; Science Learning Center</div>
+            </div>
+          </section>
+        `;
+      }
+
+      let bodyChunks = [];
+
+      if (sec.intro) {
+        const rowsHtml = Array.from(topicSummary.entries()).map(([tname, info], i) => {
+          const subPreview = Array.from(info.subs).slice(0, 4).join(' · ') || '-';
+          return `<tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td><strong>${formatPrintTextHtml(tname, { inline: true })}</strong></td>
+            <td>${formatPrintTextHtml(subPreview, { inline: true })}</td>
+            <td style="text-align:center;">${info.count} ข้อ</td>
+          </tr>`;
+        }).join('');
+        bodyChunks.push(`
+          <section>
+            <h2 class="mx-pr-section-h2">ส่วนนำและคำชี้แจง</h2>
+            <div class="mx-pr-intro-box">${formatPrintTextHtml(opts.introNote)}</div>
+            <table class="mx-pr-topic-table">
+              <colgroup>
+                <col style="width:34px;">
+                <col style="width:28%;">
+                <col style="width:auto;">
+                <col style="width:62px;">
+              </colgroup>
+              <thead><tr><th style="text-align:center;">#</th><th>ชื่อเรื่อง</th><th>หัวข้อย่อยที่ครอบคลุม</th><th style="text-align:center;">จำนวน</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </section>
+        `);
+      }
+
+      if (sec.questions) {
+        const qItemsHtml = questions.map((q, idx) => {
+          const choices = Array.isArray(q.choices) ? q.choices : [];
+          const choicesMarkup = choices.length ? `
+            <div class="mx-pr-choices">
+              ${choices.map((ch, ci) => `<div class="mx-pr-choice-line"><strong>${letters[ci] || (ci + 1)}.</strong> ${formatPrintTextHtml(stripChoicePrefix(ch), { inline: true })}</div>`).join('')}
+            </div>
+          ` : '';
+          const qImgUrl = resolvePrintImageUrl(q.questionImage || q.image || '');
+          const imgHtml = qImgUrl ? `<div class="mx-pr-img-wrap"><img src="${escapeHtml(qImgUrl)}" alt=""></div>` : '';
+          const caseText = String(q.caseContext || q.caseStem || '').trim();
+          const caseHtml = caseText ? `<div class="mx-pr-case-box">${formatPrintTextHtml(caseText)}</div>` : '';
+          const wsHtml = sec.workspace ? `<div class="mx-pr-workspace">พื้นที่ทดคำนวณ</div>` : '';
+          return `
+            <div class="mx-pr-q-item">
+              <div class="mx-pr-q-num">ข้อที่ ${idx + 1}</div>
+              ${caseHtml}
+              <div class="mx-pr-q-stem">${formatPrintTextHtml(q.question || '')}</div>
+              ${imgHtml}
+              ${choicesMarkup}
+              ${wsHtml}
+            </div>
+          `;
+        }).join('');
+        bodyChunks.push(`
+          <section class="${sec.intro ? 'mx-pr-section-break' : ''}">
+            <h2 class="mx-pr-section-h2">ส่วนแบบทดสอบ (${questions.length} ข้อ)</h2>
+            ${qItemsHtml}
+          </section>
+        `);
+      }
+
+      if (sec.answerSheet) {
+        const rowsPerCol = Math.ceil(questions.length / 2);
+        let bubbleHtml = '';
+        for (let i = 0; i < questions.length; i++) {
+          bubbleHtml += `
+            <div class="print-bubble-row">
+              <span class="print-bubble-num">${i + 1}.</span>
+              <span class="print-bubble-circle">ก</span>
+              <span class="print-bubble-circle">ข</span>
+              <span class="print-bubble-circle">ค</span>
+              <span class="print-bubble-circle">ง</span>
+            </div>
+          `;
+        }
+        bodyChunks.push(`
+          <section class="mx-pr-section-break">
+            <h2 class="mx-pr-section-h2">กระดาษคำตอบสำหรับฝน (Answer Sheet)</h2>
+            <div class="print-student-info" style="margin-bottom:8pt;">
+              <div>ชื่อ-นามสกุล: __________________________________________________</div>
+              <div>ระดับชั้น / เลขที่: _________________</div>
+              <div>คะแนนที่ได้: _______ / ${questions.length}</div>
+            </div>
+            <div class="print-bubble-grid" style="grid-template-columns:repeat(${rowsPerCol > 15 ? 3 : 2}, 1fr);">${bubbleHtml}</div>
+          </section>
+        `);
+      }
+
+      if (sec.summaryKey) {
+        const cells = questions.map((q, idx) => {
+          const ansIdx = (typeof q.answer === 'number' && q.answer >= 1) ? q.answer - 1 : -1;
+          const ansLetter = ansIdx >= 0 ? (letters[ansIdx] || String(q.answer)) : formatPrintTextHtml(q.shortAnswer || '-', { inline: true });
+          return `<div class="mx-pr-key-cell"><span>ข้อ ${idx + 1}</span><strong>${ansLetter}</strong></div>`;
+        }).join('');
+        bodyChunks.push(`
+          <section class="mx-pr-section-break">
+            <h2 class="mx-pr-section-h2">ส่วนสรุปคำตอบ (Answer Key Summary)</h2>
+            <div class="mx-pr-key-grid">${cells}</div>
+          </section>
+        `);
+      }
+
+      if (sec.solutions) {
+        const solItems = questions.map((q, idx) => {
+          const choices = Array.isArray(q.choices) ? q.choices : [];
+          const ansIdx = (typeof q.answer === 'number' && q.answer >= 1) ? q.answer - 1 : -1;
+          const ansLetter = ansIdx >= 0 ? (letters[ansIdx] || String(q.answer)) : '';
+          const ansBody = ansIdx >= 0 && choices[ansIdx] ? `${ansLetter}. ${stripChoicePrefix(choices[ansIdx])}` : (q.shortAnswer || '-');
+          const exp = String(q.explanation || '').trim() || 'ไม่มีคำอธิบายเพิ่มเติม';
+          return `
+            <div class="mx-pr-sol-item">
+              <div class="mx-pr-sol-head">
+                <span class="mx-pr-sol-num">เฉลยข้อที่ ${idx + 1}</span>
+              </div>
+              <div class="mx-pr-sol-q">${formatPrintTextHtml(q.question || '')}</div>
+              ${formatStructuredSolutionHtml(exp, q, ansBody)}
+            </div>
+          `;
+        }).join('');
+        bodyChunks.push(`
+          <section class="mx-pr-section-break">
+            <h2 class="mx-pr-section-h2">ส่วนเฉลยละเอียด (Detailed Solutions)</h2>
+            ${solItems}
+          </section>
+        `);
+      }
+
+      const contentTableHtml = bodyChunks.length ? `
+        <table class="mx-pr-doc print-fs-${opts.fontSize}">
+          <thead>
+            <tr><td>
+              <div class="mx-pr-header-bar">
+                <div class="mx-pr-logo-tab">
+                  <img src="assets/brand/maxup-tight.png" alt="MaxUp">
+                </div>
+                <div class="mx-pr-banner">
+                  <span class="mx-pr-course-pill">${escapeHtml(courseTag)}</span>
+                  <div class="mx-pr-doc-title">${escapeHtml(docTitle)}</div>
+                </div>
+              </div>
+            </td></tr>
+          </thead>
+          <tfoot>
+            <tr><td>
+              <div class="mx-pr-footer-bar">
+                <span class="mx-pr-footer-left">${escapeHtml(docTitle)} · ${escapeHtml(courseTag)}</span>
+                <span class="mx-pr-footer-brand">MaxUp Academy</span>
+              </div>
+            </td></tr>
+          </tfoot>
+          <tbody>
+            <tr><td>${bodyChunks.join('')}</td></tr>
+          </tbody>
+        </table>
+      ` : '';
+
+      return `<div class="mx-pr-root print-fs-${opts.fontSize}">${coverHtml}${contentTableHtml}</div>`;
     }
 
     function renderMaxUpPrintBuilder() {
@@ -2190,6 +2564,17 @@
       });
       const selCount = filteredTopics.filter(t => printState.selectedTopics.has(t.name)).length;
       const effectiveCount = printState.useAll ? pool.length : Math.min(Math.max(1, printState.count), Math.max(1, pool.length));
+
+      const subjTxt = printState.subject === 'ALL' ? 'ทุกวิชา' : printState.subject;
+      const lvTxt = printState.level === 'ALL' ? 'ทุกระดับชั้น' : printState.level;
+      const defaultTag = `MAXUP ACADEMY : ${subjTxt} (${lvTxt})`;
+      const defaultTitle = selCount === 1
+        ? (Array.from(printState.selectedTopics).find(t => filteredTopics.some(ft => ft.name === t)) || `ชุดข้อสอบ ${subjTxt}`)
+        : `ชุดข้อสอบ${subjTxt} · ${lvTxt}`;
+
+      const anySection = Object.entries(printState.sections)
+        .filter(([k]) => k !== 'workspace')
+        .some(([, v]) => !!v);
 
       root.innerHTML = `
         <div class="mx-sim-card">
@@ -2231,15 +2616,14 @@
 
         <div class="mx-sim-card">
           <div class="mx-sim-step-head">
-            <div class="mx-sim-step-label"><span class="mx-sim-step-num">3</span>เลือกชื่อเรื่องที่ต้องการพิมพ์</div>
-            <span style="font-size:0.78rem;color:#475569;font-weight:600;">เลือกแล้ว ${selCount}/${filteredTopics.length} เรื่อง (${pool.length} ข้อ)</span>
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">3</span>เลือกชื่อเรื่อง (${selCount}/${filteredTopics.length} เรื่อง · ${pool.length} ข้อ)</div>
           </div>
           <div class="mx-sim-topic-toolbar">
             <input type="text" class="mx-sim-search" id="mxPrintTopicSearch" placeholder="ค้นหาชื่อเรื่อง..." value="${escapeHtml(printState.search)}">
             <button type="button" class="mx-sim-mini-btn" id="mxPrintSelAllBtn">เลือกทั้งหมด</button>
             <button type="button" class="mx-sim-mini-btn" id="mxPrintClrAllBtn">ล้าง</button>
           </div>
-          <div class="mx-sim-topic-grid" style="max-height:200px;">
+          <div class="mx-sim-topic-grid" style="max-height:175px;">
             ${visibleTopics.length ? visibleTopics.map(t => {
               const checked = printState.selectedTopics.has(t.name);
               return `
@@ -2255,39 +2639,75 @@
 
         <div class="mx-sim-card">
           <div class="mx-sim-step-head">
-            <div class="mx-sim-step-label"><span class="mx-sim-step-num">4</span>จำนวนข้อ &amp; รูปแบบเอกสาร (A4)</div>
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">4</span>จัดการส่วนประกอบเอกสาร &amp; หัวกระดาษ MaxUp</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="mx-sim-mini-btn" data-pr-preset="exam">ชุดข้อสอบ</button>
+              <button type="button" class="mx-sim-mini-btn" data-pr-preset="solution">เฉลยละเอียด</button>
+              <button type="button" class="mx-sim-mini-btn" data-pr-preset="full">ครบทุกส่วน</button>
+            </div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+          <div class="mx-admin-form" style="margin-bottom:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+            <label>ชื่อชุดข้อสอบ (บน Header &amp; หน้าปก)
+              <input type="text" id="mxPrintDocTitleInp" value="${escapeHtml(printState.customTitle || defaultTitle)}">
+            </label>
+            <label>ป้ายรายวิชา / คอร์ส (บน Header)
+              <input type="text" id="mxPrintCourseTagInp" value="${escapeHtml(printState.customCourseTag || defaultTag)}">
+            </label>
+            <label style="grid-column:1/-1;">ข้อความคำชี้แจงในส่วนนำ
+              <input type="text" id="mxPrintIntroInp" value="${escapeHtml(printState.introNote)}">
+            </label>
+          </div>
+          <div class="mx-pr-sec-grid" style="margin-bottom:12px;">
+            ${[
+              ['cover', 'หน้าปก MaxUp'],
+              ['intro', 'ส่วนนำ & ภาพรวม'],
+              ['questions', 'ส่วนโจทย์ข้อสอบ'],
+              ['workspace', 'เว้นที่ว่างทดเลข'],
+              ['answerSheet', 'กระดาษคำตอบฝน'],
+              ['summaryKey', 'ตารางสรุปคำตอบ'],
+              ['solutions', 'เฉลยละเอียด']
+            ].map(([key, label]) => `
+              <label class="mx-pr-sec-chip ${printState.sections[key] ? 'active' : ''}">
+                <input type="checkbox" data-mx-pr-sec="${key}" ${printState.sections[key] ? 'checked' : ''}>
+                <span>${label}</span>
+              </label>
+            `).join('')}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             ${[10, 20, 40, 0].map(c => {
               const active = c === 0 ? printState.useAll : (!printState.useAll && printState.count === c);
               return `<button type="button" class="mx-src-pill ${active ? 'active' : ''}" data-mx-pr-cnt="${c}">${c === 0 ? `ทั้งหมด (${pool.length})` : `${c} ข้อ`}</button>`;
             }).join('')}
             <input type="number" id="mxPrintCustomCount" min="1" max="${Math.max(1, pool.length)}" value="${pool.length ? effectiveCount : 0}" style="width:72px;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;font-weight:700;text-align:center;">
             <span style="font-size:0.8rem;color:#64748B;">ข้อ</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
-            <select class="mx-select" id="mxPrintLayoutSelect">
-              <option value="exam_paper" ${printState.layoutMode === 'exam_paper' ? 'selected' : ''}>ชุดข้อสอบปรนัย + กระดาษคำตอบ</option>
-              <option value="solution_book" ${printState.layoutMode === 'solution_book' ? 'selected' : ''}>คู่มือเฉลยละเอียด (Solution Key)</option>
-            </select>
-            <select class="mx-select" id="mxPrintFontSelect">
-              <option value="11" ${printState.fontSize === '11' ? 'selected' : ''}>ขนาดตัวอักษร 11pt (ประหยัดหน้า)</option>
-              <option value="13" ${printState.fontSize === '13' ? 'selected' : ''}>ขนาดตัวอักษร 13pt (มาตรฐาน)</option>
-              <option value="15" ${printState.fontSize === '15' ? 'selected' : ''}>ขนาดตัวอักษร 15pt (ตัวโต)</option>
+            <select class="mx-select" id="mxPrintFontSelect" style="margin-left:auto;">
+              <option value="11" ${printState.fontSize === '11' ? 'selected' : ''}>ตัวอักษร 11pt</option>
+              <option value="13" ${printState.fontSize === '13' ? 'selected' : ''}>ตัวอักษร 13pt</option>
+              <option value="15" ${printState.fontSize === '15' ? 'selected' : ''}>ตัวอักษร 15pt</option>
             </select>
           </div>
         </div>
 
         <div style="display:flex;gap:10px;">
-          <button type="button" class="mx-sim-cta" id="mxPrintExecuteBtn" ${pool.length === 0 ? 'disabled' : ''}>
+          <button type="button" class="mx-sim-cta" id="mxPrintExecuteBtn" ${(pool.length === 0 || !anySection) ? 'disabled' : ''}>
             เปิดหน้าพิมพ์ / บันทึก PDF (${pool.length ? effectiveCount : 0} ข้อ)
           </button>
           <button type="button" class="mx-sim-mini-btn" id="mxPrintCancelBtn" style="min-height:48px;padding:0 18px;">ยกเลิก</button>
         </div>
       `;
 
+      const syncPrintTextInputs = () => {
+        const tVal = root.querySelector('#mxPrintDocTitleInp')?.value;
+        const cVal = root.querySelector('#mxPrintCourseTagInp')?.value;
+        const iVal = root.querySelector('#mxPrintIntroInp')?.value;
+        if (typeof tVal === 'string') printState.customTitle = tVal === defaultTitle ? '' : tVal;
+        if (typeof cVal === 'string') printState.customCourseTag = cVal === defaultTag ? '' : cVal;
+        if (typeof iVal === 'string') printState.introNote = iVal;
+      };
+
       root.querySelectorAll('[data-mx-pr-subj]').forEach(btn => {
         btn.addEventListener('click', () => {
+          syncPrintTextInputs();
           printState.subject = btn.dataset.mxPrSubj;
           printState.initializedTopics = false;
           renderMaxUpPrintBuilder();
@@ -2295,80 +2715,109 @@
       });
       root.querySelectorAll('[data-mx-pr-lv]').forEach(btn => {
         btn.addEventListener('click', () => {
+          syncPrintTextInputs();
           printState.level = btn.dataset.mxPrLv;
           printState.initializedTopics = false;
           renderMaxUpPrintBuilder();
         });
       });
-      document.getElementById('mxPrintSourceSelect')?.addEventListener('change', e => {
+      root.querySelector('#mxPrintSourceSelect')?.addEventListener('change', e => {
+        syncPrintTextInputs();
         printState.source = e.target.value;
         printState.initializedTopics = false;
         renderMaxUpPrintBuilder();
       });
-      const prSearch = document.getElementById('mxPrintTopicSearch');
+      const prSearch = root.querySelector('#mxPrintTopicSearch');
       if (prSearch) {
         prSearch.addEventListener('input', e => {
+          syncPrintTextInputs();
           printState.search = e.target.value;
           const pos = e.target.selectionStart;
           renderMaxUpPrintBuilder();
-          const next = document.getElementById('mxPrintTopicSearch');
+          const next = root.querySelector('#mxPrintTopicSearch');
           if (next) { next.focus(); next.setSelectionRange(pos, pos); }
         });
       }
-      document.getElementById('mxPrintSelAllBtn')?.addEventListener('click', () => {
+      root.querySelector('#mxPrintSelAllBtn')?.addEventListener('click', () => {
+        syncPrintTextInputs();
         filteredTopics.forEach(t => printState.selectedTopics.add(t.name));
         renderMaxUpPrintBuilder();
       });
-      document.getElementById('mxPrintClrAllBtn')?.addEventListener('click', () => {
+      root.querySelector('#mxPrintClrAllBtn')?.addEventListener('click', () => {
+        syncPrintTextInputs();
         filteredTopics.forEach(t => printState.selectedTopics.delete(t.name));
         renderMaxUpPrintBuilder();
       });
       root.querySelectorAll('[data-mx-pr-topic]').forEach(chk => {
         chk.addEventListener('change', () => {
+          syncPrintTextInputs();
           const name = chk.dataset.mxPrTopic;
           if (chk.checked) printState.selectedTopics.add(name);
           else printState.selectedTopics.delete(name);
           renderMaxUpPrintBuilder();
         });
       });
+      root.querySelectorAll('[data-pr-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          syncPrintTextInputs();
+          const kind = btn.dataset.prPreset;
+          if (kind === 'exam') {
+            Object.assign(printState.sections, { cover: true, intro: true, questions: true, workspace: false, answerSheet: true, summaryKey: true, solutions: false });
+          } else if (kind === 'solution') {
+            Object.assign(printState.sections, { cover: true, intro: false, questions: false, workspace: false, answerSheet: false, summaryKey: true, solutions: true });
+          } else {
+            Object.assign(printState.sections, { cover: true, intro: true, questions: true, workspace: true, answerSheet: true, summaryKey: true, solutions: true });
+          }
+          renderMaxUpPrintBuilder();
+        });
+      });
+      root.querySelectorAll('[data-mx-pr-sec]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          syncPrintTextInputs();
+          printState.sections[chk.dataset.mxPrSec] = chk.checked;
+          renderMaxUpPrintBuilder();
+        });
+      });
       root.querySelectorAll('[data-mx-pr-cnt]').forEach(btn => {
         btn.addEventListener('click', () => {
+          syncPrintTextInputs();
           const c = parseInt(btn.dataset.mxPrCnt, 10);
           if (c === 0) printState.useAll = true;
           else { printState.useAll = false; printState.count = c; }
           renderMaxUpPrintBuilder();
         });
       });
-      document.getElementById('mxPrintCustomCount')?.addEventListener('input', e => {
+      root.querySelector('#mxPrintCustomCount')?.addEventListener('input', e => {
         const val = Math.max(1, Math.min(pool.length || 1, parseInt(e.target.value, 10) || 1));
         printState.useAll = false;
         printState.count = val;
-        const execBtn = document.getElementById('mxPrintExecuteBtn');
+        const execBtn = root.querySelector('#mxPrintExecuteBtn');
         if (execBtn) execBtn.textContent = `เปิดหน้าพิมพ์ / บันทึก PDF (${val} ข้อ)`;
       });
-      document.getElementById('mxPrintLayoutSelect')?.addEventListener('change', e => {
-        printState.layoutMode = e.target.value;
-      });
-      document.getElementById('mxPrintFontSelect')?.addEventListener('change', e => {
+      root.querySelector('#mxPrintFontSelect')?.addEventListener('change', e => {
         printState.fontSize = e.target.value;
       });
-      document.getElementById('mxPrintCancelBtn')?.addEventListener('click', () => {
+      root.querySelector('#mxPrintCancelBtn')?.addEventListener('click', () => {
         if (typeof window.closePrintExamModal === 'function') window.closePrintExamModal();
       });
-      document.getElementById('mxPrintExecuteBtn')?.addEventListener('click', () => {
+      root.querySelector('#mxPrintExecuteBtn')?.addEventListener('click', () => {
         if (!pool.length) return;
+        syncPrintTextInputs();
         const finalCount = printState.useAll ? pool.length : Math.min(Math.max(1, printState.count), pool.length);
-        const subjTxt = printState.subject === 'ALL' ? 'ทุกวิชา' : printState.subject;
-        const lvTxt = printState.level === 'ALL' ? '' : ` (${printState.level})`;
-        window._maxupPrintOverride = {
-          questions: pool.slice(0, finalCount),
-          layoutMode: printState.layoutMode,
+        const chosenQs = pool.slice(0, finalCount);
+        const finalDocTitle = (root.querySelector('#mxPrintDocTitleInp')?.value || defaultTitle).trim() || defaultTitle;
+        const finalCourseTag = (root.querySelector('#mxPrintCourseTagInp')?.value || defaultTag).trim() || defaultTag;
+        const finalIntro = root.querySelector('#mxPrintIntroInp')?.value || printState.introNote;
+
+        const customHtml = buildMaxUpPrintDocumentHtml(chosenQs, {
+          docTitle: finalDocTitle,
+          courseTag: finalCourseTag,
+          introNote: finalIntro,
           fontSize: printState.fontSize,
-          title: selCount === 1
-            ? Array.from(printState.selectedTopics).find(t => filteredTopics.some(ft => ft.name === t)) || `${subjTxt}${lvTxt}`
-            : `ชุดข้อสอบ ${subjTxt}${lvTxt}`,
-          subTitle: ` · ${finalCount} ข้อ`
-        };
+          sections: printState.sections
+        });
+
+        window._maxupPrintOverride = { customHtml };
         if (typeof window.closePrintExamModal === 'function') window.closePrintExamModal();
         if (typeof window.executePrintExam === 'function') window.executePrintExam();
       });
@@ -2382,6 +2831,8 @@
         printState.level = selectedLevel;
         printState.source = 'ALL';
         printState.search = '';
+        printState.customTitle = '';
+        printState.customCourseTag = '';
         printState.initializedTopics = false;
         renderMaxUpPrintBuilder();
       };

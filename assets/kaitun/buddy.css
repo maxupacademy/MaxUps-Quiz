@@ -22,22 +22,22 @@
 }
 #buddyReaction .buddy-mascot {
   flex:0 0 var(--size); width:var(--size); height:var(--size);
-  background:url(poses.webp) no-repeat; background-size:400% 400%;
-  filter:drop-shadow(0 2px 1px white) drop-shadow(0 5px 6px #09163150);
+  background:url(poses.webp?v=314) no-repeat; background-size:400% 400%;
+  filter:drop-shadow(0 2px 1px white) drop-shadow(0 5px 8px #001B4840);
 }
 #buddyReaction img:not([hidden]) {display:block; width:100%;height:100%;object-fit:contain}
 #buddyReaction div {
-  background:#102e49; color:white; font:600 clamp(15px,1.4vw,18px)/1.45 "Noto Sans Thai",Tahoma,sans-serif;
+  background:#001B48; color:white; font:600 clamp(15px,1.4vw,18px)/1.45 "Prompt","Noto Sans Thai",sans-serif;
   padding:12px 17px; border:2px solid #fff; border-radius:17px;
-  box-shadow:0 5px 22px #071a3745,0 0 0 1px #14385342;
+  box-shadow:0 6px 22px rgba(0,27,72,0.28),0 0 0 1px rgba(11,72,161,0.25);
   max-width:265px; position:relative; text-wrap:pretty; overflow-wrap:anywhere;
 }
 #buddyReaction div::after {
   content:"";position:absolute; top:50%;right:-8px;width:12px;height:12px;
-  border:solid white; border-width:2px 2px 0 0; transform:translateY(-50%) rotate(45deg);background:#102e49;
+  border:solid white; border-width:2px 2px 0 0; transform:translateY(-50%) rotate(45deg);background:#001B48;
 }
-#buddyReaction strong {display:block;font-size:1.08em;color:#89f7d9;margin-bottom:3px}
-#buddyReaction[data-level="3"] strong {color:#ffe08d}
+#buddyReaction strong {display:block;font-size:1.05em;color:#FBBF24;margin-bottom:3px}
+#buddyReaction[data-level="3"] strong {color:#FF9F43}
 #buddyReaction i {position:absolute;top:49%;right:18%;width:7px;height:11px;background:#f9c24e;animation:buddy-spark 1.25s ease-out both}
 #buddyReaction i:nth-child(3n) {background:#20cdb0}
 #buddyReaction i:nth-child(3n+1) {background:#f27678}
@@ -61,23 +61,15 @@
 #buddyWeather[data-power="2"] {--strength:.68}
 #buddyWeather[data-power="3"] {--strength:.88;--edge:clamp(76px,14vw,180px)}
 #buddyWeather[data-sky="rain"] {
-  --tint:rgba(41,84,132,.26);
-  background:linear-gradient(180deg,rgba(54,90,137,.12),transparent 34%);
+  --tint:rgba(59,130,246,.14);
+  background:linear-gradient(180deg,rgba(59,130,246,.08),transparent 34%);
 }
-#buddyWeather[data-sky="sun"] {--tint:rgba(255,209,70,.25)}
+#buddyWeather[data-sky="sun"] {--tint:rgba(251,191,36,.16)}
 #buddyWeather[data-sky="fire"] {
-  background:linear-gradient(0deg,rgba(255,129,36,.13),transparent 28%);
+  --tint:rgba(255,122,0,.15);
+  background:linear-gradient(0deg,rgba(255,122,0,.09),transparent 28%);
 }
-#buddyWeather::before,#buddyWeather::after {
-  content:"";position:absolute;left:0;width:var(--edge);height:100%;top:0;
-  image-rendering:pixelated;background:no-repeat left top/100% auto;
-}
-#buddyWeather::after {left:auto;right:0;transform:scaleX(-1)}
-#buddyWeather[data-sky="rain"]::before,#buddyWeather[data-sky="rain"]::after {background-image:url(rain.gif);background-size:100% min(64vh,390px)}
-#buddyWeather[data-sky="sun"]::before {background-image:url(sun.gif);width:max(88px,var(--edge))}
-#buddyWeather[data-sky="fire"]::before,#buddyWeather[data-sky="fire"]::after {
-  background-image:url(fire.gif);background-position:left bottom;bottom:0;top:auto;height:min(30vh,260px);
-}
+/* Clean ambient edge glow only — never stretch sprite/mascot images along screen sides */
 body.pokemon-mode-active #buddyWeather,body.pokemon-mode-active #buddyReaction:not(.buddy-demo) {display:none}
 @keyframes buddy-sky-in {from{opacity:0}to{opacity:var(--strength,.8)}}
 @media(max-width:700px) {

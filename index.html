@@ -50,9 +50,9 @@
   <script src="vendor/katex/katex.min.js"></script>
   <script src="vendor/katex/auto-render.min.js"></script>
 
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="assets/maxup-theme.css?v=13">
+  <link rel="stylesheet" href="assets/maxup-theme.css?v=18">
 
   
 
@@ -5468,9 +5468,13 @@
 
         color: #000 !important;
 
-        padding: 1.2cm 1.2cm;
+        padding: 0 !important;
 
         width: 100% !important;
+
+        max-width: 100% !important;
+
+        box-sizing: border-box !important;
 
       }
 
@@ -8795,7 +8799,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 </style>
   <link rel="stylesheet" href="assets/lobby-art/lobby.css?v=310">
   <script src="assets/lobby-art/subjects.js"></script>
-  <link rel="stylesheet" href="assets/kaitun/buddy.css?v=313">
+  <link rel="stylesheet" href="assets/kaitun/buddy.css?v=314">
   <link rel="preload" as="image" href="assets/kaitun/poses.webp">
   <link rel="stylesheet" href="assets/evolution-stage.css?v=314">
   <link rel="stylesheet" href="assets/practice-ui.css?v=334">
@@ -8810,7 +8814,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
     <div style="width:60px; height:60px; margin:0 auto 16px; border-radius:16px; background:#eff6ff; color:#1d4ed8; display:flex; align-items:center; justify-content:center; font-size:1.75rem;">🔧</div>
     <h2 style="margin:0 0 10px; font-size:1.25rem; font-weight:800; color:#0f172a;">ระบบกำลังปิดปรับปรุงชั่วคราว</h2>
     <p style="margin:0 0 18px; font-size:0.875rem; line-height:1.65; color:#475569;">ทีมงานกำลังจัดระเบียบหมวดหมู่ข้อสอบและปรับปรุงฐานข้อมูลให้เป็นมาตรฐานเดียวกัน เพื่อป้องกันข้อมูลคลาดเคลื่อนระหว่างอัปเดต<br><br>จะกลับมาเปิดให้บริการตามปกติเร็วๆ นี้ครับ</p>
-    <div style="display:inline-block; padding:6px 14px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:0.75rem; font-weight:700;">RxCU MCQ · Prep Committee</div>
+    <div style="display:inline-block; padding:6px 14px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:0.75rem; font-weight:700;">MaxUp Academy · ทีมวิชาการวิทยาศาสตร์และคณิตศาสตร์</div>
   </div>
 </div>
 
@@ -9059,7 +9063,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
     <!-- TRACK SWITCHER -->
 
-    <div class="track-tabs-bar">
+    <div class="track-tabs-bar" hidden>
 
       <button class="track-tab-btn clinic active" id="btnTrackClinic" onclick="switchTrack('clinic')">
 
@@ -9123,7 +9127,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
           <div class="exam-actions">
             <button type="button" class="sim-quick-card" onclick="openSimExamPanel()">
-              <span class="exam-banner-title">จำลองการสอบ <span>RxCU MCQ</span></span>
+              <span class="exam-banner-title">จำลองการสอบ <span>MaxUp Quiz</span></span>
               <span class="exam-banner-action">เริ่มจำลองสอบ
                 <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
               </span>
@@ -9146,7 +9150,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
         <div class="lobby-section-head">
 
-          <h3 id="lobbySectionDeckTitle" style="margin:0;">เลือกหมวดโรคทำข้อสอบ</h3>
+          <h3 id="lobbySectionDeckTitle" style="margin:0;">เลือกบทเรียนฝึกทำข้อสอบ</h3>
 
           <div id="studyHubProgramFilterMount" hidden></div>
 
@@ -9290,7 +9294,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
                 <div class="sidebar-comm-title-text">
 
-                  <h4>RxCU ชุมชนคนขยัน</h4>
+                  <h4>MaxUp Study Community</h4>
 
 <p class="room-caption"></p>
 
@@ -10197,7 +10201,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
           <div class="case-scenario-card" id="caseScenarioCard" style="display:none;">
             <div class="case-scenario-header">
-              <span class="case-scenario-badge">📋 ข้อมูลผู้ป่วย / บริบทสถานการณ์</span>
+              <span class="case-scenario-badge">📋 ข้อมูลสถานการณ์ / โจทย์ร่วม</span>
             </div>
             <div class="case-scenario-body" id="caseScenarioBody"></div>
           </div>
@@ -10791,7 +10795,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
       <div class="form-group">
 
-        <label>หมวดวิชา / กลุ่มโรค</label>
+        <label>หมวดวิชา / บทเรียน</label>
 
         <select class="form-input" id="setupCategorySelect" onchange="onSetupCategoryChange()">
 
@@ -10899,7 +10903,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
         <select class="form-input" id="setupTimerSelect" onchange="onSetupTimerSelectChange()">
 
-          <option value="auto">⏱️ คำนวณอัตโนมัติ (1.5 นาที/ข้อ — มาตรฐาน PLE-CC1)</option>
+          <option value="auto">⏱️ คำนวณอัตโนมัติ (1.5 นาที/ข้อ — มาตรฐานสนามสอบ)</option>
 
           <option value="15">⏱️ 15 นาที</option>
 
@@ -11240,7 +11244,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
       <!-- ③ PROPORTIONS -->
 
-      <div id="simProportionsSection" style="background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px;">
+      <div id="simProportionsSection" hidden style="background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px;">
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
 
@@ -11488,20 +11492,20 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
       <div class="tools-modal-section">
         <div class="tools-section-title">การแสดงผล & ระบบ</div>
         <details id="buddySettings" hidden>
-          <summary>ผู้ช่วยไข่ตุ๋น <span class="tools-action-badge" id="buddyBadge"></span></summary>
+          <summary>ผู้ช่วยน้องพัมคิน <span class="tools-action-badge" id="buddyBadge"></span></summary>
           <label>เปิดในโหมดฝึก <input type="checkbox" data-pref="enabled"></label>
           <label>ความถี่ <select data-pref="frequency">
             <option value="low">น้อย</option><option value="normal">ปกติ</option><option value="fun">สนุกเต็มที่</option>
           </select></label>
-          <label>ภาพไข่ตุ๋น <select data-pref="gif">
-            <option value="auto">ตามระบบ</option><option value="on">เล่น GIF</option><option value="off">ภาพนิ่ง</option>
+          <label>ท่าน้องพัมคิน <select data-pref="gif">
+            <option value="auto">ตามระบบ</option><option value="off">ภาพนิ่ง</option>
           </select></label>
           <label>เสียงเอฟเฟกต์ <input type="checkbox" data-pref="sound"></label>
           <label>ให้กำลังใจเมื่อตอบผิด <input type="checkbox" data-pref="comfort"></label>
           <label>เอฟเฟกต์พิเศษ <input type="checkbox" data-pref="special"></label>
           <label>บรรยากาศตามคำตอบ <input type="checkbox" data-pref="weather"></label>
           <div class="buddy-preview">
-            <select aria-label="เลือกท่าไข่ตุ๋น" data-example></select>
+            <select aria-label="เลือกท่าน้องพัมคิน" data-example></select>
             <button type="button" data-play>ลองเล่น</button>
           </div>
         </details>
@@ -11639,7 +11643,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
       <p style="font-size:0.8125rem; color:var(--ink); line-height:1.55; margin-bottom:18px;">
 
-        คุณได้ตรวจสอบโจทย์ ตัวเลือก และคำอธิบายเฉลยแล้วว่า <b>มีความถูกต้อง ครบถ้วน และสอดคล้องกับแนวทางเวชปฏิบัติ</b> ใช่หรือไม่?
+        คุณได้ตรวจสอบโจทย์ ตัวเลือก และคำอธิบายเฉลยแล้วว่า <b>มีความถูกต้อง ครบถ้วน ตามหลักสูตรและวิธีคำนวณ</b> ใช่หรือไม่?
 
       </p>
 
@@ -12267,7 +12271,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
             <div class="paper-crest-text">
 
-              <h3>คณะเภสัชศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย · โครงการเตรียมสอบใบประกอบวิชาชีพ</h3>
+              <h3>MaxUp Academy · ระบบจัดการคลังข้อสอบและเฉลยละเอียด</h3>
 
               <p>แผ่นกระดาษข้อสอบและเฉลยละเอียด (Official Examination Paper & Review Sheet)</p>
 
@@ -12295,7 +12299,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
           <span class="paper-meta-pill">📌 ข้อที่: <b id="peItemNoBadge">-</b></span>
 
-          <span class="paper-meta-pill">🏷️ สายวิชา: <b id="peTrackBadge">Clinic</b></span>
+          <span class="paper-meta-pill">🏷️ รายวิชา: <b id="peTrackBadge">คณิตศาสตร์</b></span>
 
           <span class="paper-admin-pill" id="peModeBadge">👑 Admin Question Editor</span>
 
@@ -12329,7 +12333,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
           </label>
 
-          <span style="font-size:0.6875rem; color:#64748b;">(ติ๊กถูกหากข้อนี้เป็นส่วนหนึ่งของโจทย์ผู้ป่วยต่อเนื่อง)</span>
+          <span style="font-size:0.6875rem; color:#64748b;">(ติ๊กถูกหากข้อนี้ใช้ข้อมูลสถานการณ์/กราฟ/ตารางร่วมกันหลายข้อ)</span>
 
         </div>
 
@@ -12361,13 +12365,13 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
               <select class="paper-input" id="peCaseTypeSelect">
 
-                <option value="CLSD">CLSD (คลินิกโรคเดี่ยว)</option>
+                <option value="CLSD">STEM (โจทย์สถานการณ์ร่วม)</option>
 
-                <option value="CLSP">CLSP (คลินิกโรคผสม)</option>
+                <option value="CLSP">DATA (วิเคราะห์กราฟ/ตาราง)</option>
 
-                <option value="INT">INT (สหสาขาวิชา Integrated)</option>
+                <option value="INT">EXP (การทดลองวิทยาศาสตร์)</option>
 
-                <option value="STD">STD (กรณีศึกษาทั่วไป)</option>
+                <option value="STD">STD (โจทย์ชุดทั่วไป)</option>
 
               </select>
 
@@ -12650,7 +12654,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
         <div class="paper-sec-head">
 
-          <span>📖 คำอธิบายเฉลยและแนวทางเวชปฏิบัติ (Rule 3.6 Clean Plain Text)</span>
+          <span>📖 คำอธิบายเฉลยและวิธีคิดละเอียด</span>
 
         </div>
 
@@ -12670,7 +12674,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
           <button type="button" class="paper-tmpl-chip" onclick="insertPaperTemplate('why_wrong')">+ 🔍 ข้ออื่นผิดเพราะอะไร</button>
 
-          <button type="button" class="paper-tmpl-chip" onclick="insertPaperTemplate('guideline')">+ 📖 Guideline อ้างอิง</button>
+          <button type="button" class="paper-tmpl-chip" onclick="insertPaperTemplate('guideline')">+ 📖 ทฤษฎี / สูตรอ้างอิง</button>
 
           <button type="button" class="paper-tmpl-chip" onclick="insertPaperTemplate('pearl')">+ 📌 จุดจำก่อนสอบ</button>
 
@@ -12782,7 +12786,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
           <div>
-            <label class="paper-label">หัวข้อโรคสภาฯ (Topic)</label>
+            <label class="paper-label">บทเรียนหลัก (Topic)</label>
             <input type="text" class="paper-input" id="peTopicInput" placeholder="เช่น 2. Cardiovascular, 4. Endocrine">
           </div>
 
@@ -12804,11 +12808,15 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
             <select class="paper-input" id="peTrackSelect">
 
-              <option value="Clinic">Clinic (คลินิก)</option>
+              <option value="คณิตศาสตร์">คณิตศาสตร์</option>
 
-              <option value="Product">Product (ผลิตภัณฑ์)</option>
+              <option value="ฟิสิกส์">ฟิสิกส์</option>
 
-              <option value="SAP">SAP (สังคมและกฎหมาย)</option>
+              <option value="เคมี">เคมี</option>
+
+              <option value="ชีววิทยา">ชีววิทยา</option>
+
+              <option value="วิทย์โลกฯ">วิทย์โลกฯ</option>
 
             </select>
 
@@ -12915,7 +12923,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
       <div id="paperPatternRules"></div>
     </fieldset>
     <label for="paperPatternSample" style="font-size:12.5px;font-weight:700;">ลองพิมพ์เพื่อดูผล</label>
-    <textarea class="paper-textarea" id="paperPatternSample" rows="2">1) First-line: Amoxicillin • MRSA • G6PD</textarea>
+    <textarea class="paper-textarea" id="paperPatternSample" rows="2">1) สูตรสำคัญ: พีทาโกรัส • กฎของนิวตัน • โมลและปริมาณสาร</textarea>
     <div id="paperPatternExample" aria-live="polite"></div>
     <div class="paper-btn-group">
       <button type="button" class="paper-btn-cancel" onclick="this.closest('dialog').close()">ยกเลิก</button>
@@ -12976,7 +12984,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
               <input type="hidden" id="annEditVersion" value="1">
               <label class="paper-label" for="annBankInput">คลังที่แสดงประกาศ</label>
               <select id="annBankInput" class="paper-input" onchange="updateAnnouncementLivePreview()">
-                <option>CC1</option><option>IP1</option><option>PC1</option><option>RxCU POI</option>
+                <option>ทั้งหมด</option><option>ม.ต้น</option><option>ม.ปลาย</option>
               </select>
               <div style="display:grid; grid-template-columns: 160px minmax(0,1fr); gap:10px;">
                 <div>
@@ -15861,9 +15869,9 @@ function switchTrack(track) {
 
   if (track === 'clinic') {
 
-    descEl.innerHTML = '🩺 สายวิชา <b>Clinical Pharmacy (PLE-CC)</b> — ครอบคลุม 19 กลุ่มโรคคลินิก';
+    descEl.innerHTML = 'สายวิชา <b>คณิตศาสตร์และวิทยาศาสตร์</b> — คลังข้อสอบ MaxUp Academy';
 
-    titleEl.textContent = 'เลือกหมวดโรคทำข้อสอบ (Clinic)';
+    titleEl.textContent = 'เลือกบทเรียนฝึกทำข้อสอบ';
 
   } else if (track === 'product') {
 
@@ -27054,43 +27062,45 @@ function executePrintExam() {
   const _mxOv = window._maxupPrintOverride;
   window._maxupPrintOverride = null;
 
-  let questions = [];
-  let layoutMode = document.getElementById('printLayoutModeSelect').value;
-  let fontSize = (document.querySelector('input[name="printFontSizeRadio"]:checked')?.value) || '11';
-  let title = '';
-  let subTitle = '';
-
-  if (_mxOv && Array.isArray(_mxOv.questions) && _mxOv.questions.length) {
-    questions = _mxOv.questions.slice();
-    layoutMode = _mxOv.layoutMode || layoutMode;
-    fontSize = _mxOv.fontSize || fontSize;
-    title = _mxOv.title || 'ชุดข้อสอบ MaxUp Academy';
-    subTitle = _mxOv.subTitle || '';
-  } else {
-    const pool = getPrintFilteredPool();
-    if (!pool.length) {
-      alert('ไม่พบข้อสอบตามเงื่อนไขที่เลือก กรุณาเปลี่ยนเรื่องหรือตัวกรอง');
-      return;
-    }
-    const targetCount = (printQuestionCount === 'all') ? pool.length : (parseInt(document.getElementById('printCustomCountInput').value, 10) || pool.length);
-    const examTypeFilter = document.getElementById('printExamTypeSelect').value;
-    if (printSelectedCategory === '__all__') {
-      const visCats = getVisibleCategories();
-      questions = getStratifiedBalancedPool(visCats, targetCount, examTypeFilter);
-    } else {
-      questions = sortQuestionsClusterAwareByNote(pool).slice(0, targetCount);
-    }
-    title = (printSelectedCategory === '__all__') ? `รวมข้อสอบวิชาที่เลือก` : printSelectedCategory;
-    subTitle = (printSelectedSubtopic !== '__all__') ? ` · ${printSelectedSubtopic}` : '';
-  }
-
-  questions = sortQuestionsClusterAwareByNote(questions);
-
   const container = document.getElementById('printContainer');
-
   if (!container) return;
 
-  const now = new Date();
+  if (_mxOv && typeof _mxOv.customHtml === 'string') {
+    container.innerHTML = _mxOv.customHtml;
+  } else {
+    let questions = [];
+    let layoutMode = document.getElementById('printLayoutModeSelect').value;
+    let fontSize = (document.querySelector('input[name="printFontSizeRadio"]:checked')?.value) || '11';
+    let title = '';
+    let subTitle = '';
+
+    if (_mxOv && Array.isArray(_mxOv.questions) && _mxOv.questions.length) {
+      questions = _mxOv.questions.slice();
+      layoutMode = _mxOv.layoutMode || layoutMode;
+      fontSize = _mxOv.fontSize || fontSize;
+      title = _mxOv.title || 'ชุดข้อสอบ MaxUp Academy';
+      subTitle = _mxOv.subTitle || '';
+    } else {
+      const pool = getPrintFilteredPool();
+      if (!pool.length) {
+        alert('ไม่พบข้อสอบตามเงื่อนไขที่เลือก กรุณาเปลี่ยนเรื่องหรือตัวกรอง');
+        return;
+      }
+      const targetCount = (printQuestionCount === 'all') ? pool.length : (parseInt(document.getElementById('printCustomCountInput').value, 10) || pool.length);
+      const examTypeFilter = document.getElementById('printExamTypeSelect').value;
+      if (printSelectedCategory === '__all__') {
+        const visCats = getVisibleCategories();
+        questions = getStratifiedBalancedPool(visCats, targetCount, examTypeFilter);
+      } else {
+        questions = sortQuestionsClusterAwareByNote(pool).slice(0, targetCount);
+      }
+      title = (printSelectedCategory === '__all__') ? `รวมข้อสอบวิชาที่เลือก` : printSelectedCategory;
+      subTitle = (printSelectedSubtopic !== '__all__') ? ` · ${printSelectedSubtopic}` : '';
+    }
+
+    questions = sortQuestionsClusterAwareByNote(questions);
+
+    const now = new Date();
 
   const dateStr = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -27337,8 +27347,24 @@ function executePrintExam() {
       ${answerSheetHtml}
 
     </div>`;
+  }
 
-
+  // Render all KaTeX equations inside #printContainer BEFORE printing!
+  if (typeof renderMathInContainer === 'function') {
+    renderMathInContainer(container);
+  } else if (typeof renderMathInElement === 'function') {
+    try {
+      renderMathInElement(container, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '\\[', right: '\\]', display: true }
+        ],
+        throwOnError: false
+      });
+    } catch (_) {}
+  }
 
   closePrintExamModal();
 
@@ -27348,51 +27374,27 @@ function executePrintExam() {
 
   const printImages = Array.from(container.querySelectorAll('img'));
 
-  if (printImages.length > 0) {
-
-    showToast(`🖨️ กำลังโหลดรูปภาพ (${printImages.length} รูป) เตรียมพร้อมพิมพ์ PDF...`);
-
-    const imgPromises = printImages.map(img => {
-
-      if (img.complete && img.naturalHeight !== 0) return Promise.resolve();
-
-      return new Promise(resolve => {
-
-        img.onload = resolve;
-
-        img.onerror = resolve;
-
-      });
-
+  const triggerPrintWhenReady = () => {
+    const waitFonts = (document.fonts && document.fonts.ready)
+      ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))])
+      : Promise.resolve();
+    const waitImgs = printImages.length > 0
+      ? Promise.race([
+          Promise.all(printImages.map(img => {
+            if (img.complete && img.naturalHeight !== 0) return Promise.resolve();
+            return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+          })),
+          new Promise(resolve => setTimeout(resolve, 3000))
+        ])
+      : Promise.resolve();
+    if (printImages.length > 0) {
+      showToast(`🖨️ กำลังโหลดรูปภาพ (${printImages.length} รูป) เตรียมพร้อมพิมพ์ PDF...`);
+    }
+    Promise.all([waitFonts, waitImgs]).then(() => {
+      setTimeout(() => { window.print(); }, 180);
     });
-
-
-
-    Promise.race([
-
-      Promise.all(imgPromises),
-
-      new Promise(resolve => setTimeout(resolve, 2500))
-
-    ]).then(() => {
-
-      setTimeout(() => {
-
-        window.print();
-
-      }, 150);
-
-    });
-
-  } else {
-
-    setTimeout(() => {
-
-      window.print();
-
-    }, 300);
-
-  }
+  };
+  triggerPrintWhenReady();
 
 }
 
@@ -27509,8 +27511,8 @@ async function loadLeaderboardData() {
     return {
       rank: 0,
       username: u.username || '',
-      displayName: u.displayName || u.username || 'นิสิต RxCU',
-      track: u.track || 'Clinic',
+      displayName: u.displayName || u.username || 'นักเรียน MaxUp',
+      track: u.track || 'MaxUp',
       total: tot,
       totalAnswered: tot,
       correct: cor,
@@ -27518,7 +27520,7 @@ async function loadLeaderboardData() {
       accuracy: acc,
       streak: Number(u.streak || 1),
       lastActive: u.lastActive || '',
-      badge: u.badge || 'นิสิต RxCU'
+      badge: u.badge || 'นักเรียน MaxUp'
     };
   });
 
@@ -27674,7 +27676,7 @@ function renderLeaderboard(users, totalMembersArg, totalAnsweredAllArg) {
           <td style="text-align:center;"><span class="${badgeClass}">${u.rank}</span></td>
           <td>
             <div style="font-weight:700; color:var(--ink);">${escapeHtml(u.displayName)} ${isMe ? '⭐ (คุณ)' : ''}</div>
-            <div style="font-size:0.65625rem; color:var(--ink-soft);">${escapeHtml(u.badge || 'นิสิต RxCU')}</div>
+            <div style="font-size:0.65625rem; color:var(--ink-soft);">${escapeHtml(u.badge || 'นักเรียน MaxUp')}</div>
           </td>
           <td style="text-align:center;"><span class="tag clinic-tag" style="padding:1px 6px; font-size:0.65625rem;">${escapeHtml(u.track || 'Clinic')}</span></td>
           <td style="text-align:right; font-family:'IBM Plex Mono', monospace;">${u.total} ข้อ</td>
@@ -27868,7 +27870,7 @@ function renderCommunityMessages(msgs) {
 
           <span class="chat-bubble-name">${escapeHtml(m.displayName)}</span>
 
-          <span style="font-size:0.625rem; color:var(--ink-soft); background:rgba(0,0,0,0.06); padding:1px 5px; border-radius:4px;">${escapeHtml(m.badge || 'RxCU')}</span>
+          <span style="font-size:0.625rem; color:var(--ink-soft); background:rgba(0,0,0,0.06); padding:1px 5px; border-radius:4px;">${escapeHtml(m.badge || 'MaxUp')}</span>
 
           <span class="chat-bubble-time">${timeStr}</span>
 
@@ -27968,11 +27970,11 @@ function escapeHtml(str) {
 
 function postChatMessageInternal(text, replyTarget) {
 
-  const userDisp = currentUser ? currentUser.displayName : 'นิสิต RxCU';
+  const userDisp = currentUser ? currentUser.displayName : 'นักเรียน MaxUp';
 
   const uname = currentUser ? currentUser.username : 'anonymous';
 
-  const badge = (uname === 'max') ? '👑 ประธานโครงการ' : (uname === 'admin') ? '🛡️ ผู้ดูแลระบบ' : '🩺 นิสิต RxCU';
+  const badge = (uname === 'max') ? '👑 ผู้สอน MaxUp' : (uname === 'admin') ? '🛡️ ผู้ดูแลระบบ' : 'นักเรียน MaxUp';
 
 
 
@@ -28239,7 +28241,7 @@ function renderSidebarChat(msgs) {
 
           <span class="sidebar-chat-sender">${escapeHtml(m.displayName || m.username || 'นิสิต')}</span>
 
-          <span class="sidebar-chat-badge">${escapeHtml(m.badge || m.userBadge || 'RxCU')}</span>
+          <span class="sidebar-chat-badge">${escapeHtml(m.badge || m.userBadge || 'MaxUp')}</span>
 
           <span class="sidebar-chat-time">${timeStr}</span>
 
@@ -28319,7 +28321,7 @@ function renderSidebarRank(users) {
 
           <div class="sidebar-rank-name">${escapeHtml(dispName)} ${isMe ? '⭐' : ''}</div>
 
-          <div class="sidebar-rank-sub">${escapeHtml(u.badge || u.track || 'RxCU')}</div>
+          <div class="sidebar-rank-sub">${escapeHtml(u.badge || u.track || 'MaxUp')}</div>
 
         </div>
 
@@ -28768,7 +28770,7 @@ function startLiveExamCountdown() {
       document.getElementById('lobbyCountdownCard')?.classList.add('elapsed');
       clearInterval(pleLiveCountdownTimer);
       pleLiveCountdownTimer = null;
-      if (navText) navText.textContent = getBangkokDateString() === '2026-12-12' ? 'D-DAY' : 'PLE-CC1';
+      if (navText) navText.textContent = getBangkokDateString() === '2026-12-12' ? 'D-DAY' : 'MaxUp Quiz';
       return;
     }
 
@@ -30751,7 +30753,7 @@ const _LEGACY_PLE_ANNOUNCEMENTS_UNUSED = [
     id: 'ann_welcome_blessing_2026',
     version: 1,
     category: 'กำลังใจก่อนสอบ',
-    title: 'ขอส่งกำลังใจให้เพื่อนๆ ทุกคนสอบผ่าน PLE-CC ไปด้วยกัน 100%',
+    title: 'ขอส่งกำลังใจให้เพื่อนๆ ทุกคนสอบผ่าน MaxUp Quiz ไปด้วยกัน 100%',
     image_url: './images/announcements/ple_cc_passed_100.webp',
     image_caption: '',
     body_text: '[RICH]\n<p>ทุกชั่วโมงที่คุณนั่งทบทวน ทุกข้อสอบที่คุณลองผิดลองถูก และทุกครั้งที่คุณไม่ยอมแพ้แม้จะเหนื่อยแค่ไหน สิ่งเหล่านั้นไม่เคยสูญเปล่าเลย คลังข้อสอบนี้ถูกสร้างขึ้นมาเพื่อให้เดินไปเคียงข้างคุณ ไม่ว่าวันนี้คุณจะรู้สึกพร้อมแล้ว หรือยังรู้สึกว่าเหลืออะไรต้องเก็บอีกมาก ขอให้ค่อยๆ เดินไปทีละข้อ ทีละเรื่อง และใจดีกับตัวเองให้มากๆ นะ</p><p>ขอให้ทุกความทุ่มเทตอบแทนคุณด้วยความสำเร็จและขอให้พวกเราทุกคนได้ยิ้มกว้างๆ กับการที่จะได้บอกว่า <strong style="color:#0f766e;">"สอบใบประกอบผ่านแล้ว :D"</strong></p><p style="color:#475569; margin-bottom:0;">ด้วยรักและเป็นกำลังใจให้เสมอ<br><strong>จาก โครงการเตรียมความพร้อมสอบใบประกอบวิชาชีพ</strong></p>',
@@ -32714,7 +32716,7 @@ function getBattleStorageKey() {
 function getTrainerUsername() {
   return (typeof currentUser !== 'undefined' && currentUser && currentUser.username)
     ? currentUser.username
-    : (localStorage.getItem('ple_cc_username') || 'RxCU Trainer');
+    : (localStorage.getItem('ple_cc_username') || 'MaxUp Trainer');
 }
 
 function getMoveDefaults(move) {
@@ -36475,7 +36477,7 @@ function healPlayerAtPokemonCenter() {
     star.style.setProperty('--delay', ms((i % 4) * 70) + 'ms');
     stars.append(star);
   }
-  stage('welcome', 'ฝากทีมไว้กับไข่ตุ๋นได้เลย!');
+  stage('welcome', 'ฝากทีมไว้กับน้องพัมคินได้เลย!');
   overlay.classList.add('is-healing');
   overlay.querySelector('button').focus({preventScroll:true});
   _centerHealResumeBgm = !!battleState.bgmEnabled;
@@ -38564,12 +38566,12 @@ try {
 } catch (e) {}
 </script>
 
-<script src="assets/kaitun/buddy.js?v=313"></script>
+<script src="assets/kaitun/buddy.js?v=314"></script>
 
 
 
-<script src="assets/maxup-topic-icons.js?v=15"></script>
-<script src="assets/maxup-adapter.js?v=15"></script>
+<script src="assets/maxup-topic-icons.js?v=18"></script>
+<script src="assets/maxup-adapter.js?v=18"></script>
 </body>
 
 </html>

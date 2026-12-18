@@ -15,6 +15,13 @@ const SPREADSHEET_ID = '1gTkKAz62B4-RpExxngYxj1m0vmOY0Vz6AfYejxphPtA';
 const SHEET_QUESTIONS = 'Questions';
 const SHEET_RESULTS = 'Results';
 const SHEET_REPORTS = 'Reports';
+const SUBJECT_LEVEL_TABS = [
+  'คณิต_ม.ต้น', 'คณิต_ม.ปลาย',
+  'ฟิสิกส์_ม.ต้น', 'ฟิสิกส์_ม.ปลาย',
+  'เคมี_ม.ต้น', 'เคมี_ม.ปลาย',
+  'ชีวะ_ม.ต้น', 'ชีวะ_ม.ปลาย',
+  'วิทย์โลก_ม.ต้น', 'วิทย์โลก_ม.ปลาย'
+];
 
 const RESULT_HEADERS = [
   'timestamp', 'sessionId', 'mode', 'modeLabel', 'title',
@@ -273,73 +280,96 @@ function doPost(e) {
   }
 }
 
-function findQuestionRowById_(ss, qId) {
+function findAllQuestionRowsById_(ss, qId) {
   const targetId = String(qId || '').trim();
-  if (!targetId) return null;
-  const tabNames = [SHEET_QUESTIONS, 'Mock_Questions'];
+  if (!targetId) return [];
+  const tabNames = SUBJECT_LEVEL_TABS.concat([SHEET_QUESTIONS, 'Mock_Questions']);
+  const matches = [];
   for (let t = 0; t < tabNames.length; t++) {
     const sh = ss.getSheetByName(tabNames[t]);
     if (!sh || sh.getLastRow() < 2) continue;
     const values = sh.getDataRange().getValues();
-    const headers = values[0].map(function (h) { return String(h).trim(); });
+    const headers = values[0].map(function (h) { return String(h || '').trim().replace(/^\uFEFF/, ''); });
     const idCol = headers.indexOf('id');
     if (idCol === -1) continue;
     for (let r = 1; r < values.length; r++) {
       if (String(values[r][idCol] || '').trim() === targetId) {
-        return { sheet: sh, rowIndex: r + 1, headers: headers };
+        matches.push({ sheet: sh, tabName: tabNames[t], rowIndex: r + 1, headers: headers });
+        break;
       }
     }
   }
-  return null;
+  return matches;
+}
+
+function resolveTargetSubjectTab_(ss, body) {
+  const combined = [
+    body.track, body.subjectId, body.subjectName, body.sheetName, body.category, body.topicName
+  ].map(function (v) { return String(v || ''); }).join(' ').toLowerCase();
+  const lvRaw = String(body.levelGroup || body.level || '').trim();
+  const isSenior = lvRaw === 'ม.ปลาย' || lvRaw === 'ม.4' || lvRaw === 'ม.5' || lvRaw === 'ม.6' || combined.indexOf('ม.ปลาย') !== -1;
+  const suffix = isSenior ? 'ม.ปลาย' : 'ม.ต้น';
+  let prefix = 'ฟิสิกส์';
+  if (combined.indexOf('คณิต') !== -1 || combined.indexOf('math') !== -1) prefix = 'คณิต';
+  else if (combined.indexOf('เคมี') !== -1 || combined.indexOf('chem') !== -1) prefix = 'เคมี';
+  else if (combined.indexOf('ชีว') !== -1 || combined.indexOf('bio') !== -1) prefix = 'ชีวะ';
+  else if (combined.indexOf('โลก') !== -1 || combined.indexOf('ดาราศาสตร์') !== -1 || combined.indexOf('earth') !== -1) prefix = 'วิทย์โลก';
+  const targetName = prefix + '_' + suffix;
+  return ss.getSheetByName(targetName) || ss.getSheetByName(SHEET_QUESTIONS);
 }
 
 function handleUpdateQuestion_(ss, body) {
   const qId = String(body.questionId || body.id || '').trim();
-  const found = findQuestionRowById_(ss, qId);
-  if (!found) {
+  const matches = findAllQuestionRowsById_(ss, qId);
+  if (!matches.length) {
     return { ok: false, success: false, error: 'Question not found: ' + qId };
   }
-  const sh = found.sheet;
-  const r = found.rowIndex;
-  const h = found.headers;
-  const setCol = function (name, val) {
-    const idx = h.indexOf(name);
-    if (idx !== -1 && val !== undefined) sh.getRange(r, idx + 1).setValue(val);
-  };
-  if (body.question !== undefined) setCol('question', String(body.question));
-  if (body.topic !== undefined) setCol('subtopicName', String(body.topic));
-  if (body.explanation !== undefined) setCol('explanation', String(body.explanation));
-  if (body.questionImage !== undefined && !body.keepQuestionImage) setCol('imagePath', String(body.questionImage));
-  if (Array.isArray(body.choices)) {
-    for (let i = 0; i < 4; i++) {
-      if (body.choices[i] !== undefined) setCol('choice' + (i + 1), String(body.choices[i]));
-    }
-  }
-  if (body.answer !== undefined) {
-    const ansNo = Number(body.answer);
-    if (ansNo >= 1 && ansNo <= 4) {
-      setCol('answerIndex', ansNo - 1);
-      setCol('answerChoiceNo', ansNo);
-      if (Array.isArray(body.choices) && body.choices[ansNo - 1] !== undefined) {
-        setCol('answerText', String(body.choices[ansNo - 1]));
+  const updatedTabs = [];
+  for (let m = 0; m < matches.length; m++) {
+    const found = matches[m];
+    const sh = found.sheet;
+    const r = found.rowIndex;
+    const h = found.headers;
+    const setCol = function (name, val) {
+      const idx = h.indexOf(name);
+      if (idx !== -1 && val !== undefined) sh.getRange(r, idx + 1).setValue(val);
+    };
+    if (body.question !== undefined) setCol('question', String(body.question));
+    if (body.topic !== undefined) setCol('subtopicName', String(body.topic));
+    if (body.explanation !== undefined) setCol('explanation', String(body.explanation));
+    if (body.questionImage !== undefined && !body.keepQuestionImage) setCol('imagePath', String(body.questionImage));
+    if (Array.isArray(body.choices)) {
+      for (let i = 0; i < 4; i++) {
+        if (body.choices[i] !== undefined) setCol('choice' + (i + 1), String(body.choices[i]));
       }
     }
+    if (body.answer !== undefined) {
+      const ansNo = Number(body.answer);
+      if (ansNo >= 1 && ansNo <= 4) {
+        setCol('answerIndex', ansNo - 1);
+        setCol('answerChoiceNo', ansNo);
+        if (Array.isArray(body.choices) && body.choices[ansNo - 1] !== undefined) {
+          setCol('answerText', String(body.choices[ansNo - 1]));
+        }
+      }
+    }
+    updatedTabs.push(found.tabName + ':' + r);
   }
   SpreadsheetApp.flush();
-  return { ok: true, success: true, id: qId, updatedRow: r };
+  return { ok: true, success: true, id: qId, updatedTabs: updatedTabs, updatedRow: matches[0].rowIndex };
 }
 
 function handleAddQuestion_(ss, body) {
-  const sh = ss.getSheetByName(SHEET_QUESTIONS);
-  if (!sh) return { ok: false, success: false, error: 'Questions sheet missing' };
-  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const sh = resolveTargetSubjectTab_(ss, body);
+  if (!sh) return { ok: false, success: false, error: 'Target question sheet missing' };
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim().replace(/^\uFEFF/, ''); });
   const choices = Array.isArray(body.choices) ? body.choices : ['', '', '', ''];
   const ansNo = Math.max(1, Math.min(4, Number(body.answer || 1)));
   const newId = String(body.questionId || body.id || ('MX-' + Date.now()));
   const rowMap = {
     id: newId,
     subjectId: String(body.subjectId || 'custom'),
-    subjectName: String(body.sheetName || body.category || 'MaxUp Custom'),
+    subjectName: String(body.subjectName || body.sheetName || body.category || 'MaxUp Custom'),
     level: String(body.level || 'ม.ต้น'),
     volume: 1,
     unitNum: 1,
@@ -367,17 +397,22 @@ function handleAddQuestion_(ss, body) {
   const rowArr = headers.map(function (k) { return rowMap[k] !== undefined ? rowMap[k] : ''; });
   sh.appendRow(rowArr);
   SpreadsheetApp.flush();
-  return { ok: true, success: true, id: newId };
+  return { ok: true, success: true, id: newId, tab: sh.getName() };
 }
 
 function handleDeleteQuestion_(ss, body) {
   const qId = String(body.questionId || body.id || '').trim();
-  const found = findQuestionRowById_(ss, qId);
-  if (!found) return { ok: false, success: false, error: 'Question not found: ' + qId };
-  const statusIdx = found.headers.indexOf('status');
-  if (statusIdx !== -1) {
-    found.sheet.getRange(found.rowIndex, statusIdx + 1).setValue('deleted');
-    SpreadsheetApp.flush();
+  const matches = findAllQuestionRowsById_(ss, qId);
+  if (!matches.length) return { ok: false, success: false, error: 'Question not found: ' + qId };
+  const deletedTabs = [];
+  for (let m = 0; m < matches.length; m++) {
+    const found = matches[m];
+    const statusIdx = found.headers.indexOf('status');
+    if (statusIdx !== -1) {
+      found.sheet.getRange(found.rowIndex, statusIdx + 1).setValue('deleted');
+      deletedTabs.push(found.tabName + ':' + found.rowIndex);
+    }
   }
-  return { ok: true, success: true, id: qId, deleted: true };
+  SpreadsheetApp.flush();
+  return { ok: true, success: true, id: qId, deleted: true, deletedTabs: deletedTabs };
 }

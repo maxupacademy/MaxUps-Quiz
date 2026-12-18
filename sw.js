@@ -1,10 +1,10 @@
-const CACHE_NAME = 'maxups-quiz-v3.8';
-const DATA_BUILD_ID = '20261218-082840';
+const CACHE_NAME = 'maxups-quiz-v4.0';
+const DATA_BUILD_ID = '20261219-021133';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
 const MEDIA_CACHE = 'maxups-quiz-media-v1';
 const QUESTION_BANK = 'quiz-data-offline.js';
-const QUESTION_BANK_URL = new URL(QUESTION_BANK + '?v=' + APP_VERSION, self.registration.scope).href;
+const QUESTION_BANK_URL = new URL(QUESTION_BANK + '?v=' + APP_VERSION + '&d=' + DATA_BUILD_ID, self.registration.scope).href;
 const QUESTION_BANK_FALLBACK = new URL(QUESTION_BANK, self.registration.scope);
 
 const CORE_ASSETS = [
@@ -51,9 +51,9 @@ const CORE_ASSETS = [
   './assets/pokemon-pvp.js?v=341.7',
   './assets/question-history.js?v=293',
   './assets/quiz-paper-editor.js?v=308',
-  './assets/maxup-theme.css?v=16',
-  './assets/maxup-topic-icons.js?v=16',
-  './assets/maxup-adapter.js?v=16',
+  './assets/maxup-theme.css?v=17',
+  './assets/maxup-topic-icons.js?v=17',
+  './assets/maxup-adapter.js?v=17',
   './favicon.svg',
   './favicon.ico',
   './favicon-16x16.png',
