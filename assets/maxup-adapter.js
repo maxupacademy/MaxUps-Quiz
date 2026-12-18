@@ -144,25 +144,7 @@
     return Array.isArray(window.QUIZ_OFFLINE_CATEGORIES) ? window.QUIZ_OFFLINE_CATEGORIES : [];
   }
 
-  function getSyllabusIndex() {
-    const syllabus = Array.isArray(window.MAXUPS_SYLLABUS) ? window.MAXUPS_SYLLABUS : [];
-    const byKey = new Map();
-    const byName = new Map();
-    syllabus.forEach(item => {
-      if (!item || !item.topicName) return;
-      if (item.track) byKey.set(`${item.track}::${item.topicName}`, item);
-      if (!byName.has(item.topicName)) byName.set(item.topicName, item);
-    });
-    return { byKey, byName };
-  }
-
-  function getSubtopicsForCategory(catName, track, idxCache) {
-    const idx = idxCache || getSyllabusIndex();
-    const match = (track && idx.byKey.get(`${track}::${catName}`)) || idx.byName.get(catName);
-    if (match && Array.isArray(match.subtopics) && match.subtopics.length) {
-      return match.subtopics;
-    }
-    const cats = getCategories();
+  function getSubtopicsForCategory(catName) {
     const qs = (window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || [];
     if (qs.length > 0) {
       return Array.from(new Set(qs.map(q => q.subtopic).filter(Boolean)));
@@ -261,6 +243,7 @@
   }
 
   function getQuestionSourceBucket(q) {
+    if (q.sourceGroup) return q.sourceGroup;
     const idStr = String((q && q.id) || '');
     const examType = String((q && q.examType) || '');
     if (/^MOCK-/i.test(idStr) || examType.includes('จำลอง MaxUp')) return 'mock';
@@ -277,25 +260,160 @@
     return 'ข้อสอบฝึกหัดทั่วไป';
   }
 
-  function getTopicProgressPct(catName) {
-    try {
-      if (typeof window.getQuizProgress === 'function') {
-        const prog = window.getQuizProgress() || {};
-        const qs = (window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || [];
-        if (qs.length > 0) {
-          const done = qs.filter(q => prog[q.id]).length;
-          return Math.round((done / qs.length) * 100);
+  const studyFilters = {};
+  const filterLabels = {
+    grade: 'ชั้นเรียน', difficulty: 'ความยาก', questionType: 'รูปแบบ',
+    sourceGroup: 'กลุ่มแหล่งข้อสอบ', progress: 'ประวัติ'
+  };
+  const searchableFields = { examType: 'แนวข้อสอบ', source: 'แหล่งข้อสอบ', subtopic: 'หัวข้อย่อย' };
+  const optionLabels = {
+    short: 'เขียนตอบ', mcq: 'ปรนัย', mock: 'ข้อสอบจำลอง', ipst: 'สสวท.',
+    aksorn: 'อักษร', other: 'อื่น ๆ', fresh: 'ยังไม่เคยทำ', wrong: 'เคยตอบผิด'
+  };
+
+  function filteredTopics(state) {
+    const progress = window.getQuizProgress?.() || {};
+    const term = (state.search || '').trim().toLowerCase();
+    const results = [];
+    for (const cat of getCategories()) {
+      if (state.subject !== 'ALL' && cat.track !== state.subject) continue;
+      if (state.level !== 'ALL' && cat.levelGroup !== state.level) continue;
+      const questions = (window.QUIZ_OFFLINE_QUESTIONS[cat.name] || []).filter(q => {
+        if (state.source && state.source !== 'ALL' && getQuestionSourceBucket(q) !== state.source) return false;
+        if (term && ![q.topicName, q.subtopic, q.id, q.question].some(v => v?.toLowerCase().includes(term))) return false;
+        const history = progress[q.id];
+        if (state.filters?.progress === 'fresh' && history) return false;
+        if (state.filters?.progress === 'wrong' && !(history?.wrongCount || history?.isCorrect === false)) return false;
+        for (const key of Object.keys(searchableFields)) {
+          const selected = state.filters?.[key];
+          if (selected?.length && !selected.includes(q[key])) return false;
         }
+        return Object.keys(filterLabels).every(key =>
+          key === 'progress' || !state.filters?.[key] || state.filters[key] === q[key]);
+      });
+      if (questions.length) {
+        const done = questions.filter(q => progress[q.id]).length;
+        results.push({ ...cat, questions, count: questions.length, pct: Math.round(100 * done / questions.length) });
       }
-      const legacyCard = Array.from(document.querySelectorAll('#lobbyDeckGrid .deck-card'))
-        .find(el => (el.dataset.category || '') === catName);
-      if (legacyCard) {
-        const badge = legacyCard.querySelector('.deck-pct-badge');
-        const m = badge && badge.textContent.match(/(\d+)%/);
-        if (m) return parseInt(m[1], 10) || 0;
-      }
-    } catch (_) {}
-    return 0;
+    }
+    return results;
+  }
+
+  function studyState() {
+    return { subject: selectedSubject, level: selectedLevel, search: searchQuery, filters: studyFilters };
+  }
+
+  function filterPanel(state, change) {
+    const panel = document.createElement('dialog');
+    panel.className = 'mx-filter-panel mx-advanced';
+    const rows = filteredTopics({ ...state, filters: {} }).flatMap(t => t.questions);
+    const fields = Object.keys(filterLabels).filter(k => k !== 'sourceGroup' || !state.source);
+    const values = key => [...new Set(rows.map(q => q[key]).filter(Boolean))].sort((a,b) => a.localeCompare(b,'th'));
+
+    panel.innerHTML = `<form>
+      <header><strong>กรองข้อสอบ</strong><button type="button" data-close aria-label="ปิด">×</button></header>
+      <div class="mx-fields">${fields.map(key => {
+        const options = key === 'progress' ? ['fresh','wrong'] : values(key);
+        return `<label>${filterLabels[key]}<select name="${key}"><option value="">ทั้งหมด</option>
+          ${options.map(v => `<option value="${escapeHtml(v)}" ${state.filters?.[key] === v ? 'selected' : ''}>${escapeHtml(optionLabels[v] || v)}</option>`).join('')}
+        </select></label>`;
+      }).join('')}</div>
+      ${Object.entries(searchableFields).map(([key, title]) => {
+        const options = values(key);
+        return `<section class="mx-lookup">
+          <label>${title} <small>${options.length} รายการ</small>
+            <input type="search" aria-label="ค้นหา${title}" placeholder="ค้นหา${title}…" autocomplete="off">
+          </label>
+          <div class="mx-checks" hidden>
+            ${options.map(value => `<label><input type="checkbox" name="${key}" value="${escapeHtml(value)}"
+              ${state.filters?.[key]?.includes(value) ? 'checked' : ''}>${escapeHtml(value)}</label>`).join('')}
+            <p hidden>ไม่พบรายการ</p>
+          </div>
+          <div class="mx-chosen"></div>
+        </section>`;
+      }).join('')}
+      <footer><button type="button" data-reset>ล้างตัวกรอง</button><button type="submit"></button></footer>
+    </form>`;
+    document.body.append(panel);
+    const form = panel.querySelector('form');
+    const read = () => {
+      const data = new FormData(form);
+      const filters = Object.fromEntries(data);
+      for (const key of Object.keys(searchableFields)) filters[key] = data.getAll(key);
+      return filters;
+    };
+    const update = () => {
+      const n = filteredTopics({ ...state, filters: read() }).reduce((sum,t) => sum + t.count, 0);
+      form.querySelector('[type=submit]').textContent = `แสดง ${n} ข้อ`;
+    };
+    form.onchange = update;
+    for (const group of form.querySelectorAll('.mx-lookup')) {
+      const input = group.querySelector('[type=search]');
+      const list = group.querySelector('.mx-checks');
+      const boxes = [...list.querySelectorAll('input')];
+      const showMatches = () => {
+        form.querySelectorAll('.mx-checks').forEach(el => el.hidden = el !== list);
+        const query = input.value.trim().toLowerCase();
+        let matches = 0;
+        boxes.forEach(box => {
+          const match = box.value.toLowerCase().includes(query);
+          box.parentElement.hidden = !match;
+          if (match) matches++;
+        });
+        list.querySelector('p').hidden = matches > 0;
+        list.scrollTop = 0;
+      };
+      const renderChosen = () => {
+        const chosen = group.querySelector('.mx-chosen');
+        chosen.replaceChildren();
+        for (const box of boxes.filter(el => el.checked)) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.textContent = box.value + ' ×';
+          chip.onclick = () => {
+            box.checked = false;
+            renderChosen();
+            update();
+          };
+          chosen.append(chip);
+        }
+      };
+      input.onfocus = input.onclick = input.oninput = showMatches;
+      input.onkeydown = event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          const first = boxes.find(box => !box.parentElement.hidden);
+          if (first) first.click();
+        }
+      };
+      group.onfocusout = event => {
+        if (!group.contains(event.relatedTarget)) list.hidden = true;
+      };
+      list.onchange = renderChosen;
+      renderChosen();
+    }
+    form.querySelector('[data-close]').onclick = () => panel.close();
+    form.querySelector('[data-reset]').onclick = () => {
+      form.querySelectorAll('select').forEach(el => el.value = '');
+      form.querySelectorAll('[type=checkbox]').forEach(el => el.checked = false);
+      form.querySelectorAll('[type=search]').forEach(el => el.value = '');
+      form.querySelectorAll('.mx-chosen').forEach(el => el.replaceChildren());
+      form.querySelectorAll('.mx-checks').forEach(el => el.hidden = true);
+      update();
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      change(read());
+      panel.close();
+    };
+    panel.onclose = () => panel.remove();
+    panel.showModal();
+    update();
+  }
+
+  function filterButton(filters = {}) {
+    const active = Object.values(filters).flat().filter(Boolean);
+    return `<button type="button" class="mx-refine">ตัวกรองเพิ่มเติม${active.length ? ' (' + active.length + ')' : ''}</button>`;
   }
 
   function applyBranding() {
@@ -511,8 +629,6 @@
     const totalTopics = cats.length;
     const greetingEl = document.getElementById('lobbyGreetingName');
     const userName = (greetingEl && greetingEl.textContent.trim()) || 'ผู้ใช้งาน';
-    const streakEl = document.getElementById('lobbyStreakBadge');
-    const streakText = (streakEl && streakEl.textContent.trim()) || 'พร้อมเริ่มฝึกทำข้อสอบ';
     const resumeBtn = document.getElementById('resumeExamButton');
     const hasResume = resumeBtn && !resumeBtn.hidden;
     const simLabel = 'จำลองสอบ';
@@ -527,11 +643,13 @@
             <h2 class="mx-hero-title">สวัสดี, ${escapeHtml(userName)}</h2>
             <p class="mx-hero-sub">
               <span>คลังข้อสอบวิทย์-คณิต ${totalQ.toLocaleString()} ข้อ · ${totalTopics} บทเรียน</span>
-              <span class="mx-hero-streak">${escapeHtml(streakText)}</span>
+              ${isCurrentUserAdmin() ? '<button class="mx-btn-ghost-dark" id="mxAudit">ตรวจฐานข้อมูล</button>' : ''}
             </p>
           </div>
         </div>
         <div class="mx-hero-actions">
+          <button type="button" class="mx-btn-ghost-dark" id="mxStudio">จัดชุดและพิมพ์</button>
+          <button type="button" class="mx-btn-ghost-dark" id="mxHistory">ประวัติ</button>
           ${hasResume ? `
             <button type="button" class="mx-btn-ghost-dark" id="mxHeroResumeBtn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
@@ -578,6 +696,7 @@
                 </button>
               `).join('')}
             </div>
+            ${filterButton(studyFilters)}
             <div class="mx-search-wrap">
               <svg class="mx-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input type="search" class="mx-search-input" id="mxDockSearchInput" placeholder="ค้นหาชื่อบท หรือเนื้อหาย่อย..." value="${escapeHtml(searchQuery)}" aria-label="ค้นหาชื่อบทหรือเนื้อหาย่อย">
@@ -589,20 +708,16 @@
     `;
   }
 
-  function renderTopicCardHtml(cat, idxCache) {
+  function renderTopicCardHtml(cat) {
     const track = cat.track || 'วิทยาศาสตร์';
     const sk = getSubjectKey(track);
     const lv = getTopicLevelGroup(cat);
-    const subtopics = getSubtopicsForCategory(cat.name, track, idxCache);
-    const previewText = subtopics.length
-      ? subtopics.slice(0, 4).join(' · ')
-      : 'ฝึกทำโจทย์คัดสรรและแนวข้อสอบท้ายบท';
-    const pct = getTopicProgressPct(cat.name);
-    const qCount = cat.count || ((window.QUIZ_OFFLINE_QUESTIONS || {})[cat.name] || []).length;
+    const pct = cat.pct;
+    const qCount = cat.count;
     const iconUrl = getTopicIconUrl(cat.name, track);
 
     return `
-      <article class="mx-topic-card" tabindex="0" role="button" data-subj-key="${sk}" data-mx-cat="${escapeHtml(cat.name)}" data-mx-track="${escapeHtml(track)}">
+      <article class="mx-topic-card" role="button" tabindex="0" aria-label="เลือกชุดฝึก ${escapeHtml(cat.name)} ${qCount} ข้อ" data-subj-key="${sk}" data-mx-cat="${escapeHtml(cat.name)}" data-mx-track="${escapeHtml(track)}">
         <div class="mx-card-top">
           <span class="mx-subj-badge ${sk}">${escapeHtml(lv)}</span>
           <span class="mx-pct-pill ${pct > 0 ? 'done' : ''}">${pct}%</span>
@@ -611,17 +726,15 @@
           <div class="mx-topic-icon-box ${sk}">
             <img class="mx-topic-icon-img" src="${iconUrl}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'">
           </div>
-          <h4 class="mx-card-title" style="flex:1;min-width:0;">${escapeHtml(cat.name)}</h4>
+          <h4 class="mx-card-title" style="flex:1;min-width:0;">${escapeHtml(cat.topicName || cat.name)}</h4>
         </div>
-        <p class="mx-card-preview">${escapeHtml(previewText)}</p>
+
         <div class="mx-card-progress" aria-hidden="true">
           <div class="mx-card-progress-fill ${sk}" style="width:${pct}%"></div>
         </div>
         <div class="mx-card-footer">
-          <span class="mx-card-stats">${qCount} ข้อ${subtopics.length ? ` · ${subtopics.length} หัวข้อ` : ''}</span>
-          <span class="mx-card-actions">
-            <button type="button" class="mx-card-syllabus-btn" data-mx-info-cat="${escapeHtml(cat.name)}" data-mx-info-track="${escapeHtml(track)}">ดูเนื้อหา</button>
-          </span>
+          <span class="mx-card-stats">${qCount} ข้อ</span>
+          <span aria-hidden="true">→</span>
         </div>
       </article>
     `;
@@ -702,19 +815,9 @@
       `;
     }
 
-    const idxCache = getSyllabusIndex();
-    const term = searchQuery.trim().toLowerCase();
-
-    const filtered = cats.filter(c => {
-      const okSubj = selectedSubject === 'ALL' || (c.track || '') === selectedSubject;
-      const okLv = selectedLevel === 'ALL' || getTopicLevelGroup(c) === selectedLevel;
-      if (!okSubj || !okLv) return false;
-      if (!term) return true;
-      if ((c.name || '').toLowerCase().includes(term)) return true;
-      const subs = getSubtopicsForCategory(c.name, c.track, idxCache);
-      return subs.some(s => s.toLowerCase().includes(term));
-    });
-
+    const filtered = filteredTopics(studyState());
+    if (window.QUIZ_OFFLINE_ERROR) return '<p role="alert">โหลดคลังข้อสอบไม่ครบ กรุณาเปิดหน้าเว็บใหม่</p>';
+    if (!window.QUIZ_OFFLINE_LOADED) return '<p role="status">กำลังโหลดคลังข้อสอบ…</p>';
     if (!filtered.length) {
       return `
         <div class="mx-empty-state">
@@ -750,7 +853,13 @@
       });
     }
 
-    return sections.map(sec => `
+    const active = Object.entries(studyFilters).flatMap(([key, value]) =>
+      [value].flat().filter(Boolean).map(v => ({ key, v })));
+    const chips = active.map(({key,v}, i) =>
+      `<button class="mx-refine" data-chip="${i}" data-field="${key}" data-value="${escapeHtml(v)}">${escapeHtml(optionLabels[v] || v)} ×</button>`).join('');
+    const total = filtered.reduce((n,t) => n+t.count,0);
+    return `<div class="mx-tools"><span role="status">${total.toLocaleString()} ข้อ · ${filtered.length} บทเรียน</span>${chips}
+      <button class="mx-refine" id="mxResetFiltersBtn">ล้างทั้งหมด</button></div>` + sections.map(sec => `
       <section class="mx-group-section">
         <div class="mx-group-header">
           <h3 class="mx-group-title">
@@ -760,7 +869,7 @@
           <span class="mx-group-count">${sec.items.length} บทเรียน</span>
         </div>
         <div class="mx-topic-grid">
-          ${sec.items.map(cat => renderTopicCardHtml(cat, idxCache)).join('')}
+          ${sec.items.map(cat => renderTopicCardHtml(cat)).join('')}
         </div>
       </section>
     `).join('');
@@ -821,27 +930,28 @@
     });
 
     browserEl.querySelectorAll('.mx-topic-card').forEach(card => {
-      const go = () => openTopicExamTypeModal(card.dataset.mxCat, card.dataset.mxTrack);
-      card.addEventListener('click', go);
-      card.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          go();
+      card.onclick = () => {
+        const cat = filteredTopics(studyState()).find(t => t.name === card.dataset.mxCat);
+        if (cat) openTopicExamTypeModal(cat.name, cat.track, cat.questions);
+      };
+      card.onkeydown = event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          card.click();
         }
-      });
+      };
     });
 
-    const catByName = new Map(getCategories().map(c => [c.name, c]));
-    browserEl.querySelectorAll('.mx-card-syllabus-btn').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        e.preventDefault();
-        const catName = btn.dataset.mxInfoCat;
-        openTopicDetailModal(catName, catByName.get(catName));
-      });
+    browserEl.querySelectorAll('[data-chip]').forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.dataset.field;
+        if (Array.isArray(studyFilters[key])) studyFilters[key] = studyFilters[key].filter(v => v !== btn.dataset.value);
+        else delete studyFilters[key];
+        renderMaxUpLobby();
+      };
     });
-
     document.getElementById('mxResetFiltersBtn')?.addEventListener('click', () => {
+      Object.keys(studyFilters).forEach(k => delete studyFilters[k]);
       selectedSubject = 'ALL';
       selectedLevel = 'ALL';
       searchQuery = '';
@@ -857,6 +967,37 @@
     bindBrowserEvents(browserEl);
   }
 
+  function showAudit() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mx-filter-panel';
+    const audit = window.QUIZ_SHEET_AUDIT || {};
+    const rows = window.QUIZ_OFFLINE_DB;
+    const tabs = new Set([...Object.keys(audit), ...rows.map(q => q.sourceTab)]);
+    const syllabus = new Map(window.MAXUPS_SYLLABUS.map(topic => [topic.topicId, new Set(topic.subtopics)]));
+    dialog.innerHTML = `<header><strong>ผลตรวจคลังข้อสอบ</strong><button>ปิด</button></header>
+      <p>ข้อมูลตอนสร้างคลัง ${escapeHtml(window.QUIZ_BUILD_TIMESTAMP)}</p>
+      ${[...tabs].map(tab => {
+        const bank = rows.filter(q => q.sourceTab === tab);
+        const missing = bank.filter(q => String(q.hasFigure).toLowerCase() === 'true' && !q.questionImage);
+        const report = audit[tab];
+        const unmatched = bank.filter(q => !syllabus.get(q.topicId)?.has(q.subtopic));
+        const moved = bank.filter(q => q.sourceTrack && q.sourceTrack !== q.track);
+        return `<details><summary>${escapeHtml(tab)} · พร้อมใช้ ${bank.length} / ${report?.total ?? '–'}</summary>
+          <p>บทตามหลักสูตร ${new Set(bank.map(q => q.topicName)).size} บท · ข้อเขียน ${bank.filter(q => q.questionType === 'short').length} ข้อ</p>
+          <details><summary>ชื่อหัวข้อย่อยเดิมต่างจากหลักสูตร ${unmatched.length} ข้อ</summary>
+            ${unmatched.map(q => `<p>${escapeHtml(q.id)} · ${escapeHtml(q.topicId)} · ${escapeHtml(q.subtopic)}</p>`).join('')}
+          </details>
+          ${moved.length ? `<p>จัดข้ามวิชา · ${moved.map(q => escapeHtml(q.id + ' → ' + q.track)).join(', ')}</p>` : ''}
+          <p>พักไว้ ${escapeHtml(report?.held.join(', ') || '–')}</p>
+          <p>ระบุว่ามีรูปแต่ขาดพาธ ${escapeHtml(missing.map(q => q.id).join(', ') || '–')}</p>
+          <p>ขาดระดับความยาก ${bank.filter(q => !q.difficulty).length} ข้อ · ขาดคำอธิบาย ${bank.filter(q => !q.explanation).length} ข้อ</p></details>`;
+      }).join('')}`;
+    document.body.append(dialog);
+    dialog.querySelector('button').onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
+  }
+
   function renderMaxUpLobby() {
     const root = ensureLobbyRoot();
     if (!root) return;
@@ -869,6 +1010,13 @@
       </div>
     `;
 
+    root.querySelector('#mxAudit')?.addEventListener('click', showAudit);
+    root.querySelector('#mxStudio').onclick = () => window.openPrintExamModal();
+    root.querySelector('#mxHistory').onclick = () => window.openHistoryModal();
+    root.querySelector('.mx-refine')?.addEventListener('click', () => filterPanel(studyState(), filters => {
+      Object.assign(studyFilters, filters);
+      renderMaxUpLobby();
+    }));
     document.getElementById('mxHeroSimBtn')?.addEventListener('click', () => {
       if (typeof window.openSimExamPanel === 'function') window.openSimExamPanel();
     });
@@ -926,9 +1074,9 @@
     if (el) el.remove();
   }
 
-  function openTopicExamTypeModal(catName, track) {
+  function openTopicExamTypeModal(catName, track, subset) {
     closeMaxUpModal();
-    const allQs = ((window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || []).slice();
+    const allQs = subset || ((window.QUIZ_OFFLINE_QUESTIONS || {})[catName] || []).slice();
     if (!allQs.length) {
       if (typeof window.showToast === 'function') window.showToast('ยังไม่มีข้อสอบในเรื่องนี้');
       return;
@@ -1014,6 +1162,7 @@
               <button type="button" role="tab" aria-selected="${activeTab === 'bySet'}" class="mx-seg-btn ${activeTab === 'bySet' ? 'active' : ''}" data-pk-tab="bySet">ตามชุดข้อสอบ</button>
               <button type="button" role="tab" aria-selected="${activeTab === 'bySubtopic'}" class="mx-seg-btn ${activeTab === 'bySubtopic' ? 'active' : ''}" data-pk-tab="bySubtopic">ตามเรื่องย่อย (${Math.max(0, subOptions.length - 1)})</button>
             </div>
+            <input type="search" class="mx-search-input" aria-label="ค้นหาชุดฝึก" placeholder="ค้นหาแนวข้อสอบหรือหัวข้อย่อย…">
             <div class="mx-examtype-list" style="margin-top:4px;max-height:56vh;overflow-y:auto;padding-right:2px;">
               ${currentOptions.map((opt, i) => `
                 <button type="button" class="mx-examtype-card" data-pk-opt="${i}">
@@ -1028,6 +1177,12 @@
           </div>
         </div>
       `;
+      backdrop.querySelector('[type=search]').oninput = event => {
+        const term = event.target.value.trim().toLowerCase();
+        backdrop.querySelectorAll('[data-pk-opt]').forEach(btn => {
+          btn.hidden = !currentOptions[Number(btn.dataset.pkOpt)].title.toLowerCase().includes(term);
+        });
+      };
       backdrop.querySelector('.mx-modal-close')?.addEventListener('click', closeMaxUpModal);
       backdrop.querySelectorAll('[data-pk-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1095,7 +1250,8 @@
 
   function openSyllabusModal() {
     closeMaxUpModal();
-    const syllabus = Array.isArray(window.MAXUPS_SYLLABUS) ? window.MAXUPS_SYLLABUS : [];
+    const categories = new Map(getCategories().map(cat => [cat.topicId, cat.name]));
+    const syllabus = window.MAXUPS_SYLLABUS || [];
     const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
     let modalSubj = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
     let modalLv = selectedLevel;
@@ -1140,7 +1296,8 @@
             <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
               ${filtered.map(item => {
                 const sk = getSubjectKey(item.track);
-                const qCount = (qMap[item.topicName] || []).length;
+                const category = categories.get(item.topicId);
+                const qCount = (qMap[category] || []).length;
                 let badgeHtml = '';
                 if (modalSubj === 'ALL' && modalLv === 'ALL') {
                   badgeHtml = `<span class="mx-subj-badge ${sk}">${escapeHtml(item.track)} · ${escapeHtml(item.levelGroup)}</span>`;
@@ -1164,7 +1321,7 @@
                       <ol class="mx-subtopic-list">
                         ${item.subtopics.map(sub => `<li>${escapeHtml(sub)}</li>`).join('')}
                       </ol>
-                      ${qCount > 0 ? `<button type="button" class="mx-card-syllabus-btn" data-syl-start="${escapeHtml(item.topicName)}" data-syl-track="${escapeHtml(item.track)}" style="margin-top:10px;padding:6px 14px;font-size:0.8rem;">เลือกข้อสอบบทนี้ (${qCount} ข้อ) →</button>` : ''}
+                      ${qCount > 0 ? `<button type="button" class="mx-card-syllabus-btn" data-syl-start="${escapeHtml(category)}" data-syl-track="${escapeHtml(item.track)}" style="margin-top:10px;padding:6px 14px;font-size:0.8rem;">เลือกข้อสอบบทนี้ (${qCount} ข้อ) →</button>` : ''}
                     </div>
                   </details>
                 `;
@@ -1382,7 +1539,8 @@
                 </select>
                 <select class="mx-select" id="mxAdmQSrc">
                   <option value="ALL" ${qFilter.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
-                  <option value="aksorn" ${qFilter.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
+                  <option value="ipst" ${qFilter.source === 'ipst' ? 'selected' : ''}>สสวท.</option>
+              <option value="aksorn" ${qFilter.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
                   <option value="mock" ${qFilter.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
                 </select>
                 <select class="mx-select" id="mxAdmQTopic">
@@ -1440,7 +1598,8 @@
                 </select>
                 <select class="mx-select" id="mxAdmAutoSrc">
                   <option value="ALL" ${draft.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
-                  <option value="aksorn" ${draft.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
+                  <option value="ipst" ${draft.source === 'ipst' ? 'selected' : ''}>สสวท.</option>
+              <option value="aksorn" ${draft.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
                   <option value="mock" ${draft.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
                 </select>
                 <input type="number" class="mx-select" id="mxAdmAutoCount" min="1" max="200" value="${draft.count}" title="จำนวนข้อที่สุ่ม">
@@ -1806,26 +1965,7 @@
   };
 
   function getSimFilteredTopics() {
-    const cats = getCategories();
-    const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
-    const out = [];
-    cats.forEach(c => {
-      const qs = (qMap[c.name] || []).filter(q => {
-        const okSubj = simState.subject === 'ALL' || (q.track || c.track) === simState.subject;
-        const okLv = simState.level === 'ALL' || getQuestionLevelGroup(q, c) === simState.level;
-        const okSrc = simState.source === 'ALL' || getQuestionSourceBucket(q) === simState.source;
-        return okSubj && okLv && okSrc;
-      });
-      if (qs.length > 0) {
-        out.push({
-          name: c.name,
-          track: c.track,
-          levelGroup: c.levelGroup || getQuestionLevelGroup(qs[0], c),
-          questions: qs
-        });
-      }
-    });
-    return out;
+    return filteredTopics(simState);
   }
 
   function getSimSelectedPool() {
@@ -1864,10 +2004,7 @@
       simState.initializedTopics = true;
     }
 
-    const qSearch = simState.search.trim().toLowerCase();
-    const visibleTopics = qSearch
-      ? filteredTopics.filter(t => t.name.toLowerCase().includes(qSearch))
-      : filteredTopics;
+    const visibleTopics = filteredTopics;
 
     const pool = getSimSelectedPool();
     const selectedTopicCount = filteredTopics.filter(t => simState.selectedTopics.has(t.name)).length;
@@ -1905,6 +2042,7 @@
             </div>
             <select class="mx-select" id="mxSimSourceSelect" aria-label="เลือกชุดข้อสอบ">
               <option value="ALL" ${simState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
+              <option value="ipst" ${simState.source === 'ipst' ? 'selected' : ''}>สสวท.</option>
               <option value="aksorn" ${simState.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
               <option value="mock" ${simState.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
             </select>
@@ -1917,6 +2055,7 @@
             <span style="font-size:0.78rem;color:#475569;font-weight:600;">พบ ${filteredTopics.length} เรื่อง</span>
           </div>
           <div class="mx-sim-topic-toolbar">
+            ${filterButton(simState.filters)}
             <input type="text" class="mx-sim-search" id="mxSimTopicSearch" placeholder="ค้นหาชื่อเรื่อง..." value="${escapeHtml(simState.search)}">
             <button type="button" class="mx-sim-mini-btn" id="mxSimSelectAllBtn">เลือกทั้งหมด</button>
             <button type="button" class="mx-sim-mini-btn" id="mxSimClearAllBtn">ล้าง</button>
@@ -1960,6 +2099,11 @@
       });
       document.getElementById('mxSimSourceSelect')?.addEventListener('change', e => {
         simState.source = e.target.value;
+        simState.initializedTopics = false;
+        renderMaxUpSimBuilder();
+      });
+      root.querySelector('.mx-refine').onclick = () => filterPanel(simState, filters => {
+        simState.filters = filters;
         simState.initializedTopics = false;
         renderMaxUpSimBuilder();
       });
@@ -2141,8 +2285,9 @@
         simState.step = 1;
         simState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
         simState.level = selectedLevel;
-        simState.source = 'ALL';
-        simState.search = '';
+        simState.source = studyFilters.sourceGroup || 'ALL';
+        simState.filters = { ...studyFilters, sourceGroup: '' };
+        simState.search = searchQuery;
         simState.initializedTopics = false;
         renderMaxUpSimBuilder();
       };
@@ -2200,32 +2345,20 @@
       fontSize: '11',
       customTitle: '',
       customCourseTag: '',
-      introNote: 'คำชี้แจง: จงเลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียว อ่านโจทย์ให้รอบคอบก่อนลงมือทำ',
+      introNote: 'คำชี้แจง: เลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียวสำหรับข้อปรนัย และเขียนคำตอบลงในช่องสำหรับข้อเขียน',
       sections: {
         cover: true,
         intro: true,
         questions: true,
         workspace: false,
         answerSheet: true,
-        summaryKey: true,
+        summaryKey: false,
         solutions: false
       }
     };
 
     function getPrintBuilderTopics() {
-      const cats = getCategories();
-      const qMap = window.QUIZ_OFFLINE_QUESTIONS || {};
-      const out = [];
-      cats.forEach(c => {
-        const qs = (qMap[c.name] || []).filter(q => {
-          const okSubj = printState.subject === 'ALL' || (q.track || c.track) === printState.subject;
-          const okLv = printState.level === 'ALL' || getQuestionLevelGroup(q, c) === printState.level;
-          const okSrc = printState.source === 'ALL' || getQuestionSourceBucket(q) === printState.source;
-          return okSubj && okLv && okSrc;
-        });
-        if (qs.length > 0) out.push({ name: c.name, track: c.track, questions: qs });
-      });
-      return out;
+      return filteredTopics(printState);
     }
 
     function resolvePrintImageUrl(rawUrl) {
@@ -2377,7 +2510,7 @@
 
       const docTitle = opts.docTitle;
       const courseTag = opts.courseTag;
-      const dateStr = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+      const code = escapeHtml(opts.code);
       const sec = opts.sections;
 
       // Summarize unique topics & subtopics included in selected questions
@@ -2409,18 +2542,13 @@
             </div>
             <div class="mx-pr-cover-accent-line"></div>
             <div class="mx-pr-cover-center">
-              <div class="mx-pr-cover-kicker">เอกสารประกอบการเรียนและฝึกทำข้อสอบ</div>
+              <div class="mx-pr-cover-kicker">MAXUPS &nbsp; / &nbsp; EXAM SERIES &nbsp; • &nbsp; ${code}</div>
               <h1 class="mx-pr-cover-title">${escapeHtml(docTitle)}</h1>
-              <div class="mx-pr-cover-mascot-frame">
-                <div class="mx-pr-cover-mascot">
-                  <img src="assets/brand/pumpkin-mascot.jpg" alt="Professor Meow">
-                </div>
-                <span class="mx-pr-cover-mascot-label">ติวเข้มโดย MaxUp Academy</span>
-              </div>
+              <div class="mx-orbit" aria-hidden="true"><i></i><i></i><i></i><b>∑</b></div>
               <div class="mx-pr-cover-meta">
                 <div class="mx-pr-cover-stat"><small>จำนวนข้อสอบ</small><strong>${questions.length} ข้อ</strong></div>
                 <div class="mx-pr-cover-stat"><small>ครอบคลุมบทเรียน</small><strong>${topicSummary.size} เรื่อง</strong></div>
-                <div class="mx-pr-cover-stat"><small>วันที่จัดพิมพ์</small><strong>${escapeHtml(dateStr)}</strong></div>
+                <div class="mx-pr-cover-stat"><small>เวลาสอบ</small><strong>${opts.minutes} นาที</strong></div>
               </div>
             </div>
             <div class="mx-pr-cover-bottom-wrap">
@@ -2472,7 +2600,7 @@
             <div class="mx-pr-choices">
               ${choices.map((ch, ci) => `<div class="mx-pr-choice-line"><strong>${letters[ci] || (ci + 1)}.</strong> ${formatPrintTextHtml(stripChoicePrefix(ch), { inline: true })}</div>`).join('')}
             </div>
-          ` : '';
+          ` : '<div class="mx-write">คำตอบ</div>';
           const qImgUrl = resolvePrintImageUrl(q.questionImage || q.image || '');
           const imgHtml = qImgUrl ? `<div class="mx-pr-img-wrap"><img src="${escapeHtml(qImgUrl)}" alt=""></div>` : '';
           const caseText = String(q.caseContext || q.caseStem || '').trim();
@@ -2492,36 +2620,28 @@
         bodyChunks.push(`
           <section class="${sec.intro ? 'mx-pr-section-break' : ''}">
             <h2 class="mx-pr-section-h2">ส่วนแบบทดสอบ (${questions.length} ข้อ)</h2>
-            ${qItemsHtml}
+            <div class="${opts.columns ? 'mx-two-up' : ''}">${qItemsHtml}</div>
           </section>
         `);
       }
 
       if (sec.answerSheet) {
-        const rowsPerCol = Math.ceil(questions.length / 2);
-        let bubbleHtml = '';
-        for (let i = 0; i < questions.length; i++) {
-          bubbleHtml += `
-            <div class="print-bubble-row">
-              <span class="print-bubble-num">${i + 1}.</span>
-              <span class="print-bubble-circle">ก</span>
-              <span class="print-bubble-circle">ข</span>
-              <span class="print-bubble-circle">ค</span>
-              <span class="print-bubble-circle">ง</span>
-            </div>
-          `;
+        const perPage = 50;
+        for (let start = 0; start < questions.length; start += perPage) {
+          const batch = questions.slice(start, start + perPage);
+          const rows = batch.map((q, i) => {
+            const marks = q.choices.length
+              ? q.choices.map((_, j) => `<span>${letters[j] || j + 1}</span>`).join('')
+              : '<i></i>';
+            return `<div class="mx-mark"><b>${start + i + 1}</b>${marks}</div>`;
+          });
+          bodyChunks.push(`<section class="mx-pr-section-break mx-sheet">
+            <h2 class="mx-pr-section-h2">กระดาษคำตอบ · ${code} &nbsp; / &nbsp; ข้อ ${start+1}–${start+batch.length}</h2>
+            <div class="mx-identity">ชื่อ–สกุล <i></i> ชั้น / เลขที่ <i></i> คะแนน ____ / ${questions.length}</div>
+            <p>ฝนวงกลมให้เต็มช่อง ● เพียงคำตอบเดียว &nbsp; สำหรับข้อเขียนให้ตอบบนเส้นประ</p>
+            <div class="mx-columns"><div>${rows.slice(0,25).join('')}</div><div>${rows.slice(25).join('')}</div></div>
+          </section>`);
         }
-        bodyChunks.push(`
-          <section class="mx-pr-section-break">
-            <h2 class="mx-pr-section-h2">กระดาษคำตอบสำหรับฝน (Answer Sheet)</h2>
-            <div class="print-student-info" style="margin-bottom:8pt;">
-              <div>ชื่อ-นามสกุล: __________________________________________________</div>
-              <div>ระดับชั้น / เลขที่: _________________</div>
-              <div>คะแนนที่ได้: _______ / ${questions.length}</div>
-            </div>
-            <div class="print-bubble-grid" style="grid-template-columns:repeat(${rowsPerCol > 15 ? 3 : 2}, 1fr);">${bubbleHtml}</div>
-          </section>
-        `);
       }
 
       if (sec.summaryKey) {
@@ -2550,6 +2670,7 @@
               <div class="mx-pr-sol-head">
                 <span class="mx-pr-sol-num">เฉลยข้อที่ ${idx + 1}</span>
               </div>
+              ${q.questionImage ? `<div class="mx-pr-img-wrap"><img src="${escapeHtml(resolvePrintImageUrl(q.questionImage))}" alt=""></div>` : ''}
               <div class="mx-pr-sol-q">${formatPrintTextHtml(q.question || '')}</div>
               ${formatStructuredSolutionHtml(exp, q, ansBody)}
             </div>
@@ -2563,6 +2684,19 @@
         `);
       }
 
+      if (sec.analysis) {
+        const rows = [...topicSummary].map(([title, info]) => {
+          const indices = questions.flatMap((q,i) => q.category === title ? [i+1] : []);
+          return `<tr><td>${escapeHtml(title)}</td><td>${indices.join(', ')}</td><td>____ / ${info.count}</td></tr>`;
+        });
+        bodyChunks.push(`<section class="mx-pr-section-break"><h2 class="mx-pr-section-h2">วิเคราะห์คะแนนรายบท</h2>
+          <table class="mx-pr-topic-table"><thead><tr><th>บทเรียน</th><th>ข้อที่</th><th>คะแนนที่ได้</th></tr></thead>
+          <tbody>${rows.join('')}</tbody></table><h3>หัวข้อที่ต้องกลับไปทบทวน</h3><div class="mx-write"></div></section>`);
+      }
+      if (sec.scratch) bodyChunks.push('<section class="mx-pr-section-break"><h2 class="mx-pr-section-h2">กระดาษทด</h2><div class="mx-scratch"></div></section>');
+      if (sec.back) bodyChunks.push(`<section class="mx-pr-section-break mx-back">
+        <img src="assets/brand/maxup-tight.png" alt="MaxUp Academy"><h2>${escapeHtml(docTitle)}</h2>
+        <div>${code} · ${questions.length} ข้อ · ${opts.minutes} นาที</div></section>`);
       const contentTableHtml = bodyChunks.length ? `
         <table class="mx-pr-doc print-fs-${opts.fontSize}">
           <thead>
@@ -2592,7 +2726,162 @@
         </table>
       ` : '';
 
-      return `<div class="mx-pr-root print-fs-${opts.fontSize}">${coverHtml}${contentTableHtml}</div>`;
+      const colors = { 'คณิตศาสตร์': '#163c74', 'ฟิสิกส์': '#42377c', 'เคมี': '#00685e', 'ชีววิทยา': '#265e3f', 'วิทย์โลกฯ': '#93471c' };
+      const ink = opts.mono ? '#222' : colors[questions[0].track] || '#1f4e79';
+      return `<div style="--ink-print:${ink}" class="mx-pr-root ${opts.mono ? 'mx-mono' : ''} print-fs-${opts.fontSize}">${coverHtml}${contentTableHtml}</div>`;
+    }
+
+    function reviewPaper(pool, count, publish) {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'mx-filter-panel mx-paper-review';
+      dialog.innerHTML = `<header><strong>ตรวจชุดก่อนพิมพ์</strong><button data-close>กลับ</button></header>
+        <div class="mx-fields">
+          <label>รหัสชุด<input name="code" maxlength="24" value="SET 01"></label>
+          <label>เวลา (นาที)<input name="minutes" type="number" min="1" max="999" value="${Math.ceil(count * 1.5)}"></label>
+        </div>
+        <label><input type="checkbox" name="columns"> โจทย์ 2 คอลัมน์</label>
+        <label><input type="checkbox" name="mono"> พิมพ์ขาวดำ</label>
+        <label><input type="checkbox" name="sale"> ฉบับจำหน่าย · เฉพาะข้อที่ตรวจสิทธิ์แล้ว</label>
+        <div class="mx-tools"><button data-random>สุ่มใหม่</button><button data-save>บันทึกชุด</button>
+        <button data-load>เรียกชุดล่าสุด</button><button data-clear>ล้างรายการ</button></div>
+        <input type="search" placeholder="ค้นหารหัส โจทย์ หรือบทเรียน" aria-label="ค้นหาข้อสอบ">
+        <details><summary>กำหนดจำนวนรายบทหรือระดับความยาก</summary>
+          <select aria-label="จัดสัดส่วนตาม"><option value="category">บทเรียน</option><option value="difficulty">ความยาก</option></select>
+          <div class="mx-checks mx-quotas"></div>
+          <button data-apply>ใช้จำนวนที่กำหนด</button>
+        </details>
+        <div class="mx-review-list"></div>
+        <p role="status"></p><footer><button data-print>ดูตัวอย่าง / พิมพ์ PDF</button></footer>`;
+      document.body.append(dialog);
+      const find = selector => dialog.querySelector(selector);
+      let selected = pool.slice(0,count);
+      const savedKey = 'maxups-paper-' + (localStorage.getItem('ple_cc_username') || 'guest');
+      const list = find('.mx-review-list');
+      const rightsKey = savedKey + '-rights';
+      const approved = new Set(JSON.parse(localStorage.getItem(rightsKey) || '[]'));
+      const revision = q => window.QUIZ_BUILD_TIMESTAMP + ':' + q.id;
+      const cleared = q => q.commercialStatus === 'approved' || approved.has(revision(q));
+      find('[name=sale]').onchange = draw;
+      function draw() {
+        const picked = new Set(selected);
+        const query = find('[type=search]').value.trim().toLowerCase();
+        const ordered = [...selected, ...pool.filter(q => !picked.has(q))];
+        list.innerHTML = ordered.map((q,i) => {
+          if (query && ![q.id,q.question,q.category].join(' ').toLowerCase().includes(query)) return '';
+          const active = picked.has(q);
+          return `<div class="mx-review-row" draggable="${active}" data-position="${i}">
+            <label><input type="checkbox" data-idx="${i}" ${active ? 'checked' : ''}>
+            <b>${active ? (i+1)+'. ' : ''}${escapeHtml(q.id)}</b> · ${escapeHtml(q.category)} · ${escapeHtml(q.difficulty)}
+            <div>${escapeHtml(q.question)}</div><small>${escapeHtml(q.source || '')}</small></label>
+            <label class="mx-rights"><input type="checkbox" data-rights="${i}" ${cleared(q) ? 'checked' : ''} ${q.commercialStatus === 'approved' ? 'disabled' : ''}> ตรวจสิทธิ์แล้ว</label>
+            ${active ? `<button data-move="-1" data-idx="${i}" aria-label="เลื่อนขึ้น" ${i ? '' : 'disabled'}>↑</button>
+            <button data-move="1" data-idx="${i}" aria-label="เลื่อนลง" ${i+1 === selected.length ? 'disabled' : ''}>↓</button>` : ''}
+          </div>`;
+        }).join('');
+        list.onclick = event => {
+          if (event.target.matches('[data-rights]')) {
+            const key = revision(ordered[event.target.dataset.rights]);
+            if (event.target.checked) approved.add(key);
+            else approved.delete(key);
+            try {
+              localStorage.setItem(rightsKey, JSON.stringify([...approved]));
+            } catch {
+              alert('บันทึกสิทธิ์ในเครื่องไม่ได้ กรุณาตรวจพื้นที่ว่าง');
+            }
+            draw();
+            return;
+          }
+          const target = event.target.closest('[data-idx]');
+          if (!target) return;
+          const i = Number(target.dataset.idx);
+          if (target.dataset.move) {
+            const next = i + Number(target.dataset.move);
+            [selected[i],selected[next]] = [selected[next],selected[i]];
+          } else if (target.checked) selected.push(ordered[i]);
+          else selected.splice(i,1);
+          draw();
+        };
+        const missing = selected.filter(q => String(q.hasFigure).toLowerCase() === 'true' && !q.questionImage);
+        find('[role=status]').textContent = `เลือก ${selected.length} / ${pool.length} ข้อ` +
+          (missing.length ? ' · ตรวจรูปก่อนพิมพ์ ' + missing.map(q => q.id).join(', ') : '');
+        const pending = selected.filter(q => !cleared(q)).length;
+        const sale = find('[name=sale]').checked;
+        if (sale && pending) find('[role=status]').textContent += ' · รอตรวจสิทธิ์ ' + pending + ' ข้อ';
+        find('[data-print]').disabled = !selected.length || (sale && (pending > 0 || missing.length > 0));
+      }
+      let dragIndex = null;
+      list.ondragstart = event => {
+        const row = event.target.closest('[draggable=true]');
+        if (row) dragIndex = Number(row.dataset.position);
+      };
+      list.ondragover = event => event.preventDefault();
+      list.ondragend = () => { dragIndex = null; };
+      list.ondrop = event => {
+        event.preventDefault();
+        const row = event.target.closest('[draggable=true]');
+        if (!row || dragIndex === null) return;
+        const [moved] = selected.splice(dragIndex,1);
+        selected.splice(Number(row.dataset.position),0,moved);
+        dragIndex = null;
+        draw();
+      };
+      function quotas() {
+        const groups = new Map();
+        const field = find('select').value;
+        for (const q of pool) {
+          const key = q[field] || 'ไม่ระบุ';
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(q);
+        }
+        const picked = new Set(selected);
+        find('.mx-quotas').innerHTML = [...groups].map(([key,items]) =>
+          `<label>${escapeHtml(key)} (${items.length}) <input type="number" min="0" max="${items.length}" required value="${items.filter(q => picked.has(q)).length}"></label>`
+        ).join('');
+        find('[data-apply]').onclick = () => {
+          const inputs = [...dialog.querySelectorAll('.mx-quotas input')];
+          if (!inputs.every(el => el.reportValidity())) return;
+          selected = [...groups.values()].flatMap((items,i) => items.slice(0,inputs[i].valueAsNumber));
+          find('details').open = false;
+          draw();
+        };
+      }
+      find('select').onchange = quotas;
+      find('details').ontoggle = () => { if (find('details').open) quotas(); };
+      find('[data-clear]').onclick = () => { selected = []; draw(); };
+      find('[type=search]').oninput = draw;
+      find('[data-close]').onclick = () => dialog.close();
+      find('[data-random]').onclick = () => {
+        const shuffled = pool.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i],shuffled[j]] = [shuffled[j],shuffled[i]];
+        }
+        selected = shuffled.slice(0,count);
+        draw();
+      };
+      find('[data-save]').onclick = () => {
+        localStorage.setItem(savedKey, JSON.stringify(selected.map(q => q.id)));
+        find('[role=status]').textContent = 'บันทึกลำดับข้อในเครื่องแล้ว';
+      };
+      find('[data-load]').onclick = () => {
+        const ids = JSON.parse(localStorage.getItem(savedKey) || '[]');
+        const lookup = new Map(pool.map(q => [q.id,q]));
+        if (!ids.length || ids.some(id => !lookup.has(id))) {
+          find('[role=status]').textContent = 'ไม่พบชุดที่บันทึกครบทุกข้อในตัวกรองนี้';
+          return;
+        }
+        selected = ids.map(id => lookup.get(id));
+        draw();
+      };
+      find('[data-print]').onclick = () => {
+        const time = find('[name=minutes]');
+        if (!time.reportValidity() || !time.value) return;
+        publish(selected, { code: find('[name=code]').value, minutes: time.valueAsNumber, mono: find('[name=mono]').checked, columns: find('[name=columns]').checked });
+        dialog.close();
+      };
+      dialog.onclose = () => dialog.remove();
+      draw();
+      dialog.showModal();
     }
 
     function renderMaxUpPrintBuilder() {
@@ -2611,10 +2900,7 @@
         printState.initializedTopics = true;
       }
 
-      const qSearch = printState.search.trim().toLowerCase();
-      const visibleTopics = qSearch
-        ? filteredTopics.filter(t => t.name.toLowerCase().includes(qSearch))
-        : filteredTopics;
+      const visibleTopics = filteredTopics;
 
       const pool = [];
       filteredTopics.forEach(t => {
@@ -2666,6 +2952,7 @@
             </div>
             <select class="mx-select" id="mxPrintSourceSelect" aria-label="เลือกชุดข้อสอบสำหรับพิมพ์">
               <option value="ALL" ${printState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
+              <option value="ipst" ${printState.source === 'ipst' ? 'selected' : ''}>สสวท.</option>
               <option value="aksorn" ${printState.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
               <option value="mock" ${printState.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
             </select>
@@ -2677,6 +2964,7 @@
             <div class="mx-sim-step-label"><span class="mx-sim-step-num">3</span>เลือกชื่อเรื่อง (${selCount}/${filteredTopics.length} เรื่อง · ${pool.length} ข้อ)</div>
           </div>
           <div class="mx-sim-topic-toolbar">
+            ${filterButton(printState.filters)}
             <input type="text" class="mx-sim-search" id="mxPrintTopicSearch" placeholder="ค้นหาชื่อเรื่อง..." value="${escapeHtml(printState.search)}">
             <button type="button" class="mx-sim-mini-btn" id="mxPrintSelAllBtn">เลือกทั้งหมด</button>
             <button type="button" class="mx-sim-mini-btn" id="mxPrintClrAllBtn">ล้าง</button>
@@ -2723,7 +3011,10 @@
               ['workspace', 'เว้นที่ว่างทดเลข'],
               ['answerSheet', 'กระดาษคำตอบฝน'],
               ['summaryKey', 'ตารางสรุปคำตอบ'],
-              ['solutions', 'เฉลยละเอียด']
+              ['solutions', 'เฉลยละเอียด'],
+              ['analysis', 'วิเคราะห์คะแนนรายบท'],
+              ['scratch', 'กระดาษทด'],
+              ['back', 'ปกหลัง']
             ].map(([key, label]) => `
               <label class="mx-pr-sec-chip ${printState.sections[key] ? 'active' : ''}">
                 <input type="checkbox" data-mx-pr-sec="${key}" ${printState.sections[key] ? 'checked' : ''}>
@@ -2748,7 +3039,7 @@
 
         <div style="display:flex;gap:10px;">
           <button type="button" class="mx-sim-cta" id="mxPrintExecuteBtn" ${(pool.length === 0 || !anySection) ? 'disabled' : ''}>
-            เปิดหน้าพิมพ์ / บันทึก PDF (${pool.length ? effectiveCount : 0} ข้อ)
+            ตรวจและจัดลำดับข้อ (${pool.length ? effectiveCount : 0} ข้อ)
           </button>
           <button type="button" class="mx-sim-mini-btn" id="mxPrintCancelBtn" style="min-height:48px;padding:0 18px;">ยกเลิก</button>
         </div>
@@ -2782,6 +3073,12 @@
       root.querySelector('#mxPrintSourceSelect')?.addEventListener('change', e => {
         syncPrintTextInputs();
         printState.source = e.target.value;
+        printState.initializedTopics = false;
+        renderMaxUpPrintBuilder();
+      });
+      root.querySelector('.mx-refine').onclick = () => filterPanel(printState, filters => {
+        syncPrintTextInputs();
+        printState.filters = filters;
         printState.initializedTopics = false;
         renderMaxUpPrintBuilder();
       });
@@ -2819,8 +3116,9 @@
         btn.addEventListener('click', () => {
           syncPrintTextInputs();
           const kind = btn.dataset.prPreset;
+          Object.assign(printState.sections, { analysis: kind === 'full', scratch: kind === 'full', back: kind === 'full' });
           if (kind === 'exam') {
-            Object.assign(printState.sections, { cover: true, intro: true, questions: true, workspace: false, answerSheet: true, summaryKey: true, solutions: false });
+            Object.assign(printState.sections, { cover: true, intro: true, questions: true, workspace: false, answerSheet: true, summaryKey: false, solutions: false });
           } else if (kind === 'solution') {
             Object.assign(printState.sections, { cover: true, intro: false, questions: false, workspace: false, answerSheet: false, summaryKey: true, solutions: true });
           } else {
@@ -2850,7 +3148,7 @@
         printState.useAll = false;
         printState.count = val;
         const execBtn = root.querySelector('#mxPrintExecuteBtn');
-        if (execBtn) execBtn.textContent = `เปิดหน้าพิมพ์ / บันทึก PDF (${val} ข้อ)`;
+        if (execBtn) execBtn.textContent = `ตรวจและจัดลำดับข้อ (${val} ข้อ)`;
       });
       root.querySelector('#mxPrintFontSelect')?.addEventListener('change', e => {
         printState.fontSize = e.target.value;
@@ -2862,22 +3160,24 @@
         if (!pool.length) return;
         syncPrintTextInputs();
         const finalCount = printState.useAll ? pool.length : Math.min(Math.max(1, printState.count), pool.length);
-        const chosenQs = pool.slice(0, finalCount);
-        const finalDocTitle = (root.querySelector('#mxPrintDocTitleInp')?.value || defaultTitle).trim() || defaultTitle;
-        const finalCourseTag = (root.querySelector('#mxPrintCourseTagInp')?.value || defaultTag).trim() || defaultTag;
-        const finalIntro = root.querySelector('#mxPrintIntroInp')?.value || printState.introNote;
+        reviewPaper(pool, finalCount, (chosenQs, settings) => {
+          const finalDocTitle = (root.querySelector('#mxPrintDocTitleInp')?.value || defaultTitle).trim() || defaultTitle;
+          const finalCourseTag = (root.querySelector('#mxPrintCourseTagInp')?.value || defaultTag).trim() || defaultTag;
+          const finalIntro = root.querySelector('#mxPrintIntroInp')?.value || printState.introNote;
 
-        const customHtml = buildMaxUpPrintDocumentHtml(chosenQs, {
-          docTitle: finalDocTitle,
-          courseTag: finalCourseTag,
-          introNote: finalIntro,
-          fontSize: printState.fontSize,
-          sections: printState.sections
+          const customHtml = buildMaxUpPrintDocumentHtml(chosenQs, {
+            ...settings,
+            docTitle: finalDocTitle,
+            courseTag: finalCourseTag,
+            introNote: finalIntro,
+            fontSize: printState.fontSize,
+            sections: printState.sections
+          });
+
+          window._maxupPrintOverride = { customHtml };
+          if (typeof window.closePrintExamModal === 'function') window.closePrintExamModal();
+          if (typeof window.executePrintExam === 'function') window.executePrintExam();
         });
-
-        window._maxupPrintOverride = { customHtml };
-        if (typeof window.closePrintExamModal === 'function') window.closePrintExamModal();
-        if (typeof window.executePrintExam === 'function') window.executePrintExam();
       });
     }
 
@@ -2887,8 +3187,9 @@
         origOpenPrint.apply(this, arguments);
         printState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
         printState.level = selectedLevel;
-        printState.source = 'ALL';
-        printState.search = '';
+        printState.source = studyFilters.sourceGroup || 'ALL';
+        printState.filters = { ...studyFilters, sourceGroup: '' };
+        printState.search = searchQuery;
         printState.customTitle = '';
         printState.customCourseTag = '';
         printState.initializedTopics = false;

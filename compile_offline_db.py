@@ -44,39 +44,6 @@ LEVEL_SLUGS = {
     'ม.ปลาย': 'senior',
 }
 
-# Canonical mapping from textbook unit IDs -> (track, chapterNumber, syllabus topic, grade)
-SYLLABUS_MAP = {
-    # เคมี ม.ต้น
-    'sci_m1_u1': ('เคมี', 1, '1. พื้นฐานเบื้องต้นในการศึกษาวิชาเคมี', 'ม.1'),
-    'sci_m2_u1': ('เคมี', 2, '2. สารละลายและการแยกสาร', 'ม.2'),
-    'sci_m2_u5': ('เคมี', 2, '2. สารละลายและการแยกสาร', 'ม.2'),
-    'sci_m3_u3': ('เคมี', 3, '3. การเปลี่ยนแปลงของสารและวัสดุ', 'ม.3'),
-    'sci_m3_u4': ('เคมี', 3, '3. การเปลี่ยนแปลงของสารและวัสดุ', 'ม.3'),
-
-    # ชีววิทยา ม.ต้น
-    'sci_m1_u2': ('ชีววิทยา', 1, '1. หน่วยพื้นฐานของสิ่งมีชีวิต', 'ม.1'),
-    'sci_m1_u3': ('ชีววิทยา', 2, '2. การดำรงชีวิตของพืช', 'ม.1'),
-    'sci_m2_u2': ('ชีววิทยา', 3, '3. ร่างกายมนุษย์', 'ม.2'),
-    'sci_m3_u1': ('ชีววิทยา', 4, '4. พันธุศาสตร์', 'ม.3'),
-    'sci_m3_u2': ('ชีววิทยา', 5, '5. ระบบนิเวศและความหลากหลายทางชีวภาพ', 'ม.3'),
-
-    # ฟิสิกส์ ม.ต้น
-    'sci_m2_u3': ('ฟิสิกส์', 2, '2. การเคลื่อนที่และกฎของนิวตัน', 'ม.2'),
-    'sci_m2_u4': ('ฟิสิกส์', 5, '5. งานและพลังงาน', 'ม.2'),
-    'sci_m1_u4': ('ฟิสิกส์', 6, '6. ความร้อน', 'ม.1'),
-    'sci_m3_u6': ('ฟิสิกส์', 8, '8. คลื่นและเสียง', 'ม.3'),
-    'sci_m3_u7': ('ฟิสิกส์', 9, '9. แสง', 'ม.3'),
-    'sci_m3_u5': ('ฟิสิกส์', 10, '10. ไฟฟ้า', 'ม.3'),
-
-    # วิทย์โลกและดาราศาสตร์ ม.ต้น
-    'sci_m1_u5': ('วิทย์โลกฯ', 1, '1. ลมฟ้าอากาศและบรรยากาศ', 'ม.1'),
-    'sci_m1_u6': ('วิทย์โลกฯ', 1, '1. ลมฟ้าอากาศและบรรยากาศ', 'ม.1'),
-    'sci_m2_u6': ('วิทย์โลกฯ', 2, '2. โลกและการเปลี่ยนแปลง', 'ม.2'),
-    'sci_m2_u7': ('วิทย์โลกฯ', 3, '3. ทรัพยากรพลังงาน', 'ม.2'),
-    'sci_m3_u8': ('วิทย์โลกฯ', 4, '4. ปฏิสัมพันธ์ในระบบสุริยะและเทคโนโลยีอวกาศ', 'ม.3'),
-}
-
-
 def load_config():
     if CONFIG_PATH.exists():
         return json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
@@ -89,13 +56,6 @@ def load_config():
         'chunkDir': 'data/maxup',
         'maxChunkBytes': 10 * 1024 * 1024,
     }
-
-
-def clean_topic_title(name):
-    s = str(name or '').strip()
-    s = re.sub(r'^บทที่\s*\d+\s*[:.\-]?\s*', '', s)
-    s = re.sub(r'^\d+\s*[.:]\s*', '', s)
-    return s.strip() or str(name or '').strip()
 
 
 def infer_level_group(grade_or_level):
@@ -114,70 +74,80 @@ def infer_source_group(q):
     return 'other'
 
 
-def map_to_syllabus(q):
-    tid = str(q.get('topicId') or '').strip()
-    if tid in SYLLABUS_MAP:
-        track, ch_num, topic_name, grade = SYLLABUS_MAP[tid]
-        if tid == 'sci_m2_u3':
-            sub = str(q.get('subtopicName') or '') + ' ' + str(q.get('question') or '')
-            if any(k in sub for k in ('ความดัน', 'แรงลอยตัว', 'ของไหล', 'แรงพยุง', 'ความหนาแน่น')):
-                return ('ฟิสิกส์', 7, '7. ของไหล', 'ม.2')
-            if any(k in sub for k in ('โมเมนต์', 'คาน', 'สมดุล', 'เครื่องกล')):
-                return ('ฟิสิกส์', 4, '4. สมดุลและเครื่องกล', 'ม.2')
-            if any(k in sub for k in ('แรงเสียดทาน', 'แรงลัพธ์', 'กฎของนิวตัน', 'แรงดึงดูด', 'สนาม')):
-                return ('ฟิสิกส์', 3, '3. กฎของนิวตัน', 'ม.2')
-            return ('ฟิสิกส์', 2, '2. การเคลื่อนที่', 'ม.2')
-        return (track, ch_num, topic_name, grade)
-
-    track = str(q.get('track') or '').strip()
-    if not track:
-        subj = str(q.get('subjectId') or '') + ' ' + str(q.get('subjectName') or '')
-        if 'math' in subj or 'คณิต' in subj:
-            track = 'คณิตศาสตร์'
-        elif 'phys' in subj or 'ฟิสิกส์' in subj:
-            track = 'ฟิสิกส์'
-        elif 'chem' in subj or 'เคมี' in subj:
-            track = 'เคมี'
-        elif 'bio' in subj or 'ชีว' in subj:
-            track = 'ชีววิทยา'
-        elif 'earth' in subj or 'โลก' in subj:
-            track = 'วิทย์โลกฯ'
-        else:
-            track = 'ฟิสิกส์'
-    grade = str(q.get('level') or q.get('grade') or 'ม.ต้น').strip()
-    try:
-        ch_num = int(q.get('unitNum') or q.get('chapterNumber') or 99)
-    except (TypeError, ValueError):
-        ch_num = 99
-    tname = str(q.get('topicName') or q.get('category') or 'ทั่วไป').strip()
-    return (track, ch_num, tname, grade)
+def sheet_questions(config, tab_dicts, tabs):
+    questions = []
+    config['audit'] = {}
+    mapping = {entry['tab']: entry for entry in config['tabMap']}
+    for tab in tabs:
+        rows = tab_dicts[tab]
+        if rows and not {'id', 'topicName', 'topicId', 'question', 'questionType', 'status'} <= rows[0].keys():
+            raise ValueError(f'{tab}: missing question headers')
+        config['audit'][tab] = {
+            'total': len(rows),
+            'held': [r.get('id') for r in rows if r.get('status', '').lower() != 'ready']
+        }
+        meta = mapping[tab]
+        for row in rows:
+            questions.append(dict(row, track=meta['subject'], levelGroup=meta['level'], sourceTab=tab))
+    return questions
 
 
 def build_syllabus_catalog_from_rows(rows):
-    catalog = OrderedDict()
-    for r in rows:
-        track = str(r.get('track') or '').strip()
-        if not track:
+    catalog = {}
+    titles = {}
+    for row in rows:
+        if not any(row.values()):
             continue
-        lv = str(r.get('levelGroup') or 'ม.ต้น').strip()
-        ch_raw = str(r.get('chapterNumber') or '').strip()
-        ch = int(ch_raw) if ch_raw.isdigit() else 0
-        raw_topic = str(r.get('topicName') or '').strip()
-        clean_name = clean_topic_title(raw_topic)
-        sub = str(r.get('subtopicName') or '').strip()
-        key = (lv, track, clean_name)
-        if key not in catalog:
-            catalog[key] = {
-                'track': track,
-                'levelGroup': lv,
-                'courseName': str(r.get('courseName') or '').strip(),
-                'chapterNumber': ch,
-                'topicName': clean_name,
-                'subtopics': []
-            }
-        if sub and sub not in catalog[key]['subtopics']:
-            catalog[key]['subtopics'].append(sub)
+        track, level, number, tid, title, sub = (
+            str(row.get(key) or '').strip()
+            for key in ('track', 'levelGroup', 'chapterNumber', 'topicId', 'topicName', 'subtopicName')
+        )
+        if not all((track, level, tid, title, sub)) or not number.isdigit():
+            raise ValueError(f'Taxonomy_Syllabus: incomplete row {tid} {title}')
+        topic = catalog.setdefault(tid, {
+            'track': track, 'levelGroup': level, 'courseName': row.get('courseName', ''),
+            'chapterNumber': int(number), 'topicName': title, 'topicId': tid, 'subtopics': []
+        })
+        if (topic['track'], topic['levelGroup'], topic['chapterNumber'], topic['topicName']) != (
+                track, level, int(number), title):
+            raise ValueError(f'Taxonomy_Syllabus: inconsistent topicId {tid}')
+        if titles.setdefault((track, level, title), tid) != tid or sub in topic['subtopics']:
+            raise ValueError(f'Taxonomy_Syllabus: duplicate entry {tid} {sub}')
+        topic['subtopics'].append(sub)
+    if not catalog:
+        raise ValueError('Taxonomy_Syllabus is empty')
     return list(catalog.values())
+
+
+def load_legacy_links():
+    with (BASE_DIR / 'data' / 'legacy_topic_links.csv').open(encoding='utf-8-sig', newline='') as source:
+        return {row['id']: row for row in csv.DictReader(source)}
+
+
+def assign_topic(question, topics, links):
+    # Only unchanged historical F-I tuples may use the migration table.
+    tid = question['topicId']
+    topic = topics.get(tid)
+    tab = question['sourceTab']
+    old = links.get(question['id'])
+    signature = (tab, question['unitNum'], tid, question['topicName'], question['subtopic'])
+    if old and (not tab or signature == tuple(old[k] for k in (
+            'sourceTab', 'unitNum', 'topicId', 'topicName', 'subtopicName'))):
+        topic = topics.get(old['targetTopicId'])
+        if not topic:
+            raise ValueError(f"{question['id']}: retired taxonomy link {old['targetTopicId']}")
+        question['legacyTopic'] = True
+    elif not topic or (
+        question['track'] != topic['track'] or question['levelGroup'] != topic['levelGroup']
+        or str(question['unitNum']) != str(topic['chapterNumber'])
+        or question['topicName'] != topic['topicName']
+        or question['subtopic'] not in topic['subtopics']
+    ):
+        raise ValueError(f"{tab} {question['id']}: F/G/H/I must match the same Taxonomy_Syllabus row (F/G/H/J)")
+    question['sourceTrack'] = question['track']
+    question.update({key: topic[key] for key in ('track', 'levelGroup', 'chapterNumber', 'topicId', 'topicName')})
+    question['unitNum'] = str(topic['chapterNumber'])
+    question['category'] = question['sheetName'] = topic['topicName']
 
 
 def load_local_syllabus_catalog():
@@ -196,34 +166,43 @@ def normalize_question_row(raw, item_counter=1):
     else:
         choices = [str(c).strip() for c in choices if str(c or '').strip()]
 
-    if len(choices) < 2:
+    status = str(raw.get('status') or '').strip().lower()
+    if raw.get('sourceTab') and status != 'ready':
+        print(f"[HOLD] {raw.get('id')} {status or 'missing status'}")
+        return None
+    if status in ('draft', 'disabled', 'hidden', 'deleted', 'need_figure'):
         return None
     q_text = str(raw.get('question') or '').strip()
-    if not q_text:
-        return None
-
-    status = str(raw.get('status') or '').strip().lower()
-    if status in ('draft', 'disabled', 'hidden', 'deleted'):
-        return None
-
-    track, ch_num, syllabus_topic, grade = map_to_syllabus(raw)
+    cat_name = str(raw.get('topicName') or raw.get('category') or '').strip()
+    grade = raw.get('level') or raw.get('grade') or ''
+    track = raw.get('track') or raw.get('subjectName') or ''
     source_group = raw.get('sourceGroup') or infer_source_group(raw)
-    cat_name = clean_topic_title(raw.get('category') or syllabus_topic)
-
-    # Determine 1-based answer index
-    ans_1based = 1
-    if raw.get('answer') and str(raw.get('answer')).strip().isdigit():
-        cand = int(str(raw.get('answer')).strip())
-        if 1 <= cand <= len(choices):
-            ans_1based = cand
-    elif raw.get('answerChoiceNo') and str(raw.get('answerChoiceNo')).strip().isdigit():
-        cand = int(str(raw.get('answerChoiceNo')).strip())
-        if 1 <= cand <= len(choices):
-            ans_1based = cand
-    elif str(raw.get('answerIndex') or '').strip().lstrip('-').isdigit():
-        cand0 = int(str(raw.get('answerIndex')).strip())
-        if 0 <= cand0 < len(choices):
-            ans_1based = cand0 + 1
+    unit = str(raw.get('unitNum') or raw.get('chapterNumber') or '')
+    ch_num = int(unit) if unit.isdigit() else 99
+    if raw.get('sourceTab') and not raw.get('topicName'):
+        raise ValueError(f"{raw.get('id')}: missing topicName in H")
+    if not raw.get('id') or not q_text or not cat_name:
+        raise ValueError(f"Missing ID, question or topicName: {raw.get('id')}")
+    kind = raw.get('questionType') or 'mcq'
+    answer_text = str(raw.get('answerText') or raw.get('shortAnswer') or '').strip()
+    ans_1based = None
+    if kind in ('short', 'short_answer'):
+        if not answer_text:
+            raise ValueError(f"{raw['id']}: empty short answer")
+        choices = []
+    elif kind == 'mcq':
+        if raw.get('sourceTab') and any(not raw.get(f'choice{i}') for i in range(1, 5)):
+            raise ValueError(f"{raw['id']}: incomplete choices O-R")
+        answers = [int(raw[key]) + offset for key, offset in
+                   [('answerIndex', 1), ('answerChoiceNo', 0), ('answer', 0)]
+                   if raw.get(key) not in (None, '')]
+        if len(choices) < 2 or len(set(answers)) != 1 or not 1 <= answers[0] <= len(choices):
+            raise ValueError(f"{raw['id']}: inconsistent answer index")
+        ans_1based = answers[0]
+        if raw.get('sourceTab') and (len(answers) < 2 or choices[ans_1based - 1] != answer_text):
+            raise ValueError(f"{raw['id']}: check columns S/T/U")
+    else:
+        raise ValueError(f"{raw['id']}: unknown type {kind}")
 
     expl = str(raw.get('explanation') or '').strip()
     tip = str(raw.get('tip') or '').strip()
@@ -234,13 +213,20 @@ def normalize_question_row(raw, item_counter=1):
 
     q_img = str(raw.get('questionImage') or raw.get('imagePath') or raw.get('image') or '').strip()
     if q_img and not q_img.startswith('http') and not (BASE_DIR / q_img).exists():
-        q_img = ''
+        raise ValueError(f"{raw['id']}: missing image {q_img}")
 
     lv_group = str(raw.get('levelGroup') or '').strip() or infer_level_group(grade)
 
     return {
-        'id': str(raw.get('id') or f'{cat_name}::{item_counter}').strip(),
+        'id': str(raw['id']).strip(),
         'sheetName': cat_name,
+        **{key: raw.get(key, '') for key in (
+            'sourceTab', 'subjectId', 'subjectName', 'volume', 'unitNum', 'topicId',
+            'difficulty', 'source', 'figureNote', 'hasFigure', 'status', 'commercialStatus')},
+        'topicName': cat_name,
+        'questionType': 'short' if kind == 'short_answer' else kind,
+        'answerText': answer_text,
+        **({'shortAnswer': answer_text, 'acceptedAnswers': [answer_text]} if not choices else {}),
         'itemNo': int(raw.get('itemNo') or item_counter),
         'category': cat_name,
         'subtopic': str(raw.get('subtopic') or raw.get('subtopicName') or '').strip(),
@@ -360,6 +346,13 @@ def fetch_sheets_data(config, write_syllabus_csv=True, subject='ALL', level='ALL
 
     syl_rows = tab_dicts.get(syl_tab, [])
     if write_syllabus_csv and syl_rows:
+        config['syllabus_rows'] = syl_rows
+
+    return sheet_questions(config, tab_dicts, q_tabs), build_syllabus_catalog_from_rows(syl_rows)
+
+
+def save_syllabus(syl_rows):
+    if syl_rows:
         SYLLABUS_CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
         fieldnames = list(syl_rows[0].keys())
         with open(SYLLABUS_CSV_PATH, 'w', encoding='utf-8-sig', newline='') as f:
@@ -368,15 +361,6 @@ def fetch_sheets_data(config, write_syllabus_csv=True, subject='ALL', level='ALL
             w.writerows(syl_rows)
         print(f'  [SAVED] Updated {SYLLABUS_CSV_PATH.relative_to(BASE_DIR)} ({len(syl_rows)} rows)')
 
-    syllabus_catalog = build_syllabus_catalog_from_rows(syl_rows) if syl_rows else load_local_syllabus_catalog()
-
-    raw_questions = []
-    for tab in q_tabs:
-        rows = tab_dicts.get(tab, [])
-        print(f'  [TAB] {tab}: {len(rows)} rows')
-        raw_questions.extend(rows)
-
-    return raw_questions, syllabus_catalog
 
 
 def load_local_questions():
@@ -424,7 +408,7 @@ def load_existing_compiled_questions(config):
 
 
 def matches_filter(q, subject='ALL', level='ALL', exam_set='ALL'):
-    if subject != 'ALL' and q.get('track') != subject:
+    if subject != 'ALL' and (q.get('sourceTrack') or q.get('track')) != subject:
         return False
     if level != 'ALL' and q.get('levelGroup') != level:
         return False
@@ -434,7 +418,18 @@ def matches_filter(q, subject='ALL', level='ALL', exam_set='ALL'):
 
 
 def write_chunked_output(config, normalized_questions, syllabus_catalog, source_label, check_only=False):
-    # Sort into deterministic categories -> questions
+    ids = [q['id'] for q in normalized_questions]
+    if len(set(ids)) != len(ids):
+        raise ValueError('Duplicate question IDs')
+    scopes = {}
+    for q in normalized_questions:
+        scopes.setdefault(q['topicName'], set()).add((q['track'], q['levelGroup']))
+    for q in normalized_questions:
+        title = q['topicName']
+        if len(scopes[title]) > 1:
+            title += f" · {q['track']} {q['levelGroup']}"
+        q['category'] = q['sheetName'] = title
+
     categories_map = OrderedDict()
     for q in normalized_questions:
         cat = q['category']
@@ -449,6 +444,8 @@ def write_chunked_output(config, normalized_questions, syllabus_catalog, source_
                 'sourceGroup': q['sourceGroup'],
                 'questions': []
             }
+        categories_map[cat]['chapterNumber'] = min(categories_map[cat]['chapterNumber'], q['chapterNumber'])
+        q['itemNo'] = categories_map[cat]['count'] + 1
         categories_map[cat]['questions'].append(q)
         categories_map[cat]['count'] += 1
 
@@ -464,6 +461,8 @@ def write_chunked_output(config, normalized_questions, syllabus_catalog, source_
     cat_meta = [
         {
             'name': c['name'],
+            'topicName': c['questions'][0]['topicName'],
+            'topicId': c['questions'][0]['topicId'],
             'count': c['count'],
             'track': c['track'],
             'grade': c['grade'],
@@ -506,7 +505,8 @@ def write_chunked_output(config, normalized_questions, syllabus_catalog, source_
 
     chunk_rel_dir = config.get('chunkDir', 'data/maxup').strip('/')
     chunk_dir = BASE_DIR / chunk_rel_dir
-    now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    from datetime import timezone, timedelta
+    now_str = datetime.now(timezone(timedelta(hours=7))).strftime('%Y-%m-%d %H:%M:%S')
     total_q = sum(c['count'] for c in sorted_cats)
 
     print(f'\n[SUMMARY] {total_q} questions across {len(cat_meta)} topics -> {len(final_chunks)} chunks:')
@@ -529,17 +529,7 @@ def write_chunked_output(config, normalized_questions, syllabus_catalog, source_
         print('\n[CHECK ONLY] Validation passed. No files modified.')
         return
 
-    # Atomic chunk write + remove stale chunks
-    chunk_dir.mkdir(parents=True, exist_ok=True)
-    keep_names = {fname for fname, _ in written_payloads}
-    for existing in chunk_dir.glob('*.js'):
-        if existing.name not in keep_names:
-            existing.unlink()
-    for fname, chunk_bytes in written_payloads:
-        tmp = chunk_dir / (fname + '.tmp')
-        tmp.write_bytes(chunk_bytes)
-        tmp.replace(chunk_dir / fname)
-
+    # Prepare manifest before replacing any files.
     # Write lightweight manifest + parallel chunk loader to quiz-data-offline.js
     compact = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
     loader_js = f'''/** MaxUps Quiz - Offline Chunked Database Loader
@@ -553,6 +543,7 @@ window.QUIZ_GAS_WEBAPP_URL = {json.dumps(config.get('gasWebAppUrl', ''))};
 window.QUIZ_BUILD_TIMESTAMP = {json.dumps(now_str, ensure_ascii=False)};
 window.QUIZ_BUILD_SOURCE = {json.dumps(source_label, ensure_ascii=False)};
 window.QUIZ_TOTAL_QUESTIONS = {total_q};
+window.QUIZ_SHEET_AUDIT = {compact(config.get('audit', {}))};
 window.MAXUPS_SYLLABUS = {compact(syllabus_catalog)};
 window.QUIZ_OFFLINE_CATEGORIES = {compact(cat_meta)};
 window.QUIZ_OFFLINE_CHUNKS = {compact(chunk_urls)};
@@ -641,10 +632,21 @@ window.QUIZ_OFFLINE_DB = [];
     if len(loader_bytes) >= CLOUDFLARE_MAX_BYTES:
         raise ValueError('quiz-data-offline.js exceeds Cloudflare 24 MiB limit!')
 
+    chunk_dir.mkdir(parents=True, exist_ok=True)
+    keep_names = {fname for fname, _ in written_payloads}
+    for fname, chunk_bytes in written_payloads:
+        tmp = chunk_dir / (fname + '.tmp')
+        tmp.write_bytes(chunk_bytes)
+        tmp.replace(chunk_dir / fname)
+
     out_path = BASE_DIR / 'quiz-data-offline.js'
     tmp_out = BASE_DIR / 'quiz-data-offline.js.tmp'
     tmp_out.write_bytes(loader_bytes)
     tmp_out.replace(out_path)
+    for existing in chunk_dir.glob('*.js'):
+        if existing.name not in keep_names:
+            existing.unlink()
+
 
     sw_path = BASE_DIR / 'sw.js'
     if sw_path.exists():
@@ -673,8 +675,10 @@ def compile_db(source='local', subject='ALL', level='ALL', exam_set='ALL', check
         syllabus_catalog = load_local_syllabus_catalog()
         source_label = 'MaxUps Local Bank (Chunked)'
 
-    # Normalize & filter incoming questions
-    counters = {}
+    if exam_set != 'ALL':
+        config.pop('audit', None)
+    topics = {t['topicId']: t for t in syllabus_catalog}
+    links = load_legacy_links()
     fresh_questions = []
     for raw in raw_rows:
         q = normalize_question_row(raw, 1)
@@ -682,19 +686,24 @@ def compile_db(source='local', subject='ALL', level='ALL', exam_set='ALL', check
             continue
         if not matches_filter(q, subject, level, exam_set):
             continue
-        cat = q['category']
-        counters[cat] = counters.get(cat, 0) + 1
-        q['itemNo'] = counters[cat]
+        assign_topic(q, topics, links)
         fresh_questions.append(q)
 
     is_partial = (subject != 'ALL' or level != 'ALL' or exam_set != 'ALL')
     if is_partial:
         existing = load_existing_compiled_questions(config)
+        if any('topicName' not in q for q in existing):
+            raise RuntimeError('Full Sheets build required before partial update')
         if not existing:
             raise RuntimeError('No existing compiled chunks found for partial update. Run with --subject ALL --level ALL --set ALL first.')
         if not fresh_questions:
             raise RuntimeError(f'Refusing partial update with 0 matching questions for ({subject}, {level}, {exam_set}).')
         kept = [q for q in existing if not matches_filter(q, subject, level, exam_set)]
+        for q in kept:
+            topic = topics.get(q['topicId'])
+            if not topic or any(q.get(key) != topic[key] for key in (
+                    'track', 'levelGroup', 'chapterNumber', 'topicName')):
+                raise ValueError('Taxonomy changed outside selected tabs. Run a full Sheets build.')
         merged = kept + fresh_questions
         print(f'  [MERGE] Replaced {len(existing) - len(kept)} -> {len(fresh_questions)} matching questions (total {len(merged)})')
     else:
@@ -703,6 +712,8 @@ def compile_db(source='local', subject='ALL', level='ALL', exam_set='ALL', check
         merged = fresh_questions
 
     write_chunked_output(config, merged, syllabus_catalog, source_label, check_only=check_only)
+    if not check_only and config.get('syllabus_rows'):
+        save_syllabus(config['syllabus_rows'])
 
 
 def run_interactive_menu():
@@ -738,7 +749,7 @@ def run_interactive_menu():
 
 def main():
     parser = argparse.ArgumentParser(description='MaxUps Quiz Chunked Database Compiler')
-    parser.add_argument('--source', choices=['local', 'sheets'], default='local', help='Source of question rows')
+    parser.add_argument('--source', choices=['local', 'sheets'], default='sheets', help='Source of question rows')
     parser.add_argument('--subject', default='ALL', help='Filter by subject (ALL or คณิตศาสตร์/ฟิสิกส์/เคมี/ชีววิทยา/วิทย์โลกฯ)')
     parser.add_argument('--level', default='ALL', help='Filter by levelGroup (ALL, ม.ต้น, ม.ปลาย)')
     parser.add_argument('--set', dest='exam_set', default='ALL', help='Filter by sourceGroup (ALL, aksorn, mock, ipst, other)')

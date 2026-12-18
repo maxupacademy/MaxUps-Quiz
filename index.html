@@ -52,7 +52,7 @@
 
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="assets/maxup-theme.css?v=18">
+  <link rel="stylesheet" href="assets/maxup-theme.css?v=21">
 
   
 
@@ -13148,7 +13148,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
 <!-- ══ SCRIPT INCLUSION & RUNTIME LOGIC ══ -->
 
-<script src="quiz-data-offline.js?v=341.10"></script>
+<script src="quiz-data-offline.js?v=343"></script>
 <script src="assets/quiz-paper-editor.js?v=308"></script>
 
 <script>
@@ -21073,7 +21073,10 @@ function renderReadingQuestionBody(q, questionText, choices, choicesId) {
 
 function isShort(q) { return q?.questionType === 'short'; }
 function normalizeShort(value) {
-  return String(value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  return String(value ?? '').normalize('NFC').trim().replace(/^\$+|\$+$/g, '')
+    .replace(/\\(?:d?frac)\{(-?\d+)\}\{(\d+)\}/g, '$1/$2')
+    .replace(/\\sqrt\{([^{}]+)\}/g, 'sqrt($1)').replace(/√(\d+)/g, 'sqrt($1)')
+    .replace(/[−–]/g, '-').replace(/\s+/gu, '').toLowerCase();
 }
 function gradeResponse(q, value) {
   if (!isShort(q)) return value === q.answer;
@@ -21786,12 +21789,7 @@ function renderQuizQuestion() {
 
   } else {
 
-    const subs = getQuestionSubtopics(q);
-
-    const subStr = subs.length ? subs.join(' / ') : (q.subtopic || q.category);
-
-    tagEl.innerHTML = `<span>${q.track || 'Clinic'} · ${subStr} · ข้อที่ ${currentDisplayNumber}</span> ${examBadge.html}`;
-
+    tagEl.textContent = [q.track, q.topicName || q.category, 'ข้อ ' + currentDisplayNumber + ' / ' + totalQuestions].filter(Boolean).join(' · ');
   }
 
   tagEl.className = appQuizMode === 'exam' ? 'tag' : `tag ${norm.includes('prod') ? 'product-tag' : norm.includes('sap') ? 'sap-tag' : 'clinic-tag'}`;
@@ -27397,6 +27395,11 @@ function executePrintExam() {
       showToast(`🖨️ กำลังโหลดรูปภาพ (${printImages.length} รูป) เตรียมพร้อมพิมพ์ PDF...`);
     }
     Promise.all([waitFonts, waitImgs]).then(() => {
+      const broken = printImages.filter(img => !img.complete || !img.naturalWidth);
+      if (broken.length || container.querySelector('.katex-error')) {
+        alert('ตรวจพบรูปหรือสูตรที่แสดงไม่ครบ กรุณาตรวจสอบก่อนพิมพ์');
+        return;
+      }
       setTimeout(() => { window.print(); }, 180);
     });
   };
@@ -38577,7 +38580,7 @@ try {
 
 
 <script src="assets/maxup-topic-icons.js?v=18"></script>
-<script src="assets/maxup-adapter.js?v=19"></script>
+<script src="assets/maxup-adapter.js?v=21"></script>
 </body>
 
 </html>

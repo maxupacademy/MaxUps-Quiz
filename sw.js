@@ -1,5 +1,5 @@
-const CACHE_NAME = 'maxups-quiz-v4.1';
-const DATA_BUILD_ID = '20261219-021133';
+const CACHE_NAME = 'maxups-quiz-v4.3';
+const DATA_BUILD_ID = '20261219-034810';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
 const MEDIA_CACHE = 'maxups-quiz-media-v1';
@@ -51,9 +51,9 @@ const CORE_ASSETS = [
   './assets/pokemon-pvp.js?v=341.7',
   './assets/question-history.js?v=293',
   './assets/quiz-paper-editor.js?v=308',
-  './assets/maxup-theme.css?v=17',
+  './assets/maxup-theme.css?v=21',
   './assets/maxup-topic-icons.js?v=17',
-  './assets/maxup-adapter.js?v=17',
+  './assets/maxup-adapter.js?v=21',
   './favicon.svg',
   './favicon.ico',
   './favicon-16x16.png',

@@ -2217,3 +2217,118 @@ aside.lobby-community-sidebar,
     transform: none !important;
   }
 }
+
+/* Shared filters and paper selection */
+.mx-filter-panel {
+  width:min(640px,96vw);
+  max-height:90dvh;
+  box-sizing:border-box;
+  padding:22px;
+  border:0;
+  border-radius:18px;
+  background:white;
+  color:#183553;
+  font:16px/1.5 'IBM Plex Sans Thai',sans-serif;
+  box-shadow:0 18px 70px #041a3840;
+}
+.mx-filter-panel::backdrop { background:#06172c99 }
+.mx-filter-panel :is(header,footer),.mx-tools {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  margin:8px 0;
+}
+.mx-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px }
+.mx-filter-panel :is(select,input:not([type=checkbox])),.mx-filter-panel button,.mx-refine {
+  box-sizing:border-box; min-height:44px; padding:7px 12px; font:inherit; border:1px solid #c6d5e6;
+  background:white; color:#173e6b; border-radius:10px;
+}
+.mx-filter-panel :is(input:not([type=checkbox]),select) { width:100% }
+.mx-filter-panel :is(summary,button),.mx-refine { cursor:pointer; font-weight:600 }
+.mx-filter-panel summary { padding:12px 0 }
+.mx-filter-panel :is([type=submit],[data-print]) { background:#164b87; color:white; border:0 }
+.mx-filter-panel button:disabled { opacity:.5; cursor:default }
+.mx-checks,.mx-review-list { max-height:36dvh; overflow:auto; overscroll-behavior:contain }
+.mx-checks label:not([hidden]),.mx-review-row { display:flex; gap:8px; min-height:44px; align-items:center; border-bottom:1px solid #e5ebf3 }
+.mx-review-row { padding:10px 0; font-size:14px }
+.mx-review-row label { flex:1; overflow-wrap:anywhere; cursor:pointer }
+.mx-review-row button { min-width:44px }
+.mx-paper-review { width:min(880px,96vw) }
+.mx-hero-actions,.mx-controls-row,.mx-sim-topic-toolbar,.mx-card-footer { flex-wrap:wrap; gap:8px }
+.mx-topic-card .mx-card-title { display:block; overflow:visible; white-space:normal; line-height:1.45 }
+.mx-card-header-row { flex:1 }
+.mx-topic-card .mx-card-syllabus-btn,.mx-subj-tab,.mx-seg-btn,.mx-sim-topic-item { min-height:44px }
+.mx-topic-card .mx-card-stats { margin-right:auto }
+:is(.mx-topic-card,.mx-filter-panel,.mx-filter-dock,.mx-hero-actions) :focus-visible { outline:3px solid #d77900; outline-offset:2px }
+@media(max-width:600px) {
+  .mx-filter-panel { margin:auto 0 0; width:100%; max-width:100%; padding:14px; border-radius:18px 18px 0 0 }
+  .mx-fields { grid-template-columns:1fr }
+  .mx-filter-panel footer { position:sticky; bottom:0; background:white; padding:6px 0 }
+  .mx-controls-row .mx-search-wrap { flex-basis:100%; min-width:0 }
+}
+@media print {
+  @page { size:A4; margin:15mm 16mm 17mm; @bottom-center { content:counter(page); font-size:9pt } }
+  .mx-pr-root { font-family:'IBM Plex Sans Thai',sans-serif }
+  .mx-pr-root .mx-pr-cover { height:258mm; min-height:0; border:1.5pt solid var(--ink-print); border-radius:0; break-inside:avoid }
+  .mx-pr-root .mx-pr-cover-top,.mx-pr-root .mx-pr-banner { background:var(--ink-print) }
+  .mx-pr-root .mx-pr-cover-title { color:var(--ink-print); font:700 29pt/1.35 'IBM Plex Sans Thai',sans-serif; overflow-wrap:anywhere }
+  .mx-pr-root .mx-pr-cover-kicker { letter-spacing:1.5pt; color:var(--ink-print) }
+  .mx-orbit { margin:9mm auto; width:70mm; height:52mm; position:relative; display:grid; place-items:center; color:var(--ink-print) }
+  .mx-orbit i { position:absolute; inset:12mm 0; border:1.3pt solid currentColor; border-radius:50% }
+  .mx-orbit i:nth-child(2) { transform:rotate(55deg) }
+  .mx-orbit i:nth-child(3) { transform:rotate(-55deg) }
+  .mx-orbit b { font:700 26pt Georgia }
+  .mx-pr-root.mx-mono { filter:grayscale(1) }
+  .mx-pr-doc section:first-child { break-before:auto; page-break-before:auto }
+  .mx-pr-root .mx-pr-section-h2 { color:var(--ink-print) }
+  .mx-sheet { break-inside:avoid; font-size:10pt }
+  .mx-identity,.mx-mark { display:flex; gap:3mm; align-items:center }
+  .mx-identity i,.mx-mark i { flex:1; border-bottom:1px dotted #333; height:5mm }
+  .mx-columns { display:grid; grid-template-columns:1fr 1fr; gap:8mm }
+  .mx-mark { height:7.3mm; padding:0 2mm; border-bottom:.35pt solid #cbd5e1 }
+  .mx-mark:nth-child(5n+1) { border-top:1pt solid var(--ink-print); background:#eef3f7 }
+  .mx-mark b { width:10mm; font-size:10pt }
+  .mx-mark span { width:5.3mm; height:5.3mm; border:.8pt solid #111; border-radius:50%; text-align:center; font:9pt/5mm 'IBM Plex Sans Thai',sans-serif; color:#222 }
+  .mx-write { padding:4mm 0 1mm; border-bottom:1px dotted #444 }
+  .mx-pr-sol-item + .mx-pr-sol-item { break-before:page }
+  .mx-pr-root .mx-pr-key-cell { min-width:0; overflow-wrap:anywhere; break-inside:avoid }
+}
+
+.mx-review-row .mx-rights { flex:0 0 104px; font-size:13px }
+.mx-review-row small { color:#536780 }
+@media(max-width:600px) {
+  .mx-review-row { flex-wrap:wrap }
+  .mx-review-row label:first-child { flex:1 0 100% }
+  .mx-review-row .mx-rights { flex:1 }
+}
+
+.mx-quotas label input[type=number] { width:85px; margin-left:auto }
+.mx-paper-review { overflow-y:auto }
+@media print {
+  .mx-two-up { column-count:2; column-gap:8mm; column-rule:1px solid #cbd5e1 }
+  .mx-two-up .mx-pr-q-item { break-inside:avoid; overflow-wrap:anywhere }
+  .mx-scratch { height:205mm; background:repeating-linear-gradient(white 0 8mm,#ccd6de 8mm 8.2mm) }
+  .mx-back { height:205mm; text-align:center; background:var(--ink-print); color:white; padding:65mm 8mm 0 }
+  .mx-back img { width:40mm; padding:4mm; background:white; border-radius:2mm }
+  .mx-back h2 { color:white }
+}
+
+dialog.mx-advanced {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(640px, calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  max-height:90dvh;
+  border-radius:18px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.mx-advanced footer { position:sticky; bottom:0; padding:10px 0; background:white }
+.mx-advanced .mx-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.mx-lookup { margin-top:10px }
+.mx-lookup small { color:#536780 }
+.mx-lookup .mx-checks { max-height:21dvh; overflow-wrap:anywhere }
+.mx-lookup .mx-checks label { cursor:pointer }
+.mx-lookup input[type=checkbox] { min-width:18px; height:18px }
+.mx-lookup .mx-chosen button { margin:4px 4px 0 0; background:#edf5ff; font-size:14px; overflow-wrap:anywhere }
+.mx-lookup [hidden],.mx-examtype-card[hidden] { display:none !important }
+.mx-topic-card:focus-visible { outline:3px solid #d77900; outline-offset:3px }
