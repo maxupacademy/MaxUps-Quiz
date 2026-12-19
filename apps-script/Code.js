@@ -91,7 +91,7 @@ function readQuestions_(includeAll) {
       continue;
     }
 
-    const choices = [row[idx.choice1], row[idx.choice2], row[idx.choice3], row[idx.choice4]]
+    const choices = [row[idx.choice1], row[idx.choice2], row[idx.choice3], row[idx.choice4], row[idx.choice5]]
       .map(function (c) { return c === null || c === undefined ? '' : String(c).trim(); })
       .filter(function (c) { return c.length > 0; });
 
@@ -339,13 +339,13 @@ function handleUpdateQuestion_(ss, body) {
     if (body.explanation !== undefined) setCol('explanation', String(body.explanation));
     if (body.questionImage !== undefined && !body.keepQuestionImage) setCol('imagePath', String(body.questionImage));
     if (Array.isArray(body.choices)) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 5; i++) {
         if (body.choices[i] !== undefined) setCol('choice' + (i + 1), String(body.choices[i]));
       }
     }
     if (body.answer !== undefined) {
       const ansNo = Number(body.answer);
-      if (ansNo >= 1 && ansNo <= 4) {
+      if (ansNo >= 1 && ansNo <= 5) {
         setCol('answerIndex', ansNo - 1);
         setCol('answerChoiceNo', ansNo);
         if (Array.isArray(body.choices) && body.choices[ansNo - 1] !== undefined) {
@@ -364,7 +364,7 @@ function handleAddQuestion_(ss, body) {
   if (!sh) return { ok: false, success: false, error: 'Target question sheet missing' };
   const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim().replace(/^\uFEFF/, ''); });
   const choices = Array.isArray(body.choices) ? body.choices : ['', '', '', ''];
-  const ansNo = Math.max(1, Math.min(4, Number(body.answer || 1)));
+  const ansNo = Math.max(1, Math.min(5, Number(body.answer || 1)));
   const newId = String(body.questionId || body.id || ('MX-' + Date.now()));
   const rowMap = {
     id: newId,
@@ -385,6 +385,7 @@ function handleAddQuestion_(ss, body) {
     choice2: String(choices[1] || ''),
     choice3: String(choices[2] || ''),
     choice4: String(choices[3] || ''),
+    choice5: String(choices[4] || ''),
     answerIndex: ansNo - 1,
     answerChoiceNo: ansNo,
     answerText: String(choices[ansNo - 1] || ''),

@@ -52,7 +52,8 @@
 
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="assets/maxup-theme.css?v=21">
+  <link rel="stylesheet" href="assets/maxup-theme.css?v=22">
+  <link rel="stylesheet" href="assets/study.css?v=1">
 
   
 
@@ -8834,13 +8835,16 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
             <img src="assets/brand/pumpkin-mascot.jpg" alt="Pumpkin - Professor Meow">
           </div>
           <img class="maxup-logo-main" src="assets/brand/maxup.png" alt="MaxUp Academy">
-          <h1 style="margin:4px 0 0;font-size:1.25rem;color:#001B48;">MaxUp Quiz — คลังข้อสอบวิทย์-คณิต</h1>
-          <p style="margin:2px 0 0;font-size:0.85rem;color:#475569;">เข้าสู่ระบบหรือใช้งานแบบบุคคลทั่วไปเพื่อเริ่มฝึกทำข้อสอบ</p>
+          <h1 style="margin:4px 0 0;font-size:1.25rem;color:#001B48;">MaxUp Quiz</h1>
+          <p style="margin:2px 0 0;font-size:0.85rem;color:#475569;">เลือกวิชา ฝึกโจทย์ แล้วทบทวนจากข้อที่พลาด</p>
         </div>
       </div>
 
 
 
+      <label class="mx-auth-mode">พื้นที่บันทึกผล
+        <select id="mxAuth"><option value="local">เครื่องนี้ · ใช้ได้ออฟไลน์</option><option value="cloud">บัญชี Quiz Cloud เดิม</option></select>
+      </label>
       <div class="auth-tabs">
 
         <button class="auth-tab active" id="tabSignIn" onclick="switchAuthTab('signin')">เข้าสู่ระบบ</button>
@@ -8889,7 +8893,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
         <div class="auth-anon" style="margin-top:14px; text-align:center;">
 
-          <button class="btn-anon modal-cancel-btn" type="button" onclick="doAnonymousLogin()">เข้าใช้งานแบบบุคคลทั่วไป</button>
+          <button class="btn-anon modal-cancel-btn" type="button" onclick="doAnonymousLogin()">ทดลองฝึกโดยไม่สร้างโปรไฟล์</button>
 
         </div>
 
@@ -8952,7 +8956,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
         <div class="auth-anon" style="margin-top:14px; text-align:center;">
 
-          <button class="btn-anon modal-cancel-btn" type="button" onclick="doAnonymousLogin()">เข้าใช้งานแบบบุคคลทั่วไป</button>
+          <button class="btn-anon modal-cancel-btn" type="button" onclick="doAnonymousLogin()">ทดลองฝึกโดยไม่สร้างโปรไฟล์</button>
 
         </div>
 
@@ -13148,6 +13152,8 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
 <!-- ══ SCRIPT INCLUSION & RUNTIME LOGIC ══ -->
 
+<script src="vendor/quiz-qr.js"></script>
+<script src="assets/study-tools.js?v=1"></script>
 <script src="quiz-data-offline.js?v=343"></script>
 <script src="assets/quiz-paper-editor.js?v=308"></script>
 
@@ -13448,6 +13454,7 @@ function saveQuestionProgress(qId, selectedChoice, isCorrect, category, pendingP
     const prevWrong = typeof prev.wrongCount === 'number' ? prev.wrongCount : (prev.isCorrect === false ? 1 : 0);
 
     const nowIso = new Date().toISOString();
+    Study.record(qId,isCorrect);
 
     p[qId] = {
 
@@ -14458,50 +14465,14 @@ function normalizeMathAndEntities(text) {
     return '$\\sqrt{\\frac{' + cleanInner + '}{' + denom + '}}$';
   });
 
-  // 4. Wrap naked LaTeX commands ONLY if not already inside $...$
-  var parts = s.split('$');
-  for (var i = 0; i < parts.length; i += 2) {
-    var chunk = parts[i];
-    chunk = chunk.replace(/(\\sqrt\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|\\frac\{[^{}]+\}\{[^{}]+\})/g, '$$$$1$$');
-    parts[i] = chunk;
-  }
-  s = parts.join('$');
-
-  // Clean any accidental triple or quadruple $
-  s = s.replace(/\${3,}/g, '$$');
-
-  return s;
+  return Study.normalize(s);
 }
-
-// Global KaTeX renderer for DOM containers
-function renderMathInContainer(element) {
-  if (!element) return;
-  if (typeof renderMathInElement !== 'function') {
-    if (window.katex) {
-      setTimeout(function() { renderMathInContainer(element); }, 80);
-    }
-    return;
-  }
-  try {
-    renderMathInElement(element, {
-      delimiters: [
-        {left: '$$', right: '$$', display: true},
-        {left: '$', right: '$', display: false},
-        {left: '\\(', right: '\\)', display: false},
-        {left: '\\[', right: '\\]', display: true}
-      ],
-      ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
-      throwOnError: false,
-      errorColor: '#dc2626',
-      strict: false
-    });
-  } catch (err) {
-    console.warn('[KaTeX auto-render]:', err);
-  }
-}
+function renderMathInContainer(element) { Study.math(element); }
 
 // Clean text formatter for Choices (Standard plain text, standardized math symbols, NO blue highlight, NO bolding)
 function formatChoiceText(text) {
+  const grid = Study.table(text,formatChoiceText);
+  if (grid) return grid;
   if (!text) return '';
   var str = normalizeMathAndEntities(text);
 
@@ -14647,6 +14618,8 @@ function renderCaseContextForQuestion(q, fallbackFn) {
 
 // Clean text formatter for Question text (Standard plain text, preserved line breaks, NO blue drug highlights, NO student tags)
 function formatQuestionText(text) {
+  const grid = Study.table(text,formatQuestionText);
+  if (grid) return grid;
   if (!text) return '';
   if (window.QuizPaperEditor?.isRichPayload(text)) {
     return QuizPaperEditor.renderRichHtml(text);
@@ -14684,6 +14657,8 @@ function formatQuestionText(text) {
 // Rich Formatter ONLY for Explanations (คำอธิบายเฉลย)
 
 function formatExplanationHtml(text) {
+  const grid = Study.table(text,formatExplanationHtml);
+  if (grid) return grid;
 
   if (!text) return '';
   if (window.QuizPaperEditor?.isRichPayload(text)) {
@@ -14829,7 +14804,7 @@ function _baseFormatExp(text) {
 
     escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
-    escaped = escaped.replace(/(?<!\*)\*([^*]+?)\*(?!\*)/g, '<i>$1</i>');
+    escaped = escaped.split('$').map((v,i)=>i%2?v:v.replace(/(?<!\*)\*([^*]+?)\*(?!\*)/g, '<i>$1</i>')).join('$');
 
     escaped = escaped.replace(/\n/g, '<br>');
 
@@ -15571,7 +15546,7 @@ async function finishQuizLogin(u, disp) {
   sessionToken = token;
   currentUser = { username: u, displayName: disp };
   if (battleStateLoadedKey !== getBattleStorageKey()) loadBattleState();
-  await startPokemonCloudSync();
+  if (!u.startsWith('device:')) await startPokemonCloudSync();
   showApp();
 }
 
@@ -15618,9 +15593,10 @@ async function submitQuizLogin(signup) {
   }
   const users = getLocalUsers();
   const local = Object.hasOwn(users, u) ? users[u] : null;
-  if (signup && local) return showQuizAuthError(err, 'Username นี้มีบัญชีในเครื่องแล้ว กรุณาเข้าสู่ระบบ');
+  if (signup && local && !device) return showQuizAuthError(err, 'Username นี้มีบัญชีในเครื่องแล้ว กรุณาเข้าสู่ระบบ');
+  const device = document.getElementById('mxAuth').value === 'local';
   const verifiedLocal = !signup && !!local?.pass && !local.cloud;
-  if (verifiedLocal && local.pass !== p) return showQuizAuthError(err, 'Username หรือ Password ไม่ถูกต้อง');
+  if (verifiedLocal && local.pass !== p && !device) return showQuizAuthError(err, 'Username หรือ Password ไม่ถูกต้อง');
 
   const button = document.getElementById(signup ? 'signupBtn' : 'signinBtn');
   const label = button.querySelector('span');
@@ -15629,6 +15605,25 @@ async function submitQuizLogin(signup) {
   button.disabled = true;
   label.textContent = 'กำลังตรวจสอบบัญชี…';
   try {
+    if (device) {
+      const id = 'device:' + u;
+      const profile = users[id];
+      if (u === 'admin') {
+        if (signup || p !== 'Admin') return showQuizAuthError(err, 'ชื่อหรือรหัสผ่านผู้ดูแลในเครื่องไม่ถูกต้อง');
+        await finishQuizLogin(id, 'Admin · ในเครื่อง');
+        return;
+      }
+      if (signup && profile) return showQuizAuthError(err, 'มีโปรไฟล์นี้แล้วในเครื่อง');
+      if (!signup && !profile) return showQuizAuthError(err, 'ยังไม่มีโปรไฟล์ในเครื่องนี้ กรุณาสร้างบัญชี หรือเลือก Quiz Cloud สำหรับบัญชีเดิม');
+      if (!crypto.subtle) return showQuizAuthError(err, 'กรุณาเปิดผ่าน HTTPS หรือ localhost');
+      const salt = profile?.salt || crypto.randomUUID();
+      const verifier = await derivePokemonCloudVerifier(salt,p);
+      if (!signup && verifier !== profile.verifier) return showQuizAuthError(err,'รหัสผ่านไม่ถูกต้อง');
+      const displayName = profile?.displayName || document.getElementById('suDisplayName').value.trim() || u;
+      if (signup) saveLocalUsers({...users,[id]:{displayName,salt,verifier}});
+      await finishQuizLogin(id,displayName);
+      return;
+    }
     // A verified pre-Cloud account must be migrated through the local-save
     // bridge after the app session is established. Trying here can fail open
     // to local login while showApp() skips its auto-link (login is still busy).
@@ -15639,13 +15634,6 @@ async function submitQuizLogin(signup) {
         ['account_missing', 'legacy_profile_found'].includes(cloud.code) &&
         hasLocalLegacyAccountData(u)) {
       cloud = await authenticatePokemonCloud(u, p, true, true);
-    }
-    if (!signup && !verifiedLocal && !cloud.ok && u === 'admin' && p === 'admin' &&
-        ['account_missing', 'legacy_profile_found', 'unavailable'].includes(cloud.code)) {
-      const adminDisplayName = 'Admin (ผู้ดูแลระบบ) 🛡️';
-      saveLocalUsers({ ...users, admin: { username: 'admin', displayName: adminDisplayName, localAdminFallback: true } });
-      await finishQuizLogin('admin', adminDisplayName);
-      return;
     }
     if (signup && cloud.ok && !cloud.created) {
       return showQuizAuthError(err, 'Username นี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ');
@@ -15661,7 +15649,7 @@ async function submitQuizLogin(signup) {
         retry_later: 'ลองหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่',
         username: 'Username ต้องมี 3–40 ตัว ใช้ a–z, 0–9, จุด, ขีด หรือขีดล่าง'
       };
-      return showQuizAuthError(err, errors[cloud.code] || 'ตรวจสอบบัญชีไม่ได้ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่');
+      return showQuizAuthError(err, errors[cloud.code] || 'Quiz Cloud ไม่ตอบรับ เลือกเครื่องนี้เพื่อใช้โปรไฟล์แยก ข้อมูลจะยังไม่ซิงก์');
     }
     const displayName = signup ? document.getElementById('suDisplayName').value.trim() || u :
       (u === 'admin') ? 'Admin (ผู้ดูแลระบบ) 🛡️' :
@@ -15678,7 +15666,7 @@ async function submitQuizLogin(signup) {
     quizLoginInProgress = false;
     button.disabled = false;
     label.textContent = original;
-    if (verifiedLocal && currentUser?.username === u && !pokemonCloudLogin()) {
+    if (!device && verifiedLocal && currentUser?.username === u && !pokemonCloudLogin()) {
       void autoLinkLocalPokemonSaveToCloud();
     }
   }
@@ -21062,7 +21050,7 @@ function renderReadingQuestionBody(q, questionText, choices, choicesId) {
     <div class="quiz-ink-surface" data-reading-ink="left">
       ${q.questionImage ? `<div class="reading-question-image"><img src="${escapeAttr(normalizeImageUrl(q.questionImage))}" onclick="openImgLightbox(this.src)" alt="รูปคำถาม"></div>` : ''}
       ${context}
-      <div class="browse-card-question">${formatQuestionText(questionText || '')}</div>
+      <div class="browse-card-question">${formatQuestionText(questionText || '')}${Study.diagram(q.diagram)}</div>
     </div>
     <div class="quiz-ink-surface" data-reading-ink="right">
       <div class="browse-choices-list" id="${choicesId}">${choices}</div>
@@ -21459,7 +21447,7 @@ function renderScrollPractice() {
           <div class="case-scenario-body ${isStructuredCaseSet(q) ? 'case-structured' : ''}">${renderCaseContextForQuestion(q, formatPlainTextToHtml)}</div>
         </div>` : ''}
 
-        <div class="scroll-q-text">${formatPlainTextToHtml(q.question || '')}</div>
+        <div class="scroll-q-text">${formatPlainTextToHtml(q.question || '')}${Study.diagram(q.diagram)}</div>
 
         ${imgHtml}
 
@@ -21508,6 +21496,10 @@ function renderScrollPractice() {
 
     container.innerHTML = html;
     mountReadingTools(container);
+    container.querySelectorAll('.scroll-exp-box').forEach(box=>{
+      const idx=Number(box.dataset.qindex), q=activeQuizQuestions[idx];
+      if(q && appQuizMode!=='exam')Study.solve(box.querySelector('.scroll-exp-content'),q,scrollUserAnswers[idx]?.isCorrect!==false);
+    });
     renderMathInContainer(container);
   }
 }
@@ -21758,6 +21750,14 @@ function renderQuizQuestion() {
   document.getElementById('quizCard')?.classList.remove('answered-correct', 'answered-wrong');
 
   const q = activeQuizQuestions[currentQuestionIndex];
+  document.getElementById('mxSaveQ')?.remove();
+  if(appQuizMode==='practice'){
+    const b=document.createElement('button');
+    b.id='mxSaveQ';b.className='mx-save-q';
+    const sync=()=>{b.textContent=Study.read('saved')[q.id]?'★ บันทึกแล้ว':'☆ บันทึกข้อ'};
+    b.onclick=()=>{const items=Study.read('saved');items[q.id]=!items[q.id];Study.save('saved',items);sync()};
+    sync();document.getElementById('questionText').before(b);
+  }
   document.getElementById('btnReportCard').hidden = appQuizMode === 'exam';
   isAnswerSubmitted = (appQuizMode === 'practice' ? false : (userAnswersExamMode[currentQuestionIndex] != null));
 
@@ -21871,7 +21871,7 @@ function renderQuizQuestion() {
     rawQText = getBlindExamQuestionText(rawQText, currentDisplayNumber);
   }
 
-  document.getElementById('questionText').innerHTML = formatQuestionText(rawQText);
+  document.getElementById('questionText').innerHTML = formatQuestionText(rawQText) + Study.diagram(q.diagram);
 
   // Render Case Scenario Card (2-Column Split Architecture)
   const caseCard = document.getElementById('caseScenarioCard');
@@ -22162,6 +22162,7 @@ function submitAnswerPracticeMode() {
   if (expText) expText.innerHTML = q.explanation ? formatExplanationHtml(q.explanation) : 'ไม่มีคำอธิบายเพิ่มเติมสำหรับข้อนี้';
 
     if (expText && isShort(q) && isCorrect) expText.insertAdjacentHTML('afterbegin','<strong>'+answerLabel(q)+'</strong><br>');
+          Study.solve(expText,q,isCorrect);
           if (expBox) renderMathInContainer(expBox);
 
   // Answer Image
@@ -22947,7 +22948,7 @@ function renderExamReview() {
           </div>
           <div class="case-scenario-body ${isStructuredCaseSet(q) ? 'case-structured' : ''}">${renderCaseContextForQuestion(q, formatQuestionText)}</div>
         </div>` : ''}
-        <div class="browse-card-question">${formatQuestionText(q.question || '')}</div>
+        <div class="browse-card-question">${formatQuestionText(q.question || '')}${Study.diagram(q.diagram)}</div>
 
 
 
@@ -23812,6 +23813,7 @@ function openExplanationModal(q, isCorrect, correctLetter) {
   if (modalText) {
     modalText.innerHTML = q.explanation ? formatExplanationHtml(q.explanation) : 'ไม่มีคำอธิบายเพิ่มเติมสำหรับข้อนี้';
     if (isShort(q) && isCorrect) modalText.insertAdjacentHTML('afterbegin','<strong>'+answerLabel(q)+'</strong><br>');
+          Study.solve(modalText,q,isCorrect);
           renderMathInContainer(modalText);
   }
 
@@ -28457,7 +28459,7 @@ function getCurrentPracticeStateKey() {
   const sub = currentSubtopic || '__all__';
   const et = (typeof practiceExamTypeFilter !== 'undefined' ? practiceExamTypeFilter : 'all') || 'all';
   const ey = (typeof practiceExamYearFilter !== 'undefined' ? practiceExamYearFilter : 'all') || 'all';
-  return `${cat}::${sub}::${et}::${ey}`;
+  return `${currentUser?.username || 'anonymous'}::${cat}::${sub}::${et}::${ey}`;
 }
 
 function loadAllPracticeStates_() {
@@ -28482,6 +28484,7 @@ function saveCurrentPracticeState() {
   if (!key || !activeQuizQuestions || activeQuizQuestions.length === 0) return;
   try {
     const all = loadAllPracticeStates_();
+    Study.save('last',{ids:activeQuizQuestions.map(q=>q.id),index:currentQuestionIndex,category:currentCategory,sub:currentSubtopic,et:practiceExamTypeFilter,ey:practiceExamYearFilter});
     all[key] = {
       currentIndex: currentQuestionIndex,
       isShuffled: !!isCurrentDeckShuffled,
@@ -38580,7 +38583,7 @@ try {
 
 
 <script src="assets/maxup-topic-icons.js?v=18"></script>
-<script src="assets/maxup-adapter.js?v=21"></script>
+<script src="assets/maxup-adapter.js?v=22"></script>
 </body>
 
 </html>

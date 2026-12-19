@@ -80,7 +80,7 @@ def sheet_questions(config, tab_dicts, tabs):
     mapping = {entry['tab']: entry for entry in config['tabMap']}
     for tab in tabs:
         rows = tab_dicts[tab]
-        if rows and not {'id', 'topicName', 'topicId', 'question', 'questionType', 'status'} <= rows[0].keys():
+        if rows and not {'id', 'question', 'questionType', 'status'} <= rows[0].keys():
             raise ValueError(f'{tab}: missing question headers')
         config['audit'][tab] = {
             'total': len(rows),
@@ -103,19 +103,22 @@ def build_syllabus_catalog_from_rows(rows):
             for key in ('track', 'levelGroup', 'chapterNumber', 'topicId', 'topicName', 'subtopicName')
         )
         if not all((track, level, tid, title, sub)) or not number.isdigit():
-            raise ValueError(f'Taxonomy_Syllabus: incomplete row {tid} {title}')
+            print(f'[WARN] Taxonomy_Syllabus: incomplete row {tid} {title}')
+            continue
         topic = catalog.setdefault(tid, {
             'track': track, 'levelGroup': level, 'courseName': row.get('courseName', ''),
             'chapterNumber': int(number), 'topicName': title, 'topicId': tid, 'subtopics': []
         })
         if (topic['track'], topic['levelGroup'], topic['chapterNumber'], topic['topicName']) != (
                 track, level, int(number), title):
-            raise ValueError(f'Taxonomy_Syllabus: inconsistent topicId {tid}')
+            print(f'[WARN] Taxonomy_Syllabus: inconsistent topicId {tid}')
+            continue
         if titles.setdefault((track, level, title), tid) != tid or sub in topic['subtopics']:
-            raise ValueError(f'Taxonomy_Syllabus: duplicate entry {tid} {sub}')
+            print(f'[WARN] Taxonomy_Syllabus: duplicate entry {tid} {sub}')
+            continue
         topic['subtopics'].append(sub)
     if not catalog:
-        raise ValueError('Taxonomy_Syllabus is empty')
+        print('[WARN] No syllabus, using sheet topics')
     return list(catalog.values())
 
 
@@ -124,7 +127,7 @@ def load_legacy_links():
         return {row['id']: row for row in csv.DictReader(source)}
 
 
-def assign_topic(question, topics, links):
+def _match_topic(question, topics, links):
     # Only unchanged historical F-I tuples may use the migration table.
     tid = question['topicId']
     topic = topics.get(tid)
@@ -150,6 +153,14 @@ def assign_topic(question, topics, links):
     question['category'] = question['sheetName'] = topic['topicName']
 
 
+def assign_topic(question, topics, links):
+    try:
+        _match_topic(question, topics, links)
+    except ValueError as error:
+        question["taxonomyPending"] = True
+        print(f"[WARN] {error} - using sheet topic {question['topicName']}")
+
+
 def load_local_syllabus_catalog():
     if not SYLLABUS_CSV_PATH.exists():
         return []
@@ -162,9 +173,9 @@ def normalize_question_row(raw, item_counter=1):
     choices = raw.get('choices')
     if not isinstance(choices, list) or not choices:
         choices = [raw.get(f'choice{i}') for i in range(1, 6)]
-        choices = [str(c).strip() for c in choices if str(c or '').strip()]
+        choices = [str(c).strip() for c in choices if c is not None and str(c).strip()]
     else:
-        choices = [str(c).strip() for c in choices if str(c or '').strip()]
+        choices = [str(c).strip() for c in choices if c is not None and str(c).strip()]
 
     status = str(raw.get('status') or '').strip().lower()
     if raw.get('sourceTab') and status != 'ready':
@@ -179,8 +190,8 @@ def normalize_question_row(raw, item_counter=1):
     source_group = raw.get('sourceGroup') or infer_source_group(raw)
     unit = str(raw.get('unitNum') or raw.get('chapterNumber') or '')
     ch_num = int(unit) if unit.isdigit() else 99
-    if raw.get('sourceTab') and not raw.get('topicName'):
-        raise ValueError(f"{raw.get('id')}: missing topicName in H")
+    if not cat_name:
+        cat_name = "ยังไม่ระบุบท"
     if not raw.get('id') or not q_text or not cat_name:
         raise ValueError(f"Missing ID, question or topicName: {raw.get('id')}")
     kind = raw.get('questionType') or 'mcq'
@@ -191,12 +202,12 @@ def normalize_question_row(raw, item_counter=1):
             raise ValueError(f"{raw['id']}: empty short answer")
         choices = []
     elif kind == 'mcq':
-        if raw.get('sourceTab') and any(not raw.get(f'choice{i}') for i in range(1, 5)):
+        if raw.get('sourceTab') and any(raw.get(f'choice{i}') in ('', None) for i in range(1, 5)):
             raise ValueError(f"{raw['id']}: incomplete choices O-R")
         answers = [int(raw[key]) + offset for key, offset in
                    [('answerIndex', 1), ('answerChoiceNo', 0), ('answer', 0)]
                    if raw.get(key) not in (None, '')]
-        if len(choices) < 2 or len(set(answers)) != 1 or not 1 <= answers[0] <= len(choices):
+        if not 2 <= len(choices) <= 5 or len(set(answers)) != 1 or not 1 <= answers[0] <= len(choices):
             raise ValueError(f"{raw['id']}: inconsistent answer index")
         ans_1based = answers[0]
         if raw.get('sourceTab') and (len(answers) < 2 or choices[ans_1based - 1] != answer_text):
@@ -222,7 +233,7 @@ def normalize_question_row(raw, item_counter=1):
         'sheetName': cat_name,
         **{key: raw.get(key, '') for key in (
             'sourceTab', 'subjectId', 'subjectName', 'volume', 'unitNum', 'topicId',
-            'difficulty', 'source', 'figureNote', 'hasFigure', 'status', 'commercialStatus')},
+            'questionPattern', 'skill', 'solutionSteps', 'diagram', 'difficulty', 'source', 'figureNote', 'hasFigure', 'status', 'commercialStatus')},
         'topicName': cat_name,
         'questionType': 'short' if kind == 'short_answer' else kind,
         'answerText': answer_text,
@@ -320,8 +331,10 @@ def fetch_sheets_data(config, write_syllabus_csv=True, subject='ALL', level='ALL
     if creds is not None:
         from googleapiclient.discovery import build
         api = build('sheets', 'v4', credentials=creds, cache_discovery=False)
-        all_tabs = [syl_tab] + list(q_tabs)
-        ranges = [f"'{t.replace(chr(39), chr(39)*2)}'!A1:Z" for t in all_tabs]
+        meta = api.spreadsheets().get(spreadsheetId=spreadsheet_id, fields='sheets(properties(title))').execute(num_retries=3)
+        has_syllabus = any(sh['properties']['title'] == syl_tab for sh in meta['sheets'])
+        all_tabs = ([syl_tab] if has_syllabus else []) + list(q_tabs)
+        ranges = [f"'{t.replace(chr(39), chr(39)*2)}'!A1:AE" for t in all_tabs]
         resp = api.spreadsheets().values().batchGet(spreadsheetId=spreadsheet_id, ranges=ranges).execute(num_retries=3)
         for tab_name, vr in zip(all_tabs, resp.get('valueRanges', [])):
             tab_dicts[tab_name] = _rows_to_dicts(vr.get('values', []))
@@ -333,10 +346,13 @@ def fetch_sheets_data(config, write_syllabus_csv=True, subject='ALL', level='ALL
             raise RuntimeError('Neither GCP_SA_KEY/service-account.json nor local `gsheets` CLI is available.')
         all_tabs = [syl_tab] + list(q_tabs)
         for tab_name in all_tabs:
-            rng = f"'{tab_name.replace(chr(39), chr(39)*2)}'!A1:Z"
+            rng = f"'{tab_name.replace(chr(39), chr(39)*2)}'!A1:AE"
             cmd = [gsheets_bin, 'readonly', 'read', spreadsheet_id, rng, '--json']
             res = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
             if res.returncode != 0 or not res.stdout.strip():
+                if tab_name == syl_tab:
+                    print('[WARN] Cannot read syllabus, using sheet topics')
+                    continue
                 raise RuntimeError(f'gsheets read failed for tab {tab_name}: {res.stderr or res.stdout}')
             values = json.loads(res.stdout)
             if isinstance(values, dict) and 'values' in values:
@@ -703,7 +719,7 @@ def compile_db(source='local', subject='ALL', level='ALL', exam_set='ALL', check
             topic = topics.get(q['topicId'])
             if not topic or any(q.get(key) != topic[key] for key in (
                     'track', 'levelGroup', 'chapterNumber', 'topicName')):
-                raise ValueError('Taxonomy changed outside selected tabs. Run a full Sheets build.')
+                print(f"[WARN] {q['id']} outside selected tabs, keeping previous topic")
         merged = kept + fresh_questions
         print(f'  [MERGE] Replaced {len(existing) - len(kept)} -> {len(fresh_questions)} matching questions (total {len(merged)})')
     else:

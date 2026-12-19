@@ -91,6 +91,8 @@
 
   function isCurrentUserAdmin() {
     try {
+      // Local presets and bank audit only. Cloud editing has its own authorization.
+      if (currentUser?.username === 'device:admin') return true;
       if (typeof window.isAnnouncementAdminSession === 'function' && window.isAnnouncementAdminSession()) return true;
       const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
       if (u && u.username && typeof window.isUserAllowedAdmin === 'function') {
@@ -124,21 +126,7 @@
       .replace(/"/g, '&quot;');
   }
 
-  function renderMathIn(el) {
-    if (!el || typeof window.renderMathInElement !== 'function') return;
-    const text = el.textContent || '';
-    if (!text.includes('$') && !text.includes('\\(')) return;
-    try {
-      window.renderMathInElement(el, {
-        delimiters: [
-          { left: '$$', right: '$$', display: false },
-          { left: '$', right: '$', display: false },
-          { left: '\\(', right: '\\)', display: false }
-        ],
-        throwOnError: false
-      });
-    } catch (_) {}
-  }
+  function renderMathIn(el) { Study.math(el); }
 
   function getCategories() {
     return Array.isArray(window.QUIZ_OFFLINE_CATEGORIES) ? window.QUIZ_OFFLINE_CATEGORIES : [];
@@ -160,6 +148,18 @@
     earth: '%237C3AED'
   };
 
+  function subjectIcon(track){
+    const paths={
+      math:'M10 12H54V52H10ZM10 32H54M32 12V52M16 22H26M21 17V27M38 22H48M17 38L25 46M25 38L17 46M38 40H48M38 45H48',
+      physics:'M9 32C9 15 55 15 55 32S9 49 9 32ZM32 9C49 9 49 55 32 55S15 9 32 9ZM30 32H34',
+      chemistry:'M23 9H41M26 9V26L11 51Q10 55 16 55H48Q54 55 53 51L38 26V9M20 37Q27 33 32 37T44 37M27 46H29M37 42H39',
+      biology:'M12 49Q1 16 51 10Q60 56 12 49ZM9 55L41 22M22 40V27M29 33H42',
+      earth:'M9 32A23 23 0 1 0 55 32A23 23 0 1 0 9 32M9 32H55M32 9C14 22 14 42 32 55C50 42 50 22 32 9M14 18Q32 26 50 18M14 46Q32 38 50 46'
+    };
+    const key=getSubjectKey(track);
+    const color=({physics:'#bd5100',chemistry:'#7136c8',biology:'#007865',math:'#0b48a1'})[key]||'#075a8f';
+    return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="'+color+'" opacity=".08"/><path d="'+(paths[key]||paths.earth)+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  }
   function getTopicIconUrl(catName, track) {
     const exact = window.MAXUP_TOPIC_ICONS && window.MAXUP_TOPIC_ICONS[catName];
     if (exact) {
@@ -265,7 +265,7 @@
     grade: 'ชั้นเรียน', difficulty: 'ความยาก', questionType: 'รูปแบบ',
     sourceGroup: 'กลุ่มแหล่งข้อสอบ', progress: 'ประวัติ'
   };
-  const searchableFields = { examType: 'แนวข้อสอบ', source: 'แหล่งข้อสอบ', subtopic: 'หัวข้อย่อย' };
+  const searchableFields = { examType: 'แนวข้อสอบ', source: 'แหล่งข้อสอบ', subtopic: 'หัวข้อย่อย', questionPattern: 'รูปแบบโจทย์', skill: 'ทักษะ' };
   const optionLabels = {
     short: 'เขียนตอบ', mcq: 'ปรนัย', mock: 'ข้อสอบจำลอง', ipst: 'สสวท.',
     aksorn: 'อักษร', other: 'อื่น ๆ', fresh: 'ยังไม่เคยทำ', wrong: 'เคยตอบผิด'
@@ -320,6 +320,7 @@
       }).join('')}</div>
       ${Object.entries(searchableFields).map(([key, title]) => {
         const options = values(key);
+        if (!options.length && !state.filters?.[key]?.length) return "";
         return `<section class="mx-lookup">
           <label>${title} <small>${options.length} รายการ</small>
             <input type="search" aria-label="ค้นหา${title}" placeholder="ค้นหา${title}…" autocomplete="off">
@@ -376,6 +377,7 @@
             update();
           };
           chosen.append(chip);
+          renderMathIn(chip);
         }
       };
       input.onfocus = input.onclick = input.oninput = showMatches;
@@ -408,12 +410,13 @@
     };
     panel.onclose = () => panel.remove();
     panel.showModal();
+    renderMathIn(panel);
     update();
   }
 
   function filterButton(filters = {}) {
     const active = Object.values(filters).flat().filter(Boolean);
-    return `<button type="button" class="mx-refine">ตัวกรองเพิ่มเติม${active.length ? ' (' + active.length + ')' : ''}</button>`;
+    return `<button type="button" class="mx-refine">แนวข้อสอบ · แหล่งข้อสอบ · ตัวกรอง${active.length ? ' (' + active.length + ')' : ''}</button>`;
   }
 
   function applyBranding() {
@@ -440,8 +443,8 @@
             <img src="assets/brand/pumpkin-mascot.jpg" alt="Pumpkin - Professor Meow">
           </div>
           <img class="maxup-logo-main" src="assets/brand/maxup.png" alt="MaxUp Academy">
-          <h1 style="margin:4px 0 0;font-size:1.25rem;color:#001B48;">MaxUp Quiz — คลังข้อสอบวิทย์-คณิต</h1>
-          <p style="margin:2px 0 0;font-size:0.85rem;color:#475569;">เข้าสู่ระบบหรือใช้งานแบบบุคคลทั่วไปเพื่อเริ่มฝึกทำข้อสอบ</p>
+          <h1 style="margin:4px 0 0;font-size:1.25rem;color:#001B48;">MaxUp Quiz</h1>
+          <p style="margin:2px 0 0;font-size:0.85rem;color:#475569;">เลือกวิชา ฝึกโจทย์ แล้วทบทวนจากข้อที่พลาด</p>
         </div>
       `;
     }
@@ -496,13 +499,14 @@
     } catch (_) {}
   }
 
-  function launchTopicSubsetQuiz(catName, track, qsList, titleLabel, mode) {
+  function launchTopicSubsetQuiz(catName, track, qsList, titleLabel, mode, resume=false) {
     if (!Array.isArray(qsList) || !qsList.length) {
       if (typeof window.showToast === 'function') window.showToast('ยังไม่มีข้อสอบในชุดที่เลือก');
       return;
     }
     const chosenMode = mode || 'practice';
-    try { window.currentCategory = catName; } catch (_) {}
+    currentCategory=catName;
+    if(!resume){currentSubtopic='__all__';practiceExamTypeFilter='all';practiceExamYearFilter='all'}
     try { window.currentTrack = track || window.currentTrack; } catch (_) {}
     if (typeof window.setAppQuizMode === 'function') window.setAppQuizMode(chosenMode);
 
@@ -519,7 +523,7 @@
 
     if (typeof window.stopQuizCountdownTimer === 'function') window.stopQuizCountdownTimer();
     if (typeof window.startQuizWithQuestions === 'function') {
-      window.startQuizWithQuestions(qsList, titleLabel || catName, { skipRestore: true });
+      window.startQuizWithQuestions(qsList, titleLabel || catName, { skipRestore: !resume });
     }
     if (chosenMode === 'exam' && typeof window.startConfiguredQuizTimer === 'function') {
       const mins = Math.max(10, Math.round(qsList.length * 1.5));
@@ -724,7 +728,7 @@
         </div>
         <div class="mx-card-header-row">
           <div class="mx-topic-icon-box ${sk}">
-            <img class="mx-topic-icon-img" src="${iconUrl}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'">
+            <img class="mx-topic-icon-img" src="${iconUrl}" alt="" loading="lazy" onerror="this.onerror=null;this.src=this.dataset.fallback" data-fallback="${subjectIcon(track)}">
           </div>
           <h4 class="mx-card-title" style="flex:1;min-width:0;">${escapeHtml(cat.topicName || cat.name)}</h4>
         </div>
@@ -978,13 +982,13 @@
       <p>ข้อมูลตอนสร้างคลัง ${escapeHtml(window.QUIZ_BUILD_TIMESTAMP)}</p>
       ${[...tabs].map(tab => {
         const bank = rows.filter(q => q.sourceTab === tab);
-        const missing = bank.filter(q => String(q.hasFigure).toLowerCase() === 'true' && !q.questionImage);
+        const missing = bank.filter(q => String(q.hasFigure).toLowerCase() === 'true' && !q.questionImage && !Study.diagram(q.diagram));
         const report = audit[tab];
-        const unmatched = bank.filter(q => !syllabus.get(q.topicId)?.has(q.subtopic));
+        const unmatched = bank.filter(q => q.taxonomyPending || !syllabus.get(q.topicId)?.has(q.subtopic));
         const moved = bank.filter(q => q.sourceTrack && q.sourceTrack !== q.track);
         return `<details><summary>${escapeHtml(tab)} · พร้อมใช้ ${bank.length} / ${report?.total ?? '–'}</summary>
-          <p>บทตามหลักสูตร ${new Set(bank.map(q => q.topicName)).size} บท · ข้อเขียน ${bank.filter(q => q.questionType === 'short').length} ข้อ</p>
-          <details><summary>ชื่อหัวข้อย่อยเดิมต่างจากหลักสูตร ${unmatched.length} ข้อ</summary>
+          <p>บทที่ใช้งาน ${new Set(bank.map(q => q.topicName)).size} บท · ข้อเขียน ${bank.filter(q => q.questionType === 'short').length} ข้อ</p>
+          <details><summary>รอตรวจหมวดตามหลักสูตร ${unmatched.length} ข้อ</summary>
             ${unmatched.map(q => `<p>${escapeHtml(q.id)} · ${escapeHtml(q.topicId)} · ${escapeHtml(q.subtopic)}</p>`).join('')}
           </details>
           ${moved.length ? `<p>จัดข้ามวิชา · ${moved.map(q => escapeHtml(q.id + ' → ' + q.track)).join(', ')}</p>` : ''}
@@ -998,11 +1002,160 @@
     dialog.showModal();
   }
 
+  let home = true, owner = null;
+  function resetFilters(subject='ALL') {
+    selectedSubject=subject;
+    selectedLevel='ALL';
+    searchQuery='';
+    Object.keys(studyFilters).forEach(k=>delete studyFilters[k]);
+  }
+  function navigation(){
+    return '<nav class="mx-nav" aria-label="เมนูหลัก">'+['หน้าแรก','ฝึกโจทย์','สอบจำลอง','สถิติ','ฉัน'].map((v,i)=>'<button type="button" data-nav="'+i+'" '+(i===(home?0:1)?'aria-current="page"':'')+'>'+v+'</button>').join('')+'</nav>';
+  }
+  function bindNav(root) {
+    root.querySelectorAll('[data-nav]').forEach(btn=>btn.onclick=()=>{
+      const i=Number(btn.dataset.nav);
+      if(i===2)return window.openSimExamPanel();
+      if(i===3)return dashboard();
+      if(i===4)return profile();
+      home=i===0;
+      if(home||selectedSubject==='FEATURED')resetFilters();
+      renderMaxUpLobby();
+    });
+  }
+  function popup(title,body){
+    const d=document.createElement('dialog');
+    d.className='mx-popup';
+    d.innerHTML='<button type="button" aria-label="ปิด" style="float:right">×</button><h2>'+escapeHtml(title)+'</h2>'+body;
+    d.querySelector('button').onclick=()=>d.close();
+    d.onclose=()=>d.remove();
+    document.body.append(d);d.showModal();Study.math(d);return d;
+  }
+  function profile(){
+    const d=popup(currentUser?.displayName||'ผู้ฝึก','<p>ประวัติการฝึกและเป้าหมายในเบราว์เซอร์นี้</p><label>เป้าหมายต่อวัน <input type="number" min="1" max="500" value="'+(Number(Study.read('prefs').goal)||20)+'"></label> <button data-save>บันทึก</button><hr><button data-history>ประวัติการสอบ</button> <button data-out>ออกจากระบบ</button>');
+    d.querySelector('[data-save]').onclick=()=>{
+      const inp=d.querySelector('input');
+      if(!inp.reportValidity()||!inp.value)return;
+      Study.save('prefs',{goal:inp.valueAsNumber});d.close();renderMaxUpLobby();
+    };
+    d.querySelector('[data-out]').onclick=()=>{d.close();doLogout()};
+    d.querySelector('[data-history]').onclick=()=>{d.close();openHistoryModal()};
+  }
+  function lessons(){
+    const p=getQuizProgress();
+    return filteredTopics({subject:'ALL',level:'ALL'}).map(t=>{
+      const done=t.questions.filter(q=>p[q.id]);
+      const n=done.length, pct=n?Math.round(100*done.filter(q=>p[q.id].isCorrect).length/n):null;
+      return {...t,n,pct,weak:n>=5&&pct<60};
+    }).sort((a,b)=>(a.pct??101)-(b.pct??101));
+  }
+  function dashboard(){
+    const rows=lessons();
+    const d=popup('ความแม่นยำรายบท','<p>ดูคำตอบล่าสุดของแต่ละข้อ ประเมินเมื่อทำครบ 5 ข้อ กดชื่อบทเพื่อฝึก</p>'+rows.map((t,i)=>'<button class="mx-stat" data-stat="'+i+'"><b>'+escapeHtml(t.name)+'</b><span>'+t.n+' ข้อ · '+(t.n?t.pct+'% · '+(t.n<5?'ข้อมูลน้อย':t.weak?'จุดอ่อน':t.pct<85?'ทบทวน':'แม่นยำ'):'ยังไม่ฝึก')+'</span></button>').join(''));
+    d.querySelectorAll('[data-stat]').forEach(b=>b.onclick=()=>{d.close();const t=rows[b.dataset.stat];launchTopicSubsetQuiz(t.name,t.track,t.questions,t.name,'practice')});
+  }
+  function renderHome(root){
+    const rows=lessons(), bank=rows.flatMap(t=>t.questions), p=getQuizProgress();
+    const tracks=[...new Set(bank.map(q=>q.track))];
+    const days=Study.read('days'),today=Study.date(),count=days[today]||0,goal=Number(Study.read('prefs').goal)||20;
+    let streak=0;
+    while(days[Study.date(-streak-(count?0:1))])streak++;
+    const due=Study.read('due'),last=Study.read('last'), saved=Study.read('saved');
+    const pools={
+      fresh:bank.filter(q=>!p[q.id]),
+      wrong:bank.filter(q=>p[q.id]?.isCorrect===false),
+      weak:rows.filter(t=>t.weak).flatMap(t=>t.questions),
+      due:bank.filter(q=>due[q.id]?.date<=today),
+      saved:bank.filter(q=>saved[q.id])
+    };
+    const labels={fresh:'ยังไม่เคยทำ',wrong:'ตอบผิดล่าสุด',weak:'บทที่ยังไม่แม่น',due:'ถึงเวลาทบทวน',saved:'ข้อที่บันทึก'};
+    const map=new Map(bank.map(q=>[q.id,q]));
+    const resume=(last.ids||[]).map(id=>map.get(id)).filter(Boolean);
+    root.innerHTML=navigation()+'<main class="mx-home"><section class="mx-welcome"><div><small>MAXUP ACADEMY　 /　QUIZ</small><h1>สวัสดี '+escapeHtml(currentUser?.displayName||'')+'</h1><p>วันนี้ทำแล้ว '+count+' / '+goal+' ข้อ　·　ฝึกต่อเนื่อง '+streak+' วัน</p><progress max="'+goal+'" value="'+count+'"></progress></div><img src="assets/brand/pumpkin-mascot.jpg" alt="Pumpkin"></section>'+
+      (resume.length?'<button class="mx-resume" data-continue>ฝึกต่อ　'+escapeHtml(last.category||'ชุดล่าสุด')+'　'+Math.min(last.index+1,resume.length)+' / '+resume.length+' →</button>':'')+
+      '<div class="mx-home-line"><h2>เลือกวิชาที่จะฝึก</h2><button data-all>ทุกบทเรียน →</button></div><div class="mx-subject-grid">'+tracks.map((track,i)=>{
+        const list=rows.filter(t=>t.track===track);
+        return '<button data-track="'+i+'"><img src="'+subjectIcon(track)+'" alt=""><b>'+escapeHtml(track)+'</b><small>'+list.length+' บท · '+list.reduce((n,t)=>n+t.count,0)+' ข้อ</small></button>';
+      }).join('')+'</div><div class="mx-home-line"><h2>ฝึกด่วน</h2><select aria-label="จำนวนข้อ" id="mxSize"><option>5</option><option selected>10</option><option>20</option><option value="0">ทั้งหมด</option></select></div><div class="mx-quick">'+Object.entries(labels).map(([k,v])=>'<button data-pool="'+k+'" '+(!pools[k].length?'disabled':'')+'>'+v+' · '+pools[k].length+'</button>').join('')+'</div><div class="mx-quick"><button data-print>จัดชุดพิมพ์</button><button data-course>หลักสูตร</button><button data-flash>บัตรทบทวน</button><button data-gen>สุ่มสมการ</button><button data-time>จับเวลาอ่าน</button><button data-lab>ทดลองเฉลยแบบโต้ตอบ</button></div></main>';
+    bindNav(root);
+    if(location.hash.startsWith('#paper=')){
+      let list=[];
+      try{list=location.hash.slice(7).split(',').map(id=>map.get(decodeURIComponent(id)))}catch{}
+      const launch=document.createElement('button');
+      launch.className='mx-resume';
+      launch.disabled=!list.length||list.some(q=>!q)||new Set(list).size!==list.length;
+      launch.textContent=launch.disabled?'ชุดจาก QR มีข้อที่ไม่อยู่ในคลังแล้ว':'ทำข้อสอบจาก QR ตามลำดับในเล่ม · '+list.length+' ข้อ';
+      launch.onclick=()=>launchTopicSubsetQuiz('ชุดจาก QR','ALL',list,'ชุดจาก QR','exam');
+      root.querySelector('.mx-home').prepend(launch);
+    }
+    const open=track=>{resetFilters(track);home=false;renderMaxUpLobby()};
+    root.querySelector('[data-all]').onclick=()=>open('ALL');
+    root.querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>open(tracks[b.dataset.track]));
+    root.querySelector('[data-print]').onclick=()=>openPrintExamModal();
+    root.querySelector('[data-course]').onclick=openSyllabusModal;
+    const cont=root.querySelector('[data-continue]');
+    if(cont)cont.onclick=()=>{
+      currentSubtopic=last.sub||'__all__'; practiceExamTypeFilter=last.et||'all'; practiceExamYearFilter=last.ey||'all';
+      launchTopicSubsetQuiz(last.category||'ชุดล่าสุด',resume[0].track,resume,last.category,'practice',true);
+    };
+    function shuffle(list){
+      for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+      return list;
+    }
+    root.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{
+      const k=b.dataset.pool;
+      const list=shuffle(pools[k].slice()).slice(0,+root.querySelector('#mxSize').value||bank.length);
+      launchTopicSubsetQuiz(labels[k],'ALL',list,labels[k],'practice');
+    });
+    root.querySelector('[data-flash]').onclick=()=>{
+      const cards=shuffle((pools.saved.length?pools.saved:bank).slice());
+      let i=0;
+      const d=popup('บัตรทบทวน','<article></article><button data-next>ใบถัดไป</button>');
+      const draw=()=>{
+        const q=cards[i]; if(!q)return;
+        d.querySelector('article').innerHTML=formatQuestionText(q.question)+Study.diagram(q.diagram)+'<details><summary>ดูคำตอบ</summary>'+formatQuestionText(q.answerText||q.choices[q.answer-1])+'</details>';
+        Study.math(d);
+      };
+      d.querySelector('[data-next]').onclick=()=>{i=(i+1)%cards.length;draw()};draw();
+    };
+    root.querySelector('[data-gen]').onclick=()=>{
+      const rand=()=>1+Math.floor(Math.random()*12);
+      const a=rand()+1,x=rand(),b=rand(),c=a*x+b;
+      const d=popup('ฝึกสมการเชิงเส้น','<p>$'+a+'x+'+b+'='+c+'$</p><label>x = <input type="number"></label> <button data-test>ตรวจคำตอบ</button><div role="status"></div>');
+      d.querySelector('[data-test]').onclick=()=>{
+        const el=d.querySelector('[role=status]');
+        el.textContent=d.querySelector('input').valueAsNumber===x?'ถูกต้อง':'ลองอีกครั้ง';
+        Study.solve(el,{solutionSteps:'$'+a+'x='+c+'-'+b+'$\n$x=\\frac{'+(c-b)+'}{'+a+'}='+x+'$'},true);
+      };
+    };
+    root.querySelector('[data-lab]').onclick=()=>{
+      const examples=[
+        ['เรขาคณิต',{type:'geometry',points:[[60,35,'A'],[60,150,'B'],[175,150,'C']]},'ด้าน AB ตั้งฉากกับ BC\nมุม ABC เท่ากับ 90° เมื่อหมุนทั้งรูป ขนาดมุมยังคงเดิม'],
+        ['ฟิสิกส์',{type:'force',force:6,mass:2},'แรงลัพธ์คงตัว 6 N กระทำต่อมวล 2 kg\n$a=F/m=3$ เมตรต่อวินาทีกำลังสอง\nเริ่มจากหยุดนิ่ง $v=3t$ และ $x=1.5t^2$'],
+        ['เคมี',null,'$H_2 + O_2 \\rightarrow H_2O$\nเพิ่มน้ำเป็น 2 โมเลกุลเพื่อให้ออกซิเจนเท่ากันทั้งสองข้าง\n$H_2 + O_2 \\rightarrow 2H_2O$\nปรับไฮโดรเจนทางซ้ายเป็น 4 อะตอม\n$2H_2 + O_2 \\rightarrow 2H_2O$'],
+        ['ชีววิทยา',null,'เลือดที่มีออกซิเจนต่ำจากร่างกาย → หัวใจห้องบนขวา\nห้องล่างขวา → ปอด แลกเปลี่ยนแก๊ส\nเลือดที่มีออกซิเจนสูง → ห้องบนซ้าย\nห้องล่างซ้าย → เอออร์ตา → ร่างกาย'],
+        ['TGAT2',{type:'cube',faces:['A','B','C','D','E','F']},'ลองคลี่กล่อง แล้วหาหน้าที่ตรงข้ามกับ A\nคู่ตรงข้ามคือ A กับ C, B กับ D และ E กับ F']
+      ];
+      const d=popup('ตัวอย่างเฉลย','<select aria-label="วิชา">'+examples.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')+'</select><article></article>');
+      const select=d.querySelector('select'), el=d.querySelector('article');
+      select.onchange=()=>{const [,diagram,solutionSteps]=examples[select.value];el.replaceChildren();Study.solve(el,{diagram,solutionSteps},true)};
+      select.onchange();
+    };
+    root.querySelector('[data-time]').onclick=()=>{
+      const d=popup('อ่านหนังสือ 25 นาที','<h2 role="timer">25:00</h2>');
+      const end=Date.now()+1500000;
+      const t=setInterval(()=>{const n=Math.ceil((end-Date.now())/1000);if(n<=0||!d.open)clearInterval(t);d.querySelector('[role=timer]').textContent=n<=0?'ครบเวลา พัก 5 นาที':Math.floor(n/60)+':'+String(n%60).padStart(2,'0')},1000);
+    };
+    Study.math(root);
+  }
+
   function renderMaxUpLobby() {
     const root = ensureLobbyRoot();
     if (!root) return;
-
+    if(owner!==currentUser?.username){owner=currentUser?.username;home=true;resetFilters()}
+    if(home)return renderHome(root);
     root.innerHTML = `
+      ${navigation()}
       ${renderHeroStripHtml()}
       ${renderFilterDockHtml()}
       <div class="mx-topic-browser" id="mxTopicBrowser">
@@ -1010,6 +1163,7 @@
       </div>
     `;
 
+    bindNav(root);
     root.querySelector('#mxAudit')?.addEventListener('click', showAudit);
     root.querySelector('#mxStudio').onclick = () => window.openPrintExamModal();
     root.querySelector('#mxHistory').onclick = () => window.openHistoryModal();
@@ -1029,7 +1183,7 @@
 
     root.querySelectorAll('[data-mx-subj]').forEach(btn => {
       btn.addEventListener('click', () => {
-        selectedSubject = btn.dataset.mxSubj;
+        resetFilters(btn.dataset.mxSubj);
         renderMaxUpLobby();
       });
     });
@@ -1165,7 +1319,7 @@
             <input type="search" class="mx-search-input" aria-label="ค้นหาชุดฝึก" placeholder="ค้นหาแนวข้อสอบหรือหัวข้อย่อย…">
             <div class="mx-examtype-list" style="margin-top:4px;max-height:56vh;overflow-y:auto;padding-right:2px;">
               ${currentOptions.map((opt, i) => `
-                <button type="button" class="mx-examtype-card" data-pk-opt="${i}">
+                <button type="button" class="mx-examtype-card ${i===0?'mx-combined':''}" data-pk-opt="${i}">
                   <div style="min-width:0;flex:1;">
                     <div class="mx-examtype-title">${escapeHtml(opt.title)}</div>
                     <div class="mx-examtype-sub">${escapeHtml(opt.sub)}</div>
@@ -2042,9 +2196,7 @@
             </div>
             <select class="mx-select" id="mxSimSourceSelect" aria-label="เลือกชุดข้อสอบ">
               <option value="ALL" ${simState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
-              <option value="ipst" ${simState.source === 'ipst' ? 'selected' : ''}>สสวท.</option>
-              <option value="aksorn" ${simState.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
-              <option value="mock" ${simState.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
+              ${[...new Set((window.QUIZ_OFFLINE_DB||[]).map(getQuestionSourceBucket))].map(k=>`<option value="${escapeHtml(k)}" ${simState.source===k?'selected':''}>${escapeHtml(optionLabels[k]||k)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -2102,6 +2254,7 @@
         simState.initializedTopics = false;
         renderMaxUpSimBuilder();
       });
+      renderMathIn(root);
       root.querySelector('.mx-refine').onclick = () => filterPanel(simState, filters => {
         simState.filters = filters;
         simState.initializedTopics = false;
@@ -2378,6 +2531,9 @@
     }
 
     function formatPrintTextHtml(raw, options = {}) {
+      const grid=Study.table(raw,value=>formatPrintTextHtml(value,options));
+      if(grid)return grid;
+      raw=Study.normalize(raw);
       if (raw == null || raw === '') return '';
       const inline = !!options.inline;
       const stripEmojis = options.stripEmojis !== false;
@@ -2544,7 +2700,7 @@
             <div class="mx-pr-cover-center">
               <div class="mx-pr-cover-kicker">MAXUPS &nbsp; / &nbsp; EXAM SERIES &nbsp; • &nbsp; ${code}</div>
               <h1 class="mx-pr-cover-title">${escapeHtml(docTitle)}</h1>
-              <div class="mx-orbit" aria-hidden="true"><i></i><i></i><i></i><b>∑</b></div>
+              ${Study.qr(questions)||'<div class="mx-orbit" aria-hidden="true"><i></i><i></i><i></i><b>∑</b></div>'}
               <div class="mx-pr-cover-meta">
                 <div class="mx-pr-cover-stat"><small>จำนวนข้อสอบ</small><strong>${questions.length} ข้อ</strong></div>
                 <div class="mx-pr-cover-stat"><small>ครอบคลุมบทเรียน</small><strong>${topicSummary.size} เรื่อง</strong></div>
@@ -2611,7 +2767,7 @@
               <div class="mx-pr-q-num">ข้อที่ ${idx + 1}</div>
               ${caseHtml}
               <div class="mx-pr-q-stem">${formatPrintTextHtml(q.question || '')}</div>
-              ${imgHtml}
+              ${imgHtml}${Study.diagram(q.diagram)}
               ${choicesMarkup}
               ${wsHtml}
             </div>
@@ -2755,7 +2911,7 @@
       document.body.append(dialog);
       const find = selector => dialog.querySelector(selector);
       let selected = pool.slice(0,count);
-      const savedKey = 'maxups-paper-' + (localStorage.getItem('ple_cc_username') || 'guest');
+      const savedKey = 'maxups-paper-' + (currentUser?.username || 'guest');
       const list = find('.mx-review-list');
       const rightsKey = savedKey + '-rights';
       const approved = new Set(JSON.parse(localStorage.getItem(rightsKey) || '[]'));
@@ -2778,6 +2934,7 @@
             <button data-move="1" data-idx="${i}" aria-label="เลื่อนลง" ${i+1 === selected.length ? 'disabled' : ''}>↓</button>` : ''}
           </div>`;
         }).join('');
+        renderMathIn(list);
         list.onclick = event => {
           if (event.target.matches('[data-rights]')) {
             const key = revision(ordered[event.target.dataset.rights]);
@@ -2801,7 +2958,7 @@
           else selected.splice(i,1);
           draw();
         };
-        const missing = selected.filter(q => String(q.hasFigure).toLowerCase() === 'true' && !q.questionImage);
+        const missing = selected.filter(q => String(q.hasFigure).toLowerCase() === 'true' && !q.questionImage && !Study.diagram(q.diagram));
         find('[role=status]').textContent = `เลือก ${selected.length} / ${pool.length} ข้อ` +
           (missing.length ? ' · ตรวจรูปก่อนพิมพ์ ' + missing.map(q => q.id).join(', ') : '');
         const pending = selected.filter(q => !cleared(q)).length;
@@ -2952,9 +3109,7 @@
             </div>
             <select class="mx-select" id="mxPrintSourceSelect" aria-label="เลือกชุดข้อสอบสำหรับพิมพ์">
               <option value="ALL" ${printState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
-              <option value="ipst" ${printState.source === 'ipst' ? 'selected' : ''}>สสวท.</option>
-              <option value="aksorn" ${printState.source === 'aksorn' ? 'selected' : ''}>คลังข้อสอบ อักษรฯ</option>
-              <option value="mock" ${printState.source === 'mock' ? 'selected' : ''}>ข้อสอบจำลอง MaxUp</option>
+              ${[...new Set((window.QUIZ_OFFLINE_DB||[]).map(getQuestionSourceBucket))].map(k=>`<option value="${escapeHtml(k)}" ${printState.source===k?'selected':''}>${escapeHtml(optionLabels[k]||k)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -3076,6 +3231,7 @@
         printState.initializedTopics = false;
         renderMaxUpPrintBuilder();
       });
+      renderMathIn(root);
       root.querySelector('.mx-refine').onclick = () => filterPanel(printState, filters => {
         syncPrintTextInputs();
         printState.filters = filters;
