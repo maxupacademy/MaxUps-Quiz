@@ -12,7 +12,7 @@
     tag.onerror=()=>{loading=null;reject(Error('offline'))};
     document.head.append(tag);
   });
-  const owner=uid=>'mid:'+Array.from(new TextEncoder().encode(uid),b=>b.toString(16).padStart(2,'0')).join('');
+  const {owner,prefix,readPending,stage}=window.MaxOutbox;
   const valid=s=>s && active===s && currentUser?.username===s.name;
   function project(s){
     if(!valid(s))return;
@@ -49,15 +49,6 @@
     localStorage.setItem(getExamHistoryStorageKey(),JSON.stringify([...history.values()].reverse()));
     window.dispatchEvent(new Event('maxup-synced'));
   }
-  function readPending(s){
-    for(let i=0;i<localStorage.length;i++){
-      const key=localStorage.key(i);
-      if(key?.startsWith(s.prefix)){
-        const value=localStorage.getItem(key);
-        if(value)s.pending.set(key.slice(s.prefix.length),JSON.parse(value));
-      }
-    }
-  }
   async function flush(){
     const s=active;
     if(!valid(s)||s.busy)return;
@@ -84,17 +75,18 @@
     const s=active;
     if(!valid(s))return;
     const data={...row,time:Date.now()};
-    s.pending.set(id,data);
-    try{localStorage.setItem(s.prefix+id,JSON.stringify(data))}catch{status('พื้นที่บันทึกเต็ม')}
-    status('กำลังซิงก์…');
+    try{stage(s,[[id,data]]);status('กำลังซิงก์…')}catch{status('พื้นที่บันทึกเต็ม')}
     clearTimeout(s.timer);s.timer=setTimeout(flush,300);
   }
   async function connect(name,pass){
     const api=await sdk();
     const account=name?await api.login(name,pass):await api.restore();
-    if(!account)throw Error('session');
+    if(!account||(!name&&account.uid!==sessionStorage.getItem('mx.id.active'))){
+      await api.logout();
+      throw Error('session');
+    }
     const username=owner(account.uid);
-    const s={api,admin:account.admin,uid:account.uid,name:username,label:account.displayName,prefix:'mx.queue.'+username+'.',pending:new Map(),remote:new Map()};
+    const s={api,admin:account.admin,uid:account.uid,name:username,label:account.displayName,prefix:prefix(account.uid),pending:new Map(),remote:new Map()};
     active=s;
     currentUser={username,displayName:account.displayName};
     sessionToken=null;

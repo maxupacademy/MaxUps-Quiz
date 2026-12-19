@@ -22,8 +22,9 @@ function device(cloud){
     document:{createElement:()=>({}),head:{append:x=>x.onload()},getElementById:()=>null},
     addEventListener(){},Study:{save(){}},currentUser:null,sessionToken:null,showApp(){},
     getProgressStorageKey:()=>ctx.currentUser.username+'progress',getExamHistoryStorageKey:()=>ctx.currentUser.username+'hist'};
+  vm.runInNewContext(fs.readFileSync('assets/maxup-outbox.js','utf8'),ctx);
   vm.runInNewContext(fs.readFileSync('assets/maxup-sync.js','utf8'),ctx);
-  return {sync:ctx.window.MaxSync,progress:()=>JSON.parse(data.get(ctx.getProgressStorageKey())),history:()=>JSON.parse(data.get(ctx.getExamHistoryStorageKey()))};
+  return {storage,outbox:ctx.window.MaxOutbox,sync:ctx.window.MaxSync,progress:()=>JSON.parse(data.get(ctx.getProgressStorageKey())),history:()=>JSON.parse(data.get(ctx.getExamHistoryStorageKey()))};
 }
 test('two devices merge answers, retry, remove, isolate users',async()=>{
   const cloud={rows:new Map(),listeners:new Set()},a=device(cloud),b=device(cloud);
@@ -42,4 +43,21 @@ test('two devices merge answers, retry, remove, isolate users',async()=>{
   await b.sync.disconnect();await b.sync.connect('User');
   assert.deepEqual(b.progress(),{});assert.deepEqual(b.history(),[]);
   await a.sync.disconnect();await b.sync.disconnect();
+});
+
+test('paper rows survive reload and drain only for the matching ID',async()=>{
+  const cloud={rows:new Map(),listeners:new Set()},a=device(cloud);
+  const session={prefix:a.outbox.prefix('A'),pending:new Map()};
+  const id=crypto.randomUUID();
+  a.outbox.stage(session,[[id,{kind:'exam',score:1,total:2,time:Date.now(),title:'paper'}]]);
+  session.pending.clear();
+  await a.sync.connect('B');
+  assert.equal(cloud.rows.size,0);
+  await a.sync.disconnect();
+  await a.sync.connect('A');
+  await a.sync.flush();
+  assert.equal(cloud.rows.size,1);
+  assert.equal(a.history()[0].percentage,50);
+  assert.equal(a.storage.getItem(session.prefix+id),undefined);
+  await a.sync.disconnect();
 });

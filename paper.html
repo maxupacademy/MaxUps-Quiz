@@ -3,6 +3,20 @@
 <link rel="stylesheet" href="vendor/katex/katex.min.css"><link rel="stylesheet" href="assets/study.css?v=1">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6fc;color:#10294a;font:17px/1.7 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:20px 16px 100px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}header img{width:90px}article,details{background:white;padding:clamp(16px,4vw,32px);margin:18px 0;border-radius:16px;overflow:auto}article>img{max-width:100%;max-height:340px}button,input{font:inherit;padding:10px 16px;min-height:48px;border:1px solid #cbd8e9;border-radius:12px;background:white;color:inherit;cursor:pointer}button:disabled{opacity:.45}button[aria-pressed=true],button.primary{background:#0b48a1;color:white}article button.choice{display:block;text-align:left;width:100%;margin:9px 0}footer{background:white;position:fixed;left:0;bottom:0;right:0;justify-content:center;padding:10px 5px;box-shadow:0 0 12px #001b4812}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{padding:4px;min-width:44px}nav .done{border-color:#058861;border-width:2px}progress{width:100%;accent-color:#058861}h1{font-size:1.4rem}summary{cursor:pointer}#submit{background:#ff8d27;color:#001b48}strong{white-space:pre-wrap}
+#account{background:white;border:1px solid #d4dfef;border-radius:16px;margin-top:16px;padding:14px;font-size:15px;overflow-wrap:anywhere}
+#account div,#identity:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#account span{flex:1 1 150px}#identity{margin-top:12px}#identity input{flex:1 1 180px;min-width:0;width:100%;cursor:text}
+#message{display:block;color:#15529b}#message:not(:empty){margin-top:8px}
+@media(max-width:400px){footer button{padding:8px;font-size:15px}}
 </style></head><body><main><header><img src="assets/brand/maxup-tight.png" alt="MaxUp"><b>EXAM SERIES　/　เฉพาะชุดนี้</b></header>
+<section id="account" hidden aria-label="บัญชีสำหรับบันทึกคะแนน">
+<div><span id="who">ทำข้อสอบได้ทันที หรือเข้าสู่ระบบเพื่อเก็บคะแนน</span><button id="toggle">เข้าสู่ระบบ MaxUp ID</button></div>
+<form id="identity" hidden>
+<input name="username" aria-label="MaxUp ID" placeholder="MaxUp ID" autocomplete="username" required>
+<input name="password" type="password" aria-label="รหัสผ่าน" placeholder="รหัสผ่าน" autocomplete="current-password" required>
+<button class="primary">เข้าสู่ระบบ</button></form>
+<output id="message" role="status"></output>
+<button id="save" hidden>บันทึกคะแนนชุดนี้</button>
+<button id="retry" hidden>ลองส่งอีกครั้ง</button></section>
 <h1 id="title" role="status">กำลังเปิดชุดข้อสอบ…</h1><section id="stage"></section><nav aria-label="ไปยังข้อ"></nav></main>
-<script src="vendor/katex/katex.min.js"></script><script src="assets/study-tools.js?v=3"></script><script src="assets/paper.js"></script></body></html>
+<script src="vendor/katex/katex.min.js"></script><script src="assets/study-tools.js?v=3"></script><script src="assets/maxup-outbox.js?v=1"></script><script src="assets/paper.js?v=2"></script></body></html>

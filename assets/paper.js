@@ -8,12 +8,13 @@
     return r.text();
   };
   try{
+    let loading;
     async function loadID(){
       if(window.MaxUpID)return;
-      await new Promise((resolve,reject)=>{
+      await (loading??=new Promise((resolve,reject)=>{
         const sdk=document.createElement('script');
-        sdk.src='vendor/maxup-id.js?v=1';sdk.onload=resolve;sdk.onerror=reject;document.head.append(sdk);
-      });
+        sdk.src='vendor/maxup-id.js?v=1';sdk.onload=resolve;sdk.onerror=()=>{loading=null;reject(Error("offline"))};document.head.append(sdk);
+      }));
     }
     let ids;
     if(location.hash.startsWith('#set=')){
@@ -42,6 +43,101 @@
       const image=q.questionImage&&/^(https:\/\/|images\/|assets\/)/i.test(q.questionImage)?'<img alt="รูปโจทย์" src="'+esc(q.questionImage)+'">':'';
       return text(q.caseContext)+'<p>'+text(q.question)+'</p>'+image+Study.diagram(q.diagram);
     }
+    const byId=id=>document.getElementById(id);
+    const toggle=byId('toggle'),form=byId('identity'),who=byId('who'),message=byId('message');
+    const save=byId('save'),retry=byId('retry'),key='mx.id.active';
+    let session=null,result=null;
+    function update(){
+      who.textContent=session?'MaxUp ID · '+session.displayName:'ทำข้อสอบได้ทันที หรือเข้าสู่ระบบเพื่อเก็บคะแนน';
+      toggle.textContent=session?'ออกจากระบบ':form.hidden?'เข้าสู่ระบบ MaxUp ID':'ยกเลิก';
+      save.hidden=!(session&&result);
+    }
+    async function flush(){
+      const s=session;
+      if(!s||s.busy)return;
+      s.busy=true;
+      retry.hidden=true;
+      clearTimeout(s.timer);
+      try{
+        MaxOutbox.readPending(s);
+        if(!s.pending.size)return;
+        message.textContent=s.full?'พื้นที่เต็ม กรุณาเปิดหน้านี้ไว้ระหว่างส่งคะแนน':'บันทึกในเครื่องแล้ว · กำลังส่งคะแนน';
+        for(const [id,row] of s.pending){
+          if(session!==s)return;
+          await MaxUpID.put(s.uid,id,row);
+          if(session!==s)return;
+          localStorage.removeItem(s.prefix+id);
+          s.pending.delete(id);
+        }
+        s.full=false;
+        message.textContent='ซิงก์คะแนนแล้ว';
+      }catch{
+        if(session!==s)return;
+        message.textContent=s.full?'พื้นที่เต็ม ยังส่งไม่สำเร็จ กรุณาอย่าปิดหน้านี้':'รอซิงก์คะแนน · ระบบจะลองส่งอีกครั้งอัตโนมัติ';
+        retry.hidden=false;
+        s.timer=setTimeout(flush,30000);
+      }finally{s.busy=false}
+    }
+    function saveResult(){
+      if(!session||!result)return;
+      const batch=result.map(row=>[crypto.randomUUID(),row]);
+      try{MaxOutbox.stage(session,batch)}catch{session.full=true}
+      result=null;
+      update();
+      flush();
+    }
+    async function identify(expected){
+      toggle.disabled=true;
+      form.hidden=true;
+      message.textContent='กำลังตรวจสอบบัญชี…';
+      try{
+        await loadID();
+        const account=expected?await MaxUpID.restore():await MaxUpID.login(form.elements.username.value.trim(),form.elements.password.value);
+        if(!account||(expected&&account.uid!==expected)){
+          await MaxUpID.logout();
+          throw Error('session');
+        }
+        sessionStorage.setItem(key,account.uid);
+        session={...account,prefix:MaxOutbox.prefix(account.uid),pending:new Map()};
+        message.textContent='';
+        flush();
+      }catch{
+        sessionStorage.removeItem(key);
+        form.hidden=!!expected;
+        message.textContent=expected?'กรุณาเข้าสู่ระบบอีกครั้ง':'เข้าสู่ระบบไม่ได้ กรุณาตรวจสอบบัญชีและการเชื่อมต่อ';
+      }finally{
+        form.elements.password.value='';
+        toggle.disabled=false;
+        update();
+      }
+    }
+    toggle.onclick=async()=>{
+      if(session){
+        if(session.full&&!confirm('ยังมีคะแนนที่บันทึกไม่ได้ ออกจากระบบและทิ้งรายการนี้หรือไม่?'))return;
+        clearTimeout(session.timer);
+        session=null;
+        sessionStorage.removeItem(key);
+        retry.hidden=true;
+        message.textContent='';
+        toggle.disabled=true;
+        form.reset();
+        update();
+        try{await MaxUpID.logout()}catch{message.textContent='ออกจากระบบไม่สำเร็จ กรุณาปิดแท็บนี้'}
+        toggle.disabled=false;
+      }else{
+        form.hidden=!form.hidden;
+        if(!form.hidden)form.elements.username.focus();
+        else form.elements.password.value='';
+        update();
+      }
+    };
+    form.onsubmit=e=>{e.preventDefault();if(!toggle.disabled)identify()};
+    save.onclick=saveResult;
+    retry.onclick=flush;
+    addEventListener('online',flush);
+    byId('account').hidden=false;
+    const expected=sessionStorage.getItem(key);
+    if(expected)identify(expected);
     function submit(){
       const blanks=answers.filter(v=>v==null).length;
       if(submitted||!confirm((blanks?'ยังไม่ตอบ '+blanks+' ข้อ\n':'')+'ส่งคำตอบเพื่อตรวจคะแนนหรือไม่?'))return;
@@ -55,31 +151,11 @@
         el.innerHTML='<summary>ข้อ '+(i+1)+' · '+(right(q,i)?'ถูกต้อง':'ทบทวน')+'</summary>'+stem(q)+'<p>ตอบ '+text(label(answers[i]))+'</p><b>เฉลย '+text(label(q.answer||q.answerText))+'</b><section>'+text(q.explanation)+'</section>';
         Study.solve(el.querySelector('section'),q,true);Study.math(el);stage.append(el);
       });
-      if(sessionStorage.getItem('mx.id.active')){
-        const notice=document.createElement('p');
-        notice.textContent='กำลังส่งคะแนนไปยัง MaxUp ID';
-        title.after(notice);
-        const time=Date.now();
-        const records=questions.map((q,i)=>({kind:'answer',question:q.id,ok:right(q,i),choice:answers[i]??0,time}));
-        records.push({kind:'exam',title:'ข้อสอบจากเล่ม',total:ids.length,score,time});
-        const batch=records.map(row=>[crypto.randomUUID(),row]);
-        const owner=sessionStorage.getItem('mx.id.active');
-        const sync=async()=>{
-          try {
-            await loadID();
-            const user=await MaxUpID.restore();
-            if(!user || (owner&&owner!==user.uid))throw Error('wrong account');
-            await Promise.all(batch.map(([k,row])=>MaxUpID.put(owner,k,row)));
-            notice.textContent='ซิงก์คะแนนแล้ว';
-          }catch{
-            const retry=document.createElement('button');
-            retry.textContent='ส่งคะแนนอีกครั้ง';
-            retry.onclick=()=>{retry.disabled=true;sync()};
-            notice.textContent='ยังไม่ส่งคะแนน ';notice.append(retry);
-          }
-        };
-        sync();
-      }
+      const time=Date.now();
+      result=questions.map((q,i)=>({kind:'answer',question:q.id,ok:right(q,i),choice:answers[i]??0,time}));
+      result.push({kind:'exam',title:'ข้อสอบจากเล่ม',total:ids.length,score,time});
+      if(session)saveResult();
+      else if(!toggle.disabled)message.textContent='เข้าสู่ระบบแล้วกดบันทึกคะแนนก่อนปิดหน้านี้';
       window.scrollTo(0,0);
     }
     function count(){

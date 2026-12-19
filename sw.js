@@ -1,4 +1,4 @@
-const CACHE_NAME = 'maxups-quiz-v4.5';
+const CACHE_NAME = 'maxups-quiz-v4.6';
 const DATA_BUILD_ID = '20261219-142041';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
@@ -8,8 +8,8 @@ const QUESTION_BANK_URL = new URL(QUESTION_BANK + '?v=' + APP_VERSION + '&d=' + 
 const QUESTION_BANK_FALLBACK = new URL(QUESTION_BANK, self.registration.scope);
 
 const CORE_ASSETS = [
-  './assets/maxup-sync.js?v=1',
-  './assets/exam-cover.js?v=1','./assets/exam-cover.css?v=1', './paper.html','./assets/paper.js',
+  './assets/maxup-outbox.js?v=1','./assets/maxup-sync.js?v=2',
+  './assets/exam-cover.js?v=1','./assets/exam-cover.css?v=1', './paper.html','./assets/paper.js?v=2',
   './vendor/quiz-qr.js',
   './assets/study.css?v=1',
   './assets/study-tools.js?v=3',
