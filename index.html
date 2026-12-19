@@ -3,6 +3,7 @@
 <html lang="th">
 
 <head>
+  <script>if(location.hash.startsWith('#paper=')) location.replace('paper.html'+location.hash)</script>
 
   <base target="_top">
 
@@ -54,6 +55,7 @@
 
   <link rel="stylesheet" href="assets/maxup-theme.css?v=22">
   <link rel="stylesheet" href="assets/study.css?v=1">
+  <link rel="stylesheet" href="assets/exam-cover.css?v=1">
 
   
 
@@ -8843,8 +8845,9 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
 
       <label class="mx-auth-mode">พื้นที่บันทึกผล
-        <select id="mxAuth"><option value="local">เครื่องนี้ · ใช้ได้ออฟไลน์</option><option value="cloud">บัญชี Quiz Cloud เดิม</option></select>
+        <select id="mxAuth"><option value="local">เครื่องนี้ · ใช้ได้ออฟไลน์</option><option value="maxup">MaxUp ID · ข้ามอุปกรณ์</option><option value="cloud">Quiz Cloud เดิม · ปิดปรับปรุง</option></select>
       </label>
+      <button type="button" class="btn-anon" id="tryLab">ทดลองเฉลยแบบโต้ตอบ</button>
       <div class="auth-tabs">
 
         <button class="auth-tab active" id="tabSignIn" onclick="switchAuthTab('signin')">เข้าสู่ระบบ</button>
@@ -13153,7 +13156,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 <!-- ══ SCRIPT INCLUSION & RUNTIME LOGIC ══ -->
 
 <script src="vendor/quiz-qr.js"></script>
-<script src="assets/study-tools.js?v=2"></script>
+<script src="assets/study-tools.js?v=3"></script>
 <script src="quiz-data-offline.js?v=343"></script>
 <script src="assets/quiz-paper-editor.js?v=308"></script>
 
@@ -13223,6 +13226,7 @@ function getQuizProgress() {
 
     if (raw) return JSON.parse(raw);
 
+    if (currentUser?.username?.startsWith("mid:")) return {};
     // One-time migration from legacy global key to first active account
 
     const legacyRaw = localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -13455,6 +13459,7 @@ function saveQuestionProgress(qId, selectedChoice, isCorrect, category, pendingP
 
     const nowIso = new Date().toISOString();
     Study.record(qId,isCorrect);
+    if (MaxSync.isActive()) MaxSync.queue({kind:'answer',question:String(qId),choice:selectedChoice??0,ok:!!isCorrect});
 
     p[qId] = {
 
@@ -14035,7 +14040,7 @@ function saveExamHistoryRecord(category, score, total, mode) {
 
     const record = {
 
-      id: 'ex_' + Date.now(),
+      id: MaxSync.isActive()?crypto.randomUUID():'ex_' + Date.now(),
 
       user: currentUser ? currentUser.displayName : 'บุคคลทั่วไป',
 
@@ -14055,6 +14060,7 @@ function saveExamHistoryRecord(category, score, total, mode) {
 
     };
 
+    if (MaxSync.isActive()) MaxSync.queue({kind:'exam',title:String(category).slice(0,240),score,total},record.id);
     hist.unshift(record);
 
     localStorage.setItem(getExamHistoryStorageKey(), JSON.stringify(hist));
@@ -14175,6 +14181,7 @@ function clearUserExamHistory() {
     if (!Array.isArray(oldDeleted)) oldDeleted = [];
 
     const deletedIds = allHist.filter(h => h.username === uname && h.id).map(h => String(h.id));
+    if(MaxSync.isActive())for(const target of deletedIds)MaxSync.queue({kind:'remove',target});
 
     localStorage.setItem(deletedKey, JSON.stringify([...new Set([...oldDeleted, ...deletedIds])].slice(-5000)));
 
@@ -15415,6 +15422,15 @@ window.addEventListener('load', () => {
 
 
 
+  if(sessionStorage.getItem('mx.id.active')){
+    MaxSync.connect().catch(()=>{
+      sessionStorage.removeItem('mx.id.active');
+      showAuth();
+      document.getElementById('mxAuth').value='maxup';
+      showQuizAuthError(document.getElementById('signinError'),'กรุณาเข้าสู่ MaxUp ID ใหม่เพื่อรับประวัติ');
+    });
+    return;
+  }
   const savedToken = localStorage.getItem(LS_SESSION_KEY);
 
   if (savedToken) {
@@ -15586,6 +15602,8 @@ async function submitQuizLogin(signup) {
   err.classList.remove('show');
 
   if (!u || !p) return showQuizAuthError(err, 'กรุณากรอก Username และ Password');
+  const central=document.getElementById('mxAuth').value==='maxup';
+  if(central && signup)return showQuizAuthError(err,'ใช้บัญชีที่สถาบันเปิดสิทธิ์ MaxUp ID ให้แล้ว');
   if (signup && !canUsePokemonCloud(u)) return showQuizAuthError(err, 'กรุณาตรวจรูปแบบชื่อผู้ใช้ หรือเลือกชื่ออื่น');
   if (signup && p.length < 10) return showQuizAuthError(err, 'รหัสผ่านต้องมีอย่างน้อย 10 ตัวอักษร');
   if (signup && p !== document.getElementById('suConfirm').value.trim()) {
@@ -15596,7 +15614,7 @@ async function submitQuizLogin(signup) {
   if (signup && local && !device) return showQuizAuthError(err, 'Username นี้มีบัญชีในเครื่องแล้ว กรุณาเข้าสู่ระบบ');
   const device = document.getElementById('mxAuth').value === 'local';
   const verifiedLocal = !signup && !!local?.pass && !local.cloud;
-  if (verifiedLocal && local.pass !== p && !device) return showQuizAuthError(err, 'Username หรือ Password ไม่ถูกต้อง');
+  if (verifiedLocal && local.pass !== p && !device && !central) return showQuizAuthError(err, 'Username หรือ Password ไม่ถูกต้อง');
 
   const button = document.getElementById(signup ? 'signupBtn' : 'signinBtn');
   const label = button.querySelector('span');
@@ -15605,6 +15623,15 @@ async function submitQuizLogin(signup) {
   button.disabled = true;
   label.textContent = 'กำลังตรวจสอบบัญชี…';
   try {
+    if(central){
+      try{
+        await MaxSync.connect(u,document.getElementById('siPassword').value);
+        document.getElementById('siPassword').value='';
+      } catch(e){
+        showQuizAuthError(err,!navigator.onLine?'ต้องออนไลน์เพื่อยืนยันบัญชี':e.code==='auth/invalid-credential'?'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง':'ยังไม่ได้เปิดใช้ MaxUp ID หรือไม่มีสิทธิ์ซิงก์ โปรดติดต่อสถาบัน');
+      }
+      return;
+    }
     if (device) {
       const id = 'device:' + u;
       const profile = users[id];
@@ -15635,6 +15662,7 @@ async function submitQuizLogin(signup) {
         hasLocalLegacyAccountData(u)) {
       cloud = await authenticatePokemonCloud(u, p, true, true);
     }
+    if (cloud.code==='forbidden')return showQuizAuthError(err,'Quiz Cloud เดิมปฏิเสธการเข้าถึง (403) เลือก MaxUp ID หากเปิดสิทธิ์แล้ว');
     if (signup && cloud.ok && !cloud.created) {
       return showQuizAuthError(err, 'Username นี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ');
     }
@@ -15666,7 +15694,7 @@ async function submitQuizLogin(signup) {
     quizLoginInProgress = false;
     button.disabled = false;
     label.textContent = original;
-    if (!device && verifiedLocal && currentUser?.username === u && !pokemonCloudLogin()) {
+    if (!central && !device && verifiedLocal && currentUser?.username === u && !pokemonCloudLogin()) {
       void autoLinkLocalPokemonSaveToCloud();
     }
   }
@@ -15685,10 +15713,11 @@ function doAnonymousLogin() {
 
 
 
-function doLogout() {
+async function doLogout() {
 
   if (confirm('ต้องการออกจากระบบหรือไม่?')) {
 
+    if(MaxSync.isActive())await MaxSync.disconnect();
     flushPokemonCloudSave();
 
     if (sessionToken) {
@@ -31280,7 +31309,7 @@ async function deleteAnnouncementFromList(id) {
 }
 </script>
 <script src="assets/question-history.js?v=293"></script>
-<script src="assets/pokemon-cloud.js?v=341.7"></script>
+<script src="assets/pokemon-cloud.js?v=342"></script>
 <script src="assets/pokemon-mode.js?v=340"></script>
 <script src="assets/pokemon-feedback.js?v=334"></script>
 <script src="assets/travel-atlas.js?v=303"></script>
@@ -38583,7 +38612,9 @@ try {
 
 
 <script src="assets/maxup-topic-icons.js?v=18"></script>
-<script src="assets/maxup-adapter.js?v=22"></script>
+<script src="assets/maxup-sync.js?v=1"></script>
+<script src="assets/exam-cover.js?v=1"></script>
+<script src="assets/maxup-adapter.js?v=23"></script>
 </body>
 
 </html>

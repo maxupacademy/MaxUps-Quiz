@@ -622,7 +622,7 @@
     if (!root) {
       root = document.createElement('div');
       root.id = 'maxupLobbyRoot';
-      mainCol.insertBefore(root, mainCol.firstChild);
+      mainCol.insertBefore(root, indicator.nextSibling);
     }
     return root;
   }
@@ -1003,6 +1003,14 @@
   }
 
   let home = true, owner = null;
+  const indicator=document.createElement('div');
+  indicator.id='mxCloudStatus';
+  indicator.setAttribute('role','status');
+  indicator.style.cssText='text-align:center;color:#0b48a1;font-size:.85rem';
+  document.querySelector('.lobby-main-col')?.prepend(indicator);
+  addEventListener('maxup-synced',()=>{
+    if(document.getElementById('lobbyView')?.getClientRects().length && home && !document.querySelector('dialog[open]'))renderMaxUpLobby();
+  });
   function resetFilters(subject='ALL') {
     selectedSubject=subject;
     selectedLevel='ALL';
@@ -1054,6 +1062,22 @@
     const d=popup('ความแม่นยำรายบท','<p>ดูคำตอบล่าสุดของแต่ละข้อ ประเมินเมื่อทำครบ 5 ข้อ กดชื่อบทเพื่อฝึก</p>'+rows.map((t,i)=>'<button class="mx-stat" data-stat="'+i+'"><b>'+escapeHtml(t.name)+'</b><span>'+t.n+' ข้อ · '+(t.n?t.pct+'% · '+(t.n<5?'ข้อมูลน้อย':t.weak?'จุดอ่อน':t.pct<85?'ทบทวน':'แม่นยำ'):'ยังไม่ฝึก')+'</span></button>').join(''));
     d.querySelectorAll('[data-stat]').forEach(b=>b.onclick=()=>{d.close();const t=rows[b.dataset.stat];launchTopicSubsetQuiz(t.name,t.track,t.questions,t.name,'practice')});
   }
+  function openLab(){
+      const examples=[
+        ['เรขาคณิต',{type:'geometry',points:[[60,35,'A'],[60,150,'B'],[175,150,'C']]},'ด้าน AB ตั้งฉากกับ BC\nมุม ABC เท่ากับ 90° เมื่อหมุนทั้งรูป ขนาดมุมยังคงเดิม'],
+        ['ฟิสิกส์',{type:'force',force:6,mass:2},'แรงลัพธ์คงตัว 6 N กระทำต่อมวล 2 kg\n$a=F/m=3$ เมตรต่อวินาทีกำลังสอง\nเริ่มจากหยุดนิ่ง $v=3t$ และ $x=1.5t^2$'],
+        ['เคมี',null,'$H_2 + O_2 \\rightarrow H_2O$\nเพิ่มน้ำเป็น 2 โมเลกุลเพื่อให้ออกซิเจนเท่ากันทั้งสองข้าง\n$H_2 + O_2 \\rightarrow 2H_2O$\nปรับไฮโดรเจนทางซ้ายเป็น 4 อะตอม\n$2H_2 + O_2 \\rightarrow 2H_2O$'],
+        ['ชีววิทยา',null,'เลือดที่มีออกซิเจนต่ำจากร่างกาย → หัวใจห้องบนขวา\nห้องล่างขวา → ปอด แลกเปลี่ยนแก๊ส\nเลือดที่มีออกซิเจนสูง → ห้องบนซ้าย\nห้องล่างซ้าย → เอออร์ตา → ร่างกาย'],
+        ['TGAT2',{type:'cube',faces:['A','B','C','D','E','F']},'ลองคลี่กล่อง แล้วหาหน้าที่ตรงข้ามกับ A\nคู่ตรงข้ามคือ A กับ C, B กับ D และ E กับ F']
+      ];
+      const d=popup('ตัวอย่างเฉลย','<select aria-label="วิชา">'+examples.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')+'</select><article></article>');
+      const select=d.querySelector('select'), el=d.querySelector('article');
+      select.onchange=()=>{const [,diagram,solutionSteps]=examples[select.value];el.replaceChildren();Study.solve(el,{diagram,solutionSteps},true)};
+      select.onchange();
+    };
+
+  document.getElementById('tryLab').onclick=openLab;
+  if(location.hash==='#lab')openLab();
   function renderHome(root){
     const rows=lessons(), bank=rows.flatMap(t=>t.questions), p=getQuizProgress();
     const tracks=[...new Set(bank.map(q=>q.track))];
@@ -1078,16 +1102,6 @@
         return '<button data-track="'+i+'"><img src="'+subjectIcon(track)+'" alt=""><b>'+escapeHtml(track)+'</b><small>'+list.length+' บท · '+list.reduce((n,t)=>n+t.count,0)+' ข้อ</small></button>';
       }).join('')+'</div><div class="mx-home-line"><h2>ฝึกด่วน</h2><select aria-label="จำนวนข้อ" id="mxSize"><option>5</option><option selected>10</option><option>20</option><option value="0">ทั้งหมด</option></select></div><div class="mx-quick">'+Object.entries(labels).map(([k,v])=>'<button data-pool="'+k+'" '+(!pools[k].length?'disabled':'')+'>'+v+' · '+pools[k].length+'</button>').join('')+'</div><div class="mx-quick"><button data-print>จัดชุดพิมพ์</button><button data-course>หลักสูตร</button><button data-flash>บัตรทบทวน</button><button data-gen>สุ่มสมการ</button><button data-time>จับเวลาอ่าน</button><button data-lab>ทดลองเฉลยแบบโต้ตอบ</button></div></main>';
     bindNav(root);
-    if(location.hash.startsWith('#paper=')){
-      let list=[];
-      try{list=location.hash.slice(7).split(',').map(id=>map.get(decodeURIComponent(id)))}catch{}
-      const launch=document.createElement('button');
-      launch.className='mx-resume';
-      launch.disabled=!list.length||list.some(q=>!q)||new Set(list).size!==list.length;
-      launch.textContent=launch.disabled?'ชุดจาก QR มีข้อที่ไม่อยู่ในคลังแล้ว':'ทำข้อสอบจาก QR ตามลำดับในเล่ม · '+list.length+' ข้อ';
-      launch.onclick=()=>launchTopicSubsetQuiz('ชุดจาก QR','ALL',list,'ชุดจาก QR','exam');
-      root.querySelector('.mx-home').prepend(launch);
-    }
     const open=track=>{resetFilters(track);home=false;renderMaxUpLobby()};
     root.querySelector('[data-all]').onclick=()=>open('ALL');
     root.querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>open(tracks[b.dataset.track]));
@@ -1128,19 +1142,7 @@
         Study.solve(el,{solutionSteps:'$'+a+'x='+c+'-'+b+'$\n$x=\\frac{'+(c-b)+'}{'+a+'}='+x+'$'},true);
       };
     };
-    root.querySelector('[data-lab]').onclick=()=>{
-      const examples=[
-        ['เรขาคณิต',{type:'geometry',points:[[60,35,'A'],[60,150,'B'],[175,150,'C']]},'ด้าน AB ตั้งฉากกับ BC\nมุม ABC เท่ากับ 90° เมื่อหมุนทั้งรูป ขนาดมุมยังคงเดิม'],
-        ['ฟิสิกส์',{type:'force',force:6,mass:2},'แรงลัพธ์คงตัว 6 N กระทำต่อมวล 2 kg\n$a=F/m=3$ เมตรต่อวินาทีกำลังสอง\nเริ่มจากหยุดนิ่ง $v=3t$ และ $x=1.5t^2$'],
-        ['เคมี',null,'$H_2 + O_2 \\rightarrow H_2O$\nเพิ่มน้ำเป็น 2 โมเลกุลเพื่อให้ออกซิเจนเท่ากันทั้งสองข้าง\n$H_2 + O_2 \\rightarrow 2H_2O$\nปรับไฮโดรเจนทางซ้ายเป็น 4 อะตอม\n$2H_2 + O_2 \\rightarrow 2H_2O$'],
-        ['ชีววิทยา',null,'เลือดที่มีออกซิเจนต่ำจากร่างกาย → หัวใจห้องบนขวา\nห้องล่างขวา → ปอด แลกเปลี่ยนแก๊ส\nเลือดที่มีออกซิเจนสูง → ห้องบนซ้าย\nห้องล่างซ้าย → เอออร์ตา → ร่างกาย'],
-        ['TGAT2',{type:'cube',faces:['A','B','C','D','E','F']},'ลองคลี่กล่อง แล้วหาหน้าที่ตรงข้ามกับ A\nคู่ตรงข้ามคือ A กับ C, B กับ D และ E กับ F']
-      ];
-      const d=popup('ตัวอย่างเฉลย','<select aria-label="วิชา">'+examples.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')+'</select><article></article>');
-      const select=d.querySelector('select'), el=d.querySelector('article');
-      select.onchange=()=>{const [,diagram,solutionSteps]=examples[select.value];el.replaceChildren();Study.solve(el,{diagram,solutionSteps},true)};
-      select.onchange();
-    };
+    root.querySelector('[data-lab]').onclick=openLab;
     root.querySelector('[data-time]').onclick=()=>{
       const d=popup('อ่านหนังสือ 25 นาที','<h2 role="timer">25:00</h2>');
       const end=Date.now()+1500000;
@@ -2665,7 +2667,9 @@
       const stripChoicePrefix = txt => String(txt || '').replace(/^(?:[กขคงจ]\.|[1-5]\.|[A-Ea-e]\.)\s*/i, '').trim();
 
       const docTitle = opts.docTitle;
-      const courseTag = opts.courseTag;
+      const subjects=[...new Set(questions.map(q=>q.track))];
+      const levels=[...new Set(questions.map(q=>q.levelGroup))];
+      const courseTag = opts.courseTag?.startsWith('MAXUP ACADEMY : ') ? 'MAXUP ACADEMY · '+(subjects.length===1?subjects[0]:'รวมวิชา')+' ('+(levels.length===1?levels[0]:'ทุกระดับชั้น')+')' : opts.courseTag;
       const code = escapeHtml(opts.code);
       const sec = opts.sections;
 
@@ -2683,41 +2687,7 @@
         ? 'ฉบับสมบูรณ์ (ข้อสอบ + เฉลยละเอียด)'
         : (sec.solutions ? 'ฉบับเฉลยละเอียด (Solution Edition)' : 'ฉบับฝึกทำข้อสอบ (Student Edition)');
 
-      let coverHtml = '';
-      if (sec.cover) {
-        coverHtml = `
-          <section class="mx-pr-cover">
-            <div class="mx-pr-cover-top">
-              <div class="mx-pr-cover-logo-box">
-                <img src="assets/brand/maxup-tight.png" alt="MaxUp Academy">
-              </div>
-              <div class="mx-pr-cover-top-right">
-                <span class="mx-pr-cover-tag">${escapeHtml(courseTag)}</span>
-                <span class="mx-pr-cover-edition">${escapeHtml(editionLabel)}</span>
-              </div>
-            </div>
-            <div class="mx-pr-cover-accent-line"></div>
-            <div class="mx-pr-cover-center">
-              <div class="mx-pr-cover-kicker">MAXUPS &nbsp; / &nbsp; EXAM SERIES &nbsp; • &nbsp; ${code}</div>
-              <h1 class="mx-pr-cover-title">${escapeHtml(docTitle)}</h1>
-              ${Study.qr(questions)||'<div class="mx-orbit" aria-hidden="true"><i></i><i></i><i></i><b>∑</b></div>'}
-              <div class="mx-pr-cover-meta">
-                <div class="mx-pr-cover-stat"><small>จำนวนข้อสอบ</small><strong>${questions.length} ข้อ</strong></div>
-                <div class="mx-pr-cover-stat"><small>ครอบคลุมบทเรียน</small><strong>${topicSummary.size} เรื่อง</strong></div>
-                <div class="mx-pr-cover-stat"><small>เวลาสอบ</small><strong>${opts.minutes} นาที</strong></div>
-              </div>
-            </div>
-            <div class="mx-pr-cover-bottom-wrap">
-              <div class="mx-pr-cover-bottom">
-                <div><span>ชื่อ-นามสกุล:</span><span class="mx-pr-fill-line"></span></div>
-                <div><span>ระดับชั้น / ห้อง:</span><span class="mx-pr-fill-line"></span></div>
-                <div><span>คะแนน:</span><span class="mx-pr-fill-score">/ ${questions.length}</span></div>
-              </div>
-              <div class="mx-pr-cover-footer">MaxUp Academy — Mathematics &amp; Science Learning Center</div>
-            </div>
-          </section>
-        `;
-      }
+      const coverHtml=sec.cover ? examCover(questions,{...opts,courseTag},topicSummary,editionLabel) : '';
 
       let bodyChunks = [];
 
@@ -2883,7 +2853,7 @@
       ` : '';
 
       const colors = { 'คณิตศาสตร์': '#163c74', 'ฟิสิกส์': '#42377c', 'เคมี': '#00685e', 'ชีววิทยา': '#265e3f', 'วิทย์โลกฯ': '#93471c' };
-      const ink = opts.mono ? '#222' : colors[questions[0].track] || '#1f4e79';
+      const ink = opts.mono ? '#222' : (questions.every(q=>q.track===questions[0].track) && colors[questions[0].track]) || '#1f4e79';
       return `<div style="--ink-print:${ink}" class="mx-pr-root ${opts.mono ? 'mx-mono' : ''} print-fs-${opts.fontSize}">${coverHtml}${contentTableHtml}</div>`;
     }
 
@@ -2907,7 +2877,7 @@
           <button data-apply>ใช้จำนวนที่กำหนด</button>
         </details>
         <div class="mx-review-list"></div>
-        <p role="status"></p><footer><button data-print>ดูตัวอย่าง / พิมพ์ PDF</button></footer>`;
+        <small>พิมพ์ A4 · เปิดกราฟิกพื้นหลัง และปิดหัวกระดาษและท้ายกระดาษในตัวเลือกเพิ่มเติม</small><p role="status"></p><footer><button data-print>ดูตัวอย่าง / พิมพ์ PDF</button></footer>`;
       document.body.append(dialog);
       const find = selector => dialog.querySelector(selector);
       let selected = pool.slice(0,count);
@@ -3030,10 +3000,24 @@
         selected = ids.map(id => lookup.get(id));
         draw();
       };
-      find('[data-print]').onclick = () => {
+      const printBtn=find('[data-print]');
+      const note=document.createElement('small');
+      note.textContent=MaxSync.canPublish()?'QR สร้างรหัสชุดถาวรในบัญชีสถาบัน':'QR เปิดเฉพาะชุดนี้ · เป็นลิงก์สาธารณะ';
+      printBtn.parentElement.before(note);
+      printBtn.onclick = async () => {
         const time = find('[name=minutes]');
         if (!time.reportValidity() || !time.value) return;
-        publish(selected, { code: find('[name=code]').value, minutes: time.valueAsNumber, mono: find('[name=mono]').checked, columns: find('[name=columns]').checked });
+        const frozen=selected.slice();
+        const settings={ code: find('[name=code]').value, minutes: time.valueAsNumber, mono: find('[name=mono]').checked, columns: find('[name=columns]').checked };
+        if(printState.sections.cover){
+          if(MaxSync.canPublish()){
+            printBtn.disabled=true;
+            try{settings.paperKey=await MaxSync.publish(frozen.map(q=>q.id))}
+            catch{note.textContent='สร้าง QR ไม่สำเร็จ กรุณาตรวจสิทธิ์ผู้ดูแล';printBtn.disabled=false;return}
+            if(!dialog.open)return;
+          }else if(!Study.qr(frozen) && !confirm('ชุดยาวเกินความจุ QR ต้องการพิมพ์โดยไม่มี QR หรือไม่?'))return;
+        }
+        publish(frozen,settings);
         dialog.close();
       };
       dialog.onclose = () => dialog.remove();

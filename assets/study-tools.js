@@ -170,10 +170,10 @@
       save('due',due);
     }
   }
-  function qr(questions){
+  function qr(questions,paperKey){
     const ids=questions.map(q=>q.id);
     if(!window.MaxQuizQR||ids.some(id=>id.includes(',')))return '';
-    const url='https://maxupacademy.github.io/MaxUps-Quiz/#paper='+ids.map(encodeURIComponent).join(',');
+    const url='https://maxupacademy.github.io/MaxUps-Quiz/paper.html#'+(paperKey?'set='+paperKey:'paper='+ids.map(encodeURIComponent).join(','));
     try{
       const m=MaxQuizQR.create(url,{errorCorrectionLevel:'M'}).modules;
       if(m.size>145)return '';

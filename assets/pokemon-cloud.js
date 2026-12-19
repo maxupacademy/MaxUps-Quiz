@@ -26,6 +26,7 @@ async function pokemonCloudRequest(action, fields) {
       signal: controller.signal,
       keepalive: /Write$/.test(action) && new Blob([body]).size < 60000
     });
+    if (response.status===403) return {ok:false,code:'forbidden'};
     if (!response.ok) return { ok: false, code: 'unavailable' };
     const result = await response.json();
     return typeof result?.ok === 'boolean' ? result : { ok: false, code: 'unavailable' };

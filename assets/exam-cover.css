@@ -1,0 +1,31 @@
+@media print {
+  @page {size:A4 portrait;margin:0 16mm;@bottom-center{content:none}}
+  @page book {size:A4 portrait;margin:0}
+  .mx-pr-doc>thead>tr>td {padding-top:13mm!important}
+  .mx-pr-doc>tfoot>tr>td {padding-bottom:13mm!important}
+  #printContainer .book {page:book;position:relative;display:block;width:210mm;height:296.7mm;overflow:hidden;break-after:page;break-inside:avoid;background:linear-gradient(135deg,var(--deep) 20%,color-mix(in srgb,var(--light) 38%,var(--deep)),var(--deep) 90%);color:white;font-family:'IBM Plex Sans Thai','Kanit',sans-serif;text-align:center;line-height:1.3}
+  .book-art,.book>div{position:absolute;left:0;width:100%}
+  .book-art{height:100%;top:0}
+  .book-head{top:0;display:flex;align-items:center;justify-content:space-between;height:34mm;padding:4mm 9mm;background:linear-gradient(90deg,var(--deep),var(--light));border-bottom:1.6mm solid var(--hot);text-align:right;font-size:11pt}
+  .book-head img{width:41mm;height:20mm;object-fit:contain;border-radius:3mm;background:white;padding:2mm 4mm}
+  .book-head div{max-width:137mm}
+  .book-head b,.book-head span{display:inline-block;border-radius:6mm;padding:1.2mm 4mm;background:#081a37aa;border:.4mm solid #ffffff88}
+  .book-head span{background:var(--hot);border:none;color:#142339;margin-top:1.8mm;font-weight:bold}
+  .book-title{top:48mm;height:72mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-shadow:0 .7mm 1.6mm #0006}
+  .book-title small{font:700 14pt Arial;letter-spacing:.5pt}
+  .book-title em{font-style:normal;color:var(--hot)}
+  #printContainer .book h1,#printContainer .book h2{font-family:inherit;color:white;line-height:1.2;max-width:90%;margin:3mm 0 0;font-weight:800;overflow-wrap:anywhere}
+  #printContainer .book h1{font-size:38pt}
+  .book-code{top:121mm;display:grid;justify-items:center}
+  .book-code .mx-paper-qr{color:white;font-size:11pt;gap:2mm;border:.5mm solid #ffffff66;background:#ffffff1c;padding:4mm 5mm 2mm;border-radius:4mm;margin:0 auto;box-shadow:0 2mm 3mm #0004}
+  .book-code .mx-paper-qr svg{height:48mm;width:48mm;outline:.8mm solid var(--hot);outline-offset:.8mm}
+  .book-stats{top:196mm;display:flex;gap:4mm;padding:0 15mm;color:var(--deep)}
+  .book-stats>div{flex:1;display:flex;gap:3mm;align-items:center;text-align:left;border-radius:3mm;background:white;border-top:1.6mm solid var(--light);padding:4mm;font-size:11pt;box-shadow:0 2mm 3mm #0004}
+  .book-stats svg{width:10mm;color:var(--light)}
+  .book-stats strong{display:block;font-size:17pt}
+  .book .book-label{left:8%;width:84%;bottom:18mm;border-radius:3mm;display:flex;align-items:baseline;flex-wrap:wrap;gap:3mm;padding:4mm 7mm;font-size:13pt;text-align:left;background:white;color:var(--deep);box-shadow:-1mm -1.5mm var(--hot)}
+  .book-label i{flex:1;border-bottom:.35mm dotted #64748b}
+  .book-label i:first-of-type{flex-basis:74%}
+  .book-label br{display:none}
+  .book-end{bottom:0;background:var(--deep);border-top:1mm solid var(--hot);padding:3mm;font-size:10pt}
+}

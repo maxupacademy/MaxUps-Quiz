@@ -1,4 +1,4 @@
-const CACHE_NAME = 'maxups-quiz-v4.4';
+const CACHE_NAME = 'maxups-quiz-v4.5';
 const DATA_BUILD_ID = '20261219-142041';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
@@ -8,9 +8,11 @@ const QUESTION_BANK_URL = new URL(QUESTION_BANK + '?v=' + APP_VERSION + '&d=' + 
 const QUESTION_BANK_FALLBACK = new URL(QUESTION_BANK, self.registration.scope);
 
 const CORE_ASSETS = [
+  './assets/maxup-sync.js?v=1',
+  './assets/exam-cover.js?v=1','./assets/exam-cover.css?v=1', './paper.html','./assets/paper.js',
   './vendor/quiz-qr.js',
   './assets/study.css?v=1',
-  './assets/study-tools.js?v=2',
+  './assets/study-tools.js?v=3',
   './assets/flight.css?v=317',
   './assets/move-learn.css?v=317',
   './images/battle_bg/ref_sky.jpg',
@@ -56,7 +58,7 @@ const CORE_ASSETS = [
   './assets/quiz-paper-editor.js?v=308',
   './assets/maxup-theme.css?v=22',
   './assets/maxup-topic-icons.js?v=17',
-  './assets/maxup-adapter.js?v=22',
+  './assets/maxup-adapter.js?v=23',
   './favicon.svg',
   './favicon.ico',
   './favicon-16x16.png',

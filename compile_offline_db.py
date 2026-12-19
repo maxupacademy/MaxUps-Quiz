@@ -649,6 +649,9 @@ window.QUIZ_OFFLINE_DB = [];
         raise ValueError('quiz-data-offline.js exceeds Cloudflare 24 MiB limit!')
 
     chunk_dir.mkdir(parents=True, exist_ok=True)
+    paper_index = {q['id']: url for url, (_, groups) in zip(chunk_urls, final_chunks)
+                   for rows in groups.values() for q in rows}
+    (chunk_dir / 'paper-index.json').write_text(compact(paper_index), encoding='utf-8')
     keep_names = {fname for fname, _ in written_payloads}
     for fname, chunk_bytes in written_payloads:
         tmp = chunk_dir / (fname + '.tmp')
