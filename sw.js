@@ -1,5 +1,5 @@
 const CACHE_NAME = 'maxups-quiz-v4.4';
-const DATA_BUILD_ID = '20261219-024529';
+const DATA_BUILD_ID = '20261219-142041';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
 const MEDIA_CACHE = 'maxups-quiz-media-v1';
@@ -10,7 +10,7 @@ const QUESTION_BANK_FALLBACK = new URL(QUESTION_BANK, self.registration.scope);
 const CORE_ASSETS = [
   './vendor/quiz-qr.js',
   './assets/study.css?v=1',
-  './assets/study-tools.js?v=1',
+  './assets/study-tools.js?v=2',
   './assets/flight.css?v=317',
   './assets/move-learn.css?v=317',
   './images/battle_bg/ref_sky.jpg',

@@ -2,7 +2,7 @@
   'use strict';
   const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function normalize(value) {
-    return String(value ?? '').replace(/\\text\{([^{}]*?)\\cdot\s*([^{}]*?)\}/g,'\\mathrm{$1\\cdot $2}').replace(/(^|[\s$(])\/(text|sqrt|frac|times|div|cdot|leq|geq|pi|mathrm)\b/g,'$1\\$2')
+    return String(value ?? '').replace(/\x0crac(?=\{)/g,'\\frac').replace(/\t(ext|imes)\b/g,'\\t$1').replace(/\neq\b/g,'\\neq').replace(/\\text\{([^{}]*?)\\cdot\s*([^{}]*?)\}/g,'\\mathrm{$1\\cdot $2}').replace(/(^|[\s$(])\/(text|sqrt|frac|times|div|cdot|leq|geq|pi|mathrm)\b/g,'$1\\$2')
       .replace(/\\\\(?=(?:text|frac|sqrt|mathrm|times|div|cdot|leq|geq|pi)\b)/g,'\\')
       .replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g,(_,a,b)=>'$'+(a??b)+'$')
       .replace(/\${2,}/g,()=>'$')
