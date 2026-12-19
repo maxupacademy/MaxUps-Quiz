@@ -19,6 +19,33 @@
     let ids;
     if(location.hash.startsWith('#set=')){
       await loadID();
+      const expectedUID=sessionStorage.getItem('mx.id.active');
+      const user=expectedUID?await MaxUpID.restore().catch(()=>null):null;
+      if(!user||user.uid!==expectedUID){
+        sessionStorage.removeItem('mx.id.active');
+        const form=document.getElementById('identity'),message=document.getElementById('message');
+        document.getElementById('account').hidden=false;
+        document.getElementById('who').textContent='เข้าสู่ระบบเพื่อเปิดชุดสอบจากเล่ม';
+        document.getElementById('toggle').hidden=true;
+        title.textContent='ชุดสอบสำหรับสมาชิก MaxUp ID';
+        form.hidden=false;
+        form.onsubmit=async e=>{
+          e.preventDefault();
+          const button=form.querySelector('button');
+          if(button.disabled)return;
+          button.disabled=true;
+          message.textContent='กำลังตรวจสอบบัญชี…';
+          try{
+            const account=await MaxUpID.login(form.elements.username.value.trim(),form.elements.password.value);
+            sessionStorage.setItem('mx.id.active',account.uid);
+            location.reload();
+          }catch{
+            message.textContent='เข้าสู่ระบบไม่ได้ กรุณาตรวจสอบ MaxUp ID และรหัสผ่าน';
+            button.disabled=false;
+          }finally{form.elements.password.value=''}
+        };
+        return;
+      }
       ids=await MaxUpID.readPaper(location.hash.slice(5));
     }else if(location.hash.startsWith('#paper=')){
       ids=location.hash.slice(7).split(',').map(decodeURIComponent);

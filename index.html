@@ -8845,7 +8845,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
 
       <label class="mx-auth-mode">พื้นที่บันทึกผล
-        <select id="mxAuth"><option value="local">เครื่องนี้ · ใช้ได้ออฟไลน์</option><option value="maxup">MaxUp ID · ข้ามอุปกรณ์</option><option value="cloud">Quiz Cloud เดิม · ปิดปรับปรุง</option></select>
+        <select id="mxAuth"><option value="maxup">MaxUp ID · ใช้บัญชีเดียวกับ MaxUP Web</option><option value="local">โปรไฟล์ในเครื่อง · ออฟไลน์</option></select>
       </label>
       <button type="button" class="btn-anon" id="tryLab">ทดลองเฉลยแบบโต้ตอบ</button>
       <div class="auth-tabs">
@@ -15641,7 +15641,7 @@ async function submitQuizLogin(signup) {
         return;
       }
       if (signup && profile) return showQuizAuthError(err, 'มีโปรไฟล์นี้แล้วในเครื่อง');
-      if (!signup && !profile) return showQuizAuthError(err, 'ยังไม่มีโปรไฟล์ในเครื่องนี้ กรุณาสร้างบัญชี หรือเลือก Quiz Cloud สำหรับบัญชีเดิม');
+      if (!signup && !profile) return showQuizAuthError(err, 'ไม่พบโปรไฟล์ในเครื่องนี้ หากใช้บัญชีสถาบันให้เลือก MaxUp ID');
       if (!crypto.subtle) return showQuizAuthError(err, 'กรุณาเปิดผ่าน HTTPS หรือ localhost');
       const salt = profile?.salt || crypto.randomUUID();
       const verifier = await derivePokemonCloudVerifier(salt,p);
