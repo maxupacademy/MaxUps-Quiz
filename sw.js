@@ -1,5 +1,5 @@
 const CACHE_NAME = 'maxups-quiz-v4.3';
-const DATA_BUILD_ID = '20261219-034810';
+const DATA_BUILD_ID = '20261219-024529';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
 const MEDIA_CACHE = 'maxups-quiz-media-v1';
