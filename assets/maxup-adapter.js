@@ -109,9 +109,9 @@
 
   function getSubjectOrder() {
     if (adminConfig.defaultTabFeatured) {
-      return ['FEATURED', 'ALL', ...SUBJECTS_ONLY];
+      return ['FEATURED','ALL',...SUBJECTS_ONLY.filter(t=>getSubjectsForID().has(t))];
     }
-    return BASE_SUBJECT_ORDER;
+    return BASE_SUBJECT_ORDER.filter(t=>t==='ALL'||getSubjectsForID().has(t));
   }
 
   function getSubjectKey(track) {
@@ -694,7 +694,7 @@
         ${!isFeatured ? `
           <div class="mx-controls-row">
             <div class="mx-segmented" role="tablist" aria-label="เลือกระดับชั้น">
-              ${LEVEL_ORDER.map(lv => `
+              ${LEVEL_ORDER.filter(lv=>lv==='ALL'||(window.QUIZ_OFFLINE_DB||[]).some(q=>getQuestionLevelGroup(q)===lv)).map(lv => `
                 <button type="button" role="tab" aria-selected="${selectedLevel === lv}" class="mx-seg-btn ${selectedLevel === lv ? 'active' : ''}" data-mx-level="${escapeHtml(lv)}">
                   ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
                 </button>
@@ -1039,12 +1039,26 @@
     d.onclose=()=>d.remove();
     document.body.append(d);d.showModal();Study.math(d);return d;
   }
+  const getSubjectsForID=()=>new Set((window.QUIZ_OFFLINE_DB||[]).map(q=>q.track));
   function profile(){
-    const d=popup(currentUser?.displayName||'ผู้ฝึก','<p>ประวัติการฝึกและเป้าหมายในเบราว์เซอร์นี้</p><label>เป้าหมายต่อวัน <input type="number" min="1" max="500" value="'+(Number(Study.read('prefs').goal)||20)+'"></label> <button data-save>บันทึก</button><hr><button data-history>ประวัติการสอบ</button> <button data-out>ออกจากระบบ</button>');
+    const d=popup(currentUser?.displayName||'ผู้ฝึก','<p>ประวัติการฝึกและเป้าหมายในเบราว์เซอร์นี้</p><label>เป้าหมายต่อวัน <input type="number" min="1" max="500" value="'+(Number(Study.read('prefs').goal)||20)+'"></label> <button data-save>บันทึก</button><hr><button data-history>ประวัติการสอบ</button> <button data-change>เปลี่ยนรหัสผ่าน</button> <button data-out>ออกจากระบบ</button>');
     d.querySelector('[data-save]').onclick=()=>{
       const inp=d.querySelector('input');
       if(!inp.reportValidity()||!inp.value)return;
       Study.save('prefs',{goal:inp.valueAsNumber});d.close();renderMaxUpLobby();
+    };
+    d.querySelector('[data-change]').onclick=()=>{
+      d.close();
+      const modal=popup('เปลี่ยนรหัสผ่าน MaxUp ID','<form style="display:grid;gap:12px"><input type="password" required autocomplete="current-password" placeholder="รหัสผ่านปัจจุบัน"><input type="password" required minlength="12" autocomplete="new-password" placeholder="รหัสใหม่อย่างน้อย 12 ตัวอักษร"><input type="password" required autocomplete="new-password" placeholder="ยืนยันรหัสใหม่"><button>เปลี่ยนรหัสทั้งสองเว็บ</button><output role="status"></output></form>');
+      const form=modal.querySelector('form');
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        const [old,next,again]=form.querySelectorAll('input'),out=form.querySelector('output'),btn=form.querySelector('button');
+        if(next.value!==again.value||old.value===next.value){out.textContent='ตรวจรหัสใหม่และการยืนยันอีกครั้ง';return}
+        btn.disabled=true;
+        try{await MaxUpID.changePassword(old.value,next.value);form.reset();out.textContent='เปลี่ยนรหัสผ่านสำเร็จแล้ว'}
+        catch{out.textContent='เปลี่ยนไม่ได้ กรุณาตรวจรหัสปัจจุบันและการเชื่อมต่อ';btn.disabled=false}
+      };
     };
     d.querySelector('[data-out]').onclick=()=>{d.close();doLogout()};
     d.querySelector('[data-history]').onclick=()=>{d.close();openHistoryModal()};
@@ -1076,8 +1090,8 @@
       select.onchange();
     };
 
-  document.getElementById('tryLab').onclick=openLab;
-  if(location.hash==='#lab')openLab();
+
+  if(location.hash==='#lab')addEventListener('quiz-offline-ready',()=>setTimeout(openLab,350),{once:true});
   function renderHome(root){
     const rows=lessons(), bank=rows.flatMap(t=>t.questions), p=getQuizProgress();
     const tracks=[...new Set(bank.map(q=>q.track))];
@@ -1101,6 +1115,7 @@
         const list=rows.filter(t=>t.track===track);
         return '<button data-track="'+i+'"><img src="'+subjectIcon(track)+'" alt=""><b>'+escapeHtml(track)+'</b><small>'+list.length+' บท · '+list.reduce((n,t)=>n+t.count,0)+' ข้อ</small></button>';
       }).join('')+'</div><div class="mx-home-line"><h2>ฝึกด่วน</h2><select aria-label="จำนวนข้อ" id="mxSize"><option>5</option><option selected>10</option><option>20</option><option value="0">ทั้งหมด</option></select></div><div class="mx-quick">'+Object.entries(labels).map(([k,v])=>'<button data-pool="'+k+'" '+(!pools[k].length?'disabled':'')+'>'+v+' · '+pools[k].length+'</button>').join('')+'</div><div class="mx-quick"><button data-print>จัดชุดพิมพ์</button><button data-course>หลักสูตร</button><button data-flash>บัตรทบทวน</button><button data-gen>สุ่มสมการ</button><button data-time>จับเวลาอ่าน</button><button data-lab>ทดลองเฉลยแบบโต้ตอบ</button></div></main>';
+    if(!bank.length)root.querySelector('.mx-subject-grid').textContent='ยังไม่มีวิชาที่เปิดให้ฝึก กรุณาติดต่อสถาบันเพื่อตรวจคอร์สที่ลงเรียน';
     bindNav(root);
     const open=track=>{resetFilters(track);home=false;renderMaxUpLobby()};
     root.querySelector('[data-all]').onclick=()=>open('ALL');
@@ -1432,7 +1447,7 @@
           </div>
           <div class="mx-modal-body">
             <div class="mx-sim-pills">
-              ${['ALL', ...SUBJECTS_ONLY].map(s => {
+              ${['ALL', ...SUBJECTS_ONLY.filter(t=>getSubjectsForID().has(t))].map(s => {
                 const sk = s === 'ALL' ? '' : getSubjectKey(s);
                 return `
                   <button type="button" class="mx-sim-pill ${modalSubj === s ? 'active' : ''}" data-syl-subj="${escapeHtml(s)}" ${sk ? `data-subj-key="${sk}"` : ''}>
@@ -1443,7 +1458,7 @@
               }).join('')}
             </div>
             <div class="mx-segmented" style="align-self:flex-start;">
-              ${LEVEL_ORDER.map(lv => `
+              ${LEVEL_ORDER.filter(lv=>lv==='ALL'||(window.QUIZ_OFFLINE_DB||[]).some(q=>getQuestionLevelGroup(q)===lv)).map(lv => `
                 <button type="button" class="mx-seg-btn ${modalLv === lv ? 'active' : ''}" data-syl-lv="${escapeHtml(lv)}">
                   ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
                 </button>
@@ -2172,7 +2187,7 @@
             <div class="mx-sim-step-label"><span class="mx-sim-step-num">1</span>เลือกวิชา</div>
           </div>
           <div class="mx-sim-pills">
-            ${['ALL', ...SUBJECTS_ONLY].map(s => {
+            ${['ALL', ...SUBJECTS_ONLY.filter(t=>getSubjectsForID().has(t))].map(s => {
               const sk = s === 'ALL' ? '' : getSubjectKey(s);
               return `
                 <button type="button" class="mx-sim-pill ${simState.subject === s ? 'active' : ''}" data-mx-sim-subj="${escapeHtml(s)}" ${sk ? `data-subj-key="${sk}"` : ''}>
@@ -2186,20 +2201,17 @@
 
         <div class="mx-sim-card">
           <div class="mx-sim-step-head">
-            <div class="mx-sim-step-label"><span class="mx-sim-step-num">2</span>เลือกระดับชั้น &amp; ชุดข้อสอบ</div>
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">2</span>เลือกระดับชั้น</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
             <div class="mx-segmented">
-              ${LEVEL_ORDER.map(lv => `
+              ${LEVEL_ORDER.filter(lv=>lv==='ALL'||(window.QUIZ_OFFLINE_DB||[]).some(q=>getQuestionLevelGroup(q)===lv)).map(lv => `
                 <button type="button" class="mx-seg-btn ${simState.level === lv ? 'active' : ''}" data-mx-sim-lv="${escapeHtml(lv)}">
                   ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
                 </button>
               `).join('')}
             </div>
-            <select class="mx-select" id="mxSimSourceSelect" aria-label="เลือกชุดข้อสอบ">
-              <option value="ALL" ${simState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
-              ${[...new Set((window.QUIZ_OFFLINE_DB||[]).map(getQuestionSourceBucket))].map(k=>`<option value="${escapeHtml(k)}" ${simState.source===k?'selected':''}>${escapeHtml(optionLabels[k]||k)}</option>`).join('')}
-            </select>
+
           </div>
         </div>
 
@@ -2251,11 +2263,7 @@
           renderMaxUpSimBuilder();
         });
       });
-      document.getElementById('mxSimSourceSelect')?.addEventListener('change', e => {
-        simState.source = e.target.value;
-        simState.initializedTopics = false;
-        renderMaxUpSimBuilder();
-      });
+
       renderMathIn(root);
       root.querySelector('.mx-refine').onclick = () => filterPanel(simState, filters => {
         simState.filters = filters;
@@ -2440,7 +2448,7 @@
         simState.step = 1;
         simState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
         simState.level = selectedLevel;
-        simState.source = studyFilters.sourceGroup || 'ALL';
+        simState.source = 'ALL';
         simState.filters = { ...studyFilters, sourceGroup: '' };
         simState.search = searchQuery;
         simState.initializedTopics = false;
@@ -3067,7 +3075,7 @@
             <div class="mx-sim-step-label"><span class="mx-sim-step-num">1</span>เลือกวิชา</div>
           </div>
           <div class="mx-sim-pills">
-            ${['ALL', ...SUBJECTS_ONLY].map(s => {
+            ${['ALL', ...SUBJECTS_ONLY.filter(t=>getSubjectsForID().has(t))].map(s => {
               const sk = s === 'ALL' ? '' : getSubjectKey(s);
               return `
                 <button type="button" class="mx-sim-pill ${printState.subject === s ? 'active' : ''}" data-mx-pr-subj="${escapeHtml(s)}" ${sk ? `data-subj-key="${sk}"` : ''}>
@@ -3081,20 +3089,17 @@
 
         <div class="mx-sim-card">
           <div class="mx-sim-step-head">
-            <div class="mx-sim-step-label"><span class="mx-sim-step-num">2</span>ระดับชั้น &amp; ชุดข้อสอบ</div>
+            <div class="mx-sim-step-label"><span class="mx-sim-step-num">2</span>ระดับชั้น</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
             <div class="mx-segmented">
-              ${LEVEL_ORDER.map(lv => `
+              ${LEVEL_ORDER.filter(lv=>lv==='ALL'||(window.QUIZ_OFFLINE_DB||[]).some(q=>getQuestionLevelGroup(q)===lv)).map(lv => `
                 <button type="button" class="mx-seg-btn ${printState.level === lv ? 'active' : ''}" data-mx-pr-lv="${escapeHtml(lv)}">
                   ${lv === 'ALL' ? 'ทั้งหมด' : escapeHtml(lv)}
                 </button>
               `).join('')}
             </div>
-            <select class="mx-select" id="mxPrintSourceSelect" aria-label="เลือกชุดข้อสอบสำหรับพิมพ์">
-              <option value="ALL" ${printState.source === 'ALL' ? 'selected' : ''}>ทุกชุดข้อสอบ</option>
-              ${[...new Set((window.QUIZ_OFFLINE_DB||[]).map(getQuestionSourceBucket))].map(k=>`<option value="${escapeHtml(k)}" ${printState.source===k?'selected':''}>${escapeHtml(optionLabels[k]||k)}</option>`).join('')}
-            </select>
+
           </div>
         </div>
 
@@ -3209,12 +3214,7 @@
           renderMaxUpPrintBuilder();
         });
       });
-      root.querySelector('#mxPrintSourceSelect')?.addEventListener('change', e => {
-        syncPrintTextInputs();
-        printState.source = e.target.value;
-        printState.initializedTopics = false;
-        renderMaxUpPrintBuilder();
-      });
+
       renderMathIn(root);
       root.querySelector('.mx-refine').onclick = () => filterPanel(printState, filters => {
         syncPrintTextInputs();
@@ -3327,7 +3327,7 @@
         origOpenPrint.apply(this, arguments);
         printState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
         printState.level = selectedLevel;
-        printState.source = studyFilters.sourceGroup || 'ALL';
+        printState.source = 'ALL';
         printState.filters = { ...studyFilters, sourceGroup: '' };
         printState.search = searchQuery;
         printState.customTitle = '';

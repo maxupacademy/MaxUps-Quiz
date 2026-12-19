@@ -8844,20 +8844,7 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
 
 
-      <label class="mx-auth-mode">พื้นที่บันทึกผล
-        <select id="mxAuth"><option value="maxup">MaxUp ID · ใช้บัญชีเดียวกับ MaxUP Web</option><option value="local">โปรไฟล์ในเครื่อง · ออฟไลน์</option></select>
-      </label>
-      <button type="button" class="btn-anon" id="tryLab">ทดลองเฉลยแบบโต้ตอบ</button>
-      <div class="auth-tabs">
-
-        <button class="auth-tab active" id="tabSignIn" onclick="switchAuthTab('signin')">เข้าสู่ระบบ</button>
-
-        <button class="auth-tab" id="tabSignUp" onclick="switchAuthTab('signup')">สร้างบัญชี</button>
-
-      </div>
-
-
-
+      <p style="text-align:center;color:#355579">เข้าสู่ระบบด้วย MaxUp ID ของสถาบัน</p>
       <div class="auth-panel active" id="panelSignIn">
 
         <div class="auth-error" id="signinError"></div>
@@ -8894,83 +8881,9 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
         </button>
 
-        <div class="auth-anon" style="margin-top:14px; text-align:center;">
-
-          <button class="btn-anon modal-cancel-btn" type="button" onclick="doAnonymousLogin()">ทดลองฝึกโดยไม่สร้างโปรไฟล์</button>
-
-        </div>
-
       </div>
-
-
-
-      <div class="auth-panel" id="panelSignUp">
-
-        <div class="auth-error" id="signupError"></div>
-
-        <div class="form-group">
-
-          <label style="font-size:0.75rem; font-weight:700;">ชื่อผู้ใช้ (Username)</label>
-
-          <input class="form-input" type="text" id="suUsername" aria-describedby="usernameHint" autocomplete="username">
-          <small id="usernameHint">ใช้ตัวอักษรอังกฤษหรือตัวเลข 3–40 ตัว ใส่จุด ขีดกลาง หรือขีดล่างได้หลังตัวแรก</small>
-
-        </div>
-
-        <div class="form-group">
-
-          <label style="font-size:0.75rem; font-weight:700;">ชื่อที่ใช้แสดง (Display Name)</label>
-
-          <input class="form-input" type="text" id="suDisplayName" placeholder="เช่น น้องแม็กซ์ (ม.2)">
-
-        </div>
-
-        <div class="form-group">
-
-          <label style="font-size:0.75rem; font-weight:700;">รหัสผ่าน (Password)</label>
-
-          <div class="input-wrap">
-
-            <input class="form-input has-icon" type="password" id="suPassword" minlength="10" aria-describedby="passwordHint" placeholder="อย่างน้อย 10 ตัวอักษร">
-
-            <button class="input-icon" type="button" onclick="togglePasswordVisibility('suPassword')">
-
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-
-            </button>
-
-          </div>
-          <small id="passwordHint">รหัสผ่านอย่างน้อย 10 ตัวอักษร</small>
-        </div>
-
-        <div class="form-group">
-
-          <label style="font-size:0.75rem; font-weight:700;">ยืนยันรหัสผ่าน</label>
-
-          <input class="form-input" type="password" id="suConfirm" placeholder="พิมพ์รหัสผ่านอีกครั้ง">
-
-        </div>
-
-        <button class="submit-btn" id="signupBtn" onclick="doSignUp()" style="background:var(--clinic);">
-
-          <span id="signupBtnText">สร้างบัญชี</span>
-
-        </button>
-
-        <div class="auth-anon" style="margin-top:14px; text-align:center;">
-
-          <button class="btn-anon modal-cancel-btn" type="button" onclick="doAnonymousLogin()">ทดลองฝึกโดยไม่สร้างโปรไฟล์</button>
-
-        </div>
-
-      </div>
-
     </div>
-
   </div>
-
-
-
   <!-- ══ LOADING SCREEN ══ -->
 
   <div id="loadingScreen" style="padding:50px 16px; text-align:center; color:var(--ink-soft); font-weight:600; display:none;">
@@ -13157,7 +13070,8 @@ button.browse-choice-row { appearance: none; width: 100%; text-align: start; fon
 
 <script src="vendor/quiz-qr.js"></script>
 <script src="assets/study-tools.js?v=3"></script>
-<script src="quiz-data-offline.js?v=343"></script>
+<script src="assets/maxup-access.js?v=1"></script>
+<script src="quiz-data-offline.js?v=344"></script>
 <script src="assets/quiz-paper-editor.js?v=308"></script>
 
 <script>
@@ -15426,45 +15340,13 @@ window.addEventListener('load', () => {
     MaxSync.connect().catch(()=>{
       sessionStorage.removeItem('mx.id.active');
       showAuth();
-      document.getElementById('mxAuth').value='maxup';
+
       showQuizAuthError(document.getElementById('signinError'),'กรุณาเข้าสู่ MaxUp ID ใหม่เพื่อรับประวัติ');
     });
     return;
   }
-  const savedToken = localStorage.getItem(LS_SESSION_KEY);
-
-  if (savedToken) {
-
-    const sessions = JSON.parse(localStorage.getItem(SESSIONS_STORAGE_KEY) || '{}');
-
-    if (sessions[savedToken]) {
-
-      sessionToken = savedToken;
-
-      currentUser = { username: sessions[savedToken].username, displayName: sessions[savedToken].displayName || sessions[savedToken].username || 'ผู้ใช้งาน' };
-
-      const localProfile = getLocalUsers()[currentUser.username];
-
-      if (localProfile?.cloud && typeof pokemonCloudLogin === 'function' && !pokemonCloudLogin()) {
-        showAuth();
-        document.getElementById('siUsername').value = currentUser.username;
-        showQuizAuthError(document.getElementById('signinError'), 'เซสชัน Cloud หมดอายุแล้ว · เข้าสู่ระบบอีกครั้งเพื่อซิงก์ Quiz และ Pokémon');
-        return;
-      }
-
-      showApp();
-
-      return;
-
-    }
-
-  }
-
   showAuth();
-
 });
-
-
 
 function showAuth() {
   window.StudyHub?.onLogout?.();
@@ -15529,20 +15411,6 @@ function showApp() {
 
 
 
-function switchAuthTab(tab) {
-
-  document.getElementById('tabSignIn').classList.toggle('active', tab === 'signin');
-
-  document.getElementById('tabSignUp').classList.toggle('active', tab === 'signup');
-
-  document.getElementById('panelSignIn').classList.toggle('active', tab === 'signin');
-
-  document.getElementById('panelSignUp').classList.toggle('active', tab === 'signup');
-
-}
-
-
-
 function togglePasswordVisibility(id) {
 
   const el = document.getElementById(id);
@@ -15553,19 +15421,6 @@ function togglePasswordVisibility(id) {
 
 
 
-async function finishQuizLogin(u, disp) {
-  const token = 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-  const sessions = JSON.parse(localStorage.getItem(SESSIONS_STORAGE_KEY) || '{}');
-  sessions[token] = { username: u, displayName: disp, time: Date.now() };
-  localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
-  localStorage.setItem(LS_SESSION_KEY, token);
-  sessionToken = token;
-  currentUser = { username: u, displayName: disp };
-  if (battleStateLoadedKey !== getBattleStorageKey()) loadBattleState();
-  if (!u.startsWith('device:')) await startPokemonCloudSync();
-  showApp();
-}
-
 let quizLoginInProgress = false;
 
 function showQuizAuthError(el, message) {
@@ -15573,145 +15428,17 @@ function showQuizAuthError(el, message) {
   el.classList.add('show');
 }
 
-async function doSignIn() {
-  await submitQuizLogin(false);
-}
-
-async function doSignUp() {
-  await submitQuizLogin(true);
-}
-
-function hasLocalLegacyAccountData(u) {
-  if (!u || u === 'anonymous') return false;
-  const users = getLocalUsers();
-  if (Object.hasOwn(users, u)) return true;
-  try {
-    if (localStorage.getItem(`${PROGRESS_STORAGE_KEY}__${u}`)) return true;
-    const prefix = typeof BATTLE_STORAGE_PREFIX !== 'undefined' ? BATTLE_STORAGE_PREFIX : 'ple_quiz_battle_v4';
-    if (localStorage.getItem(`${prefix}__${u}`)) return true;
-  } catch (_) {}
-  return false;
-}
-
-async function submitQuizLogin(signup) {
-  if (quizLoginInProgress) return;
-  const prefix = signup ? 'su' : 'si';
-  const u = document.getElementById(prefix + 'Username').value.trim().toLowerCase();
-  const p = document.getElementById(prefix + 'Password').value.trim();
-  const err = document.getElementById(signup ? 'signupError' : 'signinError');
+async function doSignIn(){
+  if(quizLoginInProgress)return;
+  const btn=document.getElementById('signinBtn'),err=document.getElementById('signinError');
+  const name=document.getElementById('siUsername').value.trim(),pass=document.getElementById('siPassword');
+  if(!name||!pass.value)return showQuizAuthError(err,'กรุณากรอก MaxUp ID และรหัสผ่าน');
+  quizLoginInProgress=btn.disabled=true;
   err.classList.remove('show');
-
-  if (!u || !p) return showQuizAuthError(err, 'กรุณากรอก Username และ Password');
-  const central=document.getElementById('mxAuth').value==='maxup';
-  if(central && signup)return showQuizAuthError(err,'ใช้บัญชีที่สถาบันเปิดสิทธิ์ MaxUp ID ให้แล้ว');
-  if (signup && !canUsePokemonCloud(u)) return showQuizAuthError(err, 'กรุณาตรวจรูปแบบชื่อผู้ใช้ หรือเลือกชื่ออื่น');
-  if (signup && p.length < 10) return showQuizAuthError(err, 'รหัสผ่านต้องมีอย่างน้อย 10 ตัวอักษร');
-  if (signup && p !== document.getElementById('suConfirm').value.trim()) {
-    return showQuizAuthError(err, 'รหัสผ่านไม่ตรงกัน');
-  }
-  const users = getLocalUsers();
-  const local = Object.hasOwn(users, u) ? users[u] : null;
-  if (signup && local && !device) return showQuizAuthError(err, 'Username นี้มีบัญชีในเครื่องแล้ว กรุณาเข้าสู่ระบบ');
-  const device = document.getElementById('mxAuth').value === 'local';
-  const verifiedLocal = !signup && !!local?.pass && !local.cloud;
-  if (verifiedLocal && local.pass !== p && !device && !central) return showQuizAuthError(err, 'Username หรือ Password ไม่ถูกต้อง');
-
-  const button = document.getElementById(signup ? 'signupBtn' : 'signinBtn');
-  const label = button.querySelector('span');
-  const original = label.textContent;
-  quizLoginInProgress = true;
-  button.disabled = true;
-  label.textContent = 'กำลังตรวจสอบบัญชี…';
-  try {
-    if(central){
-      try{
-        await MaxSync.connect(u,document.getElementById('siPassword').value);
-        document.getElementById('siPassword').value='';
-      } catch(e){
-        showQuizAuthError(err,!navigator.onLine?'ต้องออนไลน์เพื่อยืนยันบัญชี':e.code==='auth/invalid-credential'?'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง':'ยังไม่ได้เปิดใช้ MaxUp ID หรือไม่มีสิทธิ์ซิงก์ โปรดติดต่อสถาบัน');
-      }
-      return;
-    }
-    if (device) {
-      const id = 'device:' + u;
-      const profile = users[id];
-      if (u === 'admin') {
-        if (signup || p !== 'Admin') return showQuizAuthError(err, 'ชื่อหรือรหัสผ่านผู้ดูแลในเครื่องไม่ถูกต้อง');
-        await finishQuizLogin(id, 'Admin · ในเครื่อง');
-        return;
-      }
-      if (signup && profile) return showQuizAuthError(err, 'มีโปรไฟล์นี้แล้วในเครื่อง');
-      if (!signup && !profile) return showQuizAuthError(err, 'ไม่พบโปรไฟล์ในเครื่องนี้ หากใช้บัญชีสถาบันให้เลือก MaxUp ID');
-      if (!crypto.subtle) return showQuizAuthError(err, 'กรุณาเปิดผ่าน HTTPS หรือ localhost');
-      const salt = profile?.salt || crypto.randomUUID();
-      const verifier = await derivePokemonCloudVerifier(salt,p);
-      if (!signup && verifier !== profile.verifier) return showQuizAuthError(err,'รหัสผ่านไม่ถูกต้อง');
-      const displayName = profile?.displayName || document.getElementById('suDisplayName').value.trim() || u;
-      if (signup) saveLocalUsers({...users,[id]:{displayName,salt,verifier}});
-      await finishQuizLogin(id,displayName);
-      return;
-    }
-    // A verified pre-Cloud account must be migrated through the local-save
-    // bridge after the app session is established. Trying here can fail open
-    // to local login while showApp() skips its auto-link (login is still busy).
-    let cloud = verifiedLocal
-      ? { ok: false, code: 'local_legacy_pending' }
-      : await authenticatePokemonCloud(u, p, signup, false);
-    if (!signup && !verifiedLocal && !cloud.ok && u !== 'admin' &&
-        ['account_missing', 'legacy_profile_found'].includes(cloud.code) &&
-        hasLocalLegacyAccountData(u)) {
-      cloud = await authenticatePokemonCloud(u, p, true, true);
-    }
-    if (cloud.code==='forbidden')return showQuizAuthError(err,'Quiz Cloud เดิมปฏิเสธการเข้าถึง (403) เลือก MaxUp ID หากเปิดสิทธิ์แล้ว');
-    if (signup && cloud.ok && !cloud.created) {
-      return showQuizAuthError(err, 'Username นี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ');
-    }
-    if (!cloud.ok && !verifiedLocal) {
-      const errors = {
-        credentials: 'Username หรือ Password ไม่ถูกต้อง',
-        account_missing: 'ยังไม่มีบัญชี Cloud นี้ กรุณาไปแท็บสมัครสมาชิกเพื่อตั้งรหัสผ่าน',
-        legacy_profile_found: 'ยังไม่มีบัญชี Cloud นี้ กรุณาไปแท็บสมัครสมาชิกเพื่อตั้งรหัสผ่าน',
-        quiz_link_unavailable: 'ระบบบัญชียังตั้งค่าไม่ครบ กรุณาแจ้งผู้ดูแลให้เชื่อมไฟล์ Quiz กับ Cloud ก่อน',
-        quiz_link_conflict: 'โปรไฟล์ Quiz นี้ผูกกับบัญชี Cloud อื่นแล้ว กรุณาติดต่อผู้ดูแล',
-        short_password: 'รหัสผ่านบัญชีนี้สั้นเกินไปสำหรับเปิด Cloud · เปลี่ยนรหัสผ่านให้ยาวอย่างน้อย 10 ตัวอักษรก่อน',
-        retry_later: 'ลองหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่',
-        username: 'Username ต้องมี 3–40 ตัว ใช้ a–z, 0–9, จุด, ขีด หรือขีดล่าง'
-      };
-      return showQuizAuthError(err, errors[cloud.code] || 'Quiz Cloud ไม่ตอบรับ เลือกเครื่องนี้เพื่อใช้โปรไฟล์แยก ข้อมูลจะยังไม่ซิงก์');
-    }
-    const displayName = signup ? document.getElementById('suDisplayName').value.trim() || u :
-      (u === 'admin') ? 'Admin (ผู้ดูแลระบบ) 🛡️' :
-      (u === 'maxnux' || u === 'maxnum') ? 'Maxnum (ประธานโครงการ) 👑' :
-      local?.displayName || u.charAt(0).toUpperCase() + u.slice(1);
-    if (cloud.ok) {
-      saveLocalUsers({ ...users, [u]: { username: u, displayName, cloud: true } });
-      setPokemonCloudLogin(u, cloud);
-    }
-    await finishQuizLogin(u, displayName);
-  } catch (_) {
-    showQuizAuthError(err, 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
-  } finally {
-    quizLoginInProgress = false;
-    button.disabled = false;
-    label.textContent = original;
-    if (!central && !device && verifiedLocal && currentUser?.username === u && !pokemonCloudLogin()) {
-      void autoLinkLocalPokemonSaveToCloud();
-    }
-  }
+  try{await MaxSync.connect(name,pass.value);pass.value=''}
+  catch(e){showQuizAuthError(err,e.code==='auth/invalid-credential'?'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง':'เข้าสู่ระบบไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและสิทธิ์บัญชี')}
+  finally{quizLoginInProgress=btn.disabled=false}
 }
-
-function doAnonymousLogin() {
-
-  if (quizLoginInProgress) return;
-  sessionToken = null;
-
-  currentUser = { username: 'anonymous', displayName: 'บุคคลทั่วไป' };
-
-  showApp();
-
-}
-
-
 
 async function doLogout() {
 
@@ -30419,7 +30146,7 @@ updateDbTimestampUI();
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-        navigator.serviceWorker.ready.then(({ active }) => active?.postMessage({ type: 'cache-question-bank', chunks: window.QUIZ_OFFLINE_CHUNKS || [] }));
+        navigator.serviceWorker.ready.then(({ active }) => active?.postMessage({ type: 'cache-question-bank', chunks: window.MaxAccess ? [] : window.QUIZ_OFFLINE_CHUNKS || [] }));
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
@@ -38613,9 +38340,9 @@ try {
 
 <script src="assets/maxup-topic-icons.js?v=18"></script>
 <script src="assets/maxup-outbox.js?v=1"></script>
-<script src="assets/maxup-sync.js?v=2"></script>
+<script src="assets/maxup-sync.js?v=3"></script>
 <script src="assets/exam-cover.js?v=1"></script>
-<script src="assets/maxup-adapter.js?v=23"></script>
+<script src="assets/maxup-adapter.js?v=24"></script>
 </body>
 
 </html>

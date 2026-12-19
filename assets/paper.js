@@ -13,11 +13,11 @@
       if(window.MaxUpID)return;
       await (loading??=new Promise((resolve,reject)=>{
         const sdk=document.createElement('script');
-        sdk.src='vendor/maxup-id.js?v=1';sdk.onload=resolve;sdk.onerror=()=>{loading=null;reject(Error("offline"))};document.head.append(sdk);
+        sdk.src='vendor/maxup-id.js?v=2';sdk.onload=resolve;sdk.onerror=()=>{loading=null;reject(Error("offline"))};document.head.append(sdk);
       }));
     }
     let ids;
-    if(location.hash.startsWith('#set=')){
+    if(location.hash.startsWith('#set=')||location.hash.startsWith('#paper=')){
       await loadID();
       const expectedUID=sessionStorage.getItem('mx.id.active');
       const user=expectedUID?await MaxUpID.restore().catch(()=>null):null;
@@ -46,13 +46,20 @@
         };
         return;
       }
-      ids=await MaxUpID.readPaper(location.hash.slice(5));
-    }else if(location.hash.startsWith('#paper=')){
-      ids=location.hash.slice(7).split(',').map(decodeURIComponent);
+      await MaxAccess.start(MaxUpID,user);
+      ids=location.hash.startsWith('#set=')?await MaxUpID.readPaper(location.hash.slice(5)):location.hash.slice(7).split(',').map(decodeURIComponent);
     }else throw Error('invalid');
     if(!ids[0]||ids.length>600||new Set(ids).size!==ids.length)throw Error('invalid');
     const index=JSON.parse(await get('data/maxup/paper-index.json'));
     const files=new Set(ids.map(id=>index[id]));
+    if((await MaxAccess.select([...files])).length!==files.size){
+      title.textContent='ชุดนี้อยู่นอกคอร์สที่ลงทะเบียน';
+      stage.textContent='กรุณาติดต่อสถาบันเพื่อตรวจสอบสิทธิ์ หรือเปลี่ยนบัญชี';
+      const btn=document.createElement('button');
+      btn.textContent='เปลี่ยนบัญชี';
+      btn.onclick=async()=>{sessionStorage.removeItem('mx.id.active');await MaxUpID.logout();location.reload()};
+      nav.append(btn);return;
+    }
     const wanted=new Set(ids),byID=new Map();
     await Promise.all([...files].map(async file=>{
       if(typeof file!=='string'||!/^data\/maxup\/[\w-]+\.js\?h=[a-f0-9]+$/.test(file))throw Error('invalid');
@@ -149,7 +156,7 @@
         toggle.disabled=true;
         form.reset();
         update();
-        try{await MaxUpID.logout()}catch{message.textContent='ออกจากระบบไม่สำเร็จ กรุณาปิดแท็บนี้'}
+        try{await MaxUpID.logout();location.reload()}catch{message.textContent='ออกจากระบบไม่สำเร็จ กรุณาปิดแท็บนี้'}
         toggle.disabled=false;
       }else{
         form.hidden=!form.hidden;

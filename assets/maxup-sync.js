@@ -7,7 +7,7 @@
   };
   const sdk=()=>loading??=new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src='vendor/maxup-id.js?v=1';
+    tag.src='vendor/maxup-id.js?v=2';
     tag.onload=()=>resolve(window.MaxUpID);
     tag.onerror=()=>{loading=null;reject(Error('offline'))};
     document.head.append(tag);
@@ -85,8 +85,10 @@
       await api.logout();
       throw Error('session');
     }
+    const gate=window.MaxAccess?await window.MaxAccess.start(api,account):null;
+    if(gate)await window.QUIZ_OFFLINE_READY;
     const username=owner(account.uid);
-    const s={api,admin:account.admin,uid:account.uid,name:username,label:account.displayName,prefix:prefix(account.uid),pending:new Map(),remote:new Map()};
+    const s={api,gate,admin:account.admin,uid:account.uid,name:username,label:account.displayName,prefix:prefix(account.uid),pending:new Map(),remote:new Map()};
     active=s;
     currentUser={username,displayName:account.displayName};
     sessionToken=null;
@@ -106,7 +108,7 @@
   async function disconnect(){
     const s=active;
     if(!s)return;
-    active=null;s.stop?.();clearTimeout(s.retry);clearTimeout(s.timer);
+    active=null;s.stop?.();s.gate?.stop();clearTimeout(s.retry);clearTimeout(s.timer);
     sessionStorage.removeItem('mx.id.active');
     await s.api.logout();
   }

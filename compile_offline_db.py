@@ -570,7 +570,7 @@ window.QUIZ_OFFLINE_DB = [];
 
 (() => {{
   const categoryOrder = {compact(category_order)};
-  const chunks = window.QUIZ_OFFLINE_CHUNKS || [];
+  let chunks = window.QUIZ_OFFLINE_CHUNKS || [];
   const received = new Array(chunks.length);
   let loaded = 0;
   let settled = false;
@@ -595,6 +595,8 @@ window.QUIZ_OFFLINE_DB = [];
       categoryOrder.map(name => [name, byCat[name] || []])
     );
     window.QUIZ_OFFLINE_DB = Object.values(window.QUIZ_OFFLINE_QUESTIONS).flat();
+    window.QUIZ_OFFLINE_CATEGORIES = window.QUIZ_OFFLINE_CATEGORIES.filter(c=>byCat[c.name]?.length);
+    window.QUIZ_TOTAL_QUESTIONS = window.QUIZ_OFFLINE_DB.length;
     window.QUIZ_OFFLINE_LOADED = true;
     settled = true;
     resolveReady(window.QUIZ_OFFLINE_DB);
@@ -641,7 +643,11 @@ window.QUIZ_OFFLINE_DB = [];
     parent.appendChild(s);
   }};
 
-  for (const url of chunks) loadChunk(url, 0);
+  if(window.MaxAccess) window.MaxAccess.select(chunks).then(allowed=>{{
+    for (let i=0;i<chunks.length;i++) if(!allowed.includes(chunks[i])) window.__QUIZ_MAXUP_CHUNK__(i,{{}});
+    for(const url of allowed)loadChunk(url,0);
+  }});
+  else for (const url of chunks) loadChunk(url, 0);
 }})();
 '''
     loader_bytes = loader_js.encode('utf-8')
