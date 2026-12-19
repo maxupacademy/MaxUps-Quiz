@@ -1,4 +1,4 @@
-const CACHE_NAME = 'maxups-quiz-v4.8';
+const CACHE_NAME = 'maxups-quiz-v4.9';
 const DATA_BUILD_ID = '20261219-142041';
 const CACHE_PREFIX = 'maxups-quiz-v';
 const APP_VERSION = CACHE_NAME.slice(CACHE_PREFIX.length);
@@ -58,7 +58,7 @@ const CORE_ASSETS = [
   './assets/quiz-paper-editor.js?v=308',
   './assets/maxup-theme.css?v=22',
   './assets/maxup-topic-icons.js?v=17',
-  './assets/maxup-adapter.js?v=24',
+  './assets/maxup-adapter.js?v=25',
   './favicon.svg',
   './favicon.ico',
   './favicon-16x16.png',

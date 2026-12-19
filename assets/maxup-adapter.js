@@ -307,7 +307,7 @@
     const panel = document.createElement('dialog');
     panel.className = 'mx-filter-panel mx-advanced';
     const rows = filteredTopics({ ...state, filters: {} }).flatMap(t => t.questions);
-    const fields = Object.keys(filterLabels).filter(k => k !== 'sourceGroup' || !state.source);
+    const fields = Object.keys(filterLabels);
     const values = key => [...new Set(rows.map(q => q[key]).filter(Boolean))].sort((a,b) => a.localeCompare(b,'th'));
 
     panel.innerHTML = `<form>
@@ -2449,7 +2449,7 @@
         simState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
         simState.level = selectedLevel;
         simState.source = 'ALL';
-        simState.filters = { ...studyFilters, sourceGroup: '' };
+        simState.filters = { ...studyFilters };
         simState.search = searchQuery;
         simState.initializedTopics = false;
         renderMaxUpSimBuilder();
@@ -3328,7 +3328,7 @@
         printState.subject = SUBJECTS_ONLY.includes(selectedSubject) ? selectedSubject : 'ALL';
         printState.level = selectedLevel;
         printState.source = 'ALL';
-        printState.filters = { ...studyFilters, sourceGroup: '' };
+        printState.filters = { ...studyFilters };
         printState.search = searchQuery;
         printState.customTitle = '';
         printState.customCourseTag = '';
